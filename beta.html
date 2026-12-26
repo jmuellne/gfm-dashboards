@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beta: estimation, R² and leverage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --market:#5b6b7a;     /* market series */
+    --stock:#3457a6;      /* stock series / regression */
+    --sys:#3457a6;        /* systematic variance */
+    --idio:#c2731f;       /* idiosyncratic variance */
+    --pos:#1f7a4d; --neg:#b3402f;
+    --accent:#3457a6;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:26px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:66ch;margin:0}
+
+  .grid{display:grid;grid-template-columns:330px 1fr;gap:26px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow)}
+  .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  .card .hd h2{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .card .bd{padding:18px}
+
+  /* sliders */
+  .field{margin-bottom:20px}
+  .field:last-child{margin-bottom:0}
+  .field .lab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .field .lab .name{font-size:13.5px;font-weight:600}
+  .field .lab .val{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent)}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;background:var(--rule-strong);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff}
+  input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  .hint{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.45}
+  .subctrl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+  .mini label{font-size:11.5px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+  .mini input{width:100%;font-family:var(--mono);font-size:13px;border:1px solid var(--rule-strong);border-radius:7px;padding:7px 9px}
+  .mini input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .btn{appearance:none;border:1px solid var(--rule-strong);background:#fff;border-radius:8px;padding:9px 12px;font-family:var(--sans);font-weight:600;font-size:13px;cursor:pointer;color:var(--ink);width:100%;transition:.15s}
+  .btn:hover{background:var(--panel2)}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .presets .btn{font-family:var(--mono);font-size:12px;padding:8px 6px}
+
+  .readout{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  @media(max-width:620px){.readout{grid-template-columns:repeat(2,1fr)}}
+  .ro{background:var(--paper);padding:12px 14px}
+  .ro .k{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .ro .v{font-family:var(--mono);font-size:17px;font-weight:500;color:var(--ink);letter-spacing:-.01em}
+  .ro .u{font-size:10.5px;color:var(--faint);font-weight:400}
+  .ro.hi .v{color:var(--accent);font-weight:700}
+
+  /* variance bar */
+  .vbar{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--rule);margin-top:4px;font-family:var(--mono);font-size:11.5px;font-weight:700;color:#fff}
+  .vbar .seg{display:flex;align-items:center;justify-content:center;white-space:nowrap;min-width:0;overflow:hidden}
+  .vbar .sys{background:var(--sys)} .vbar .idio{background:var(--idio)}
+  .vlegend{display:flex;gap:18px;font-size:12.5px;margin-top:8px;color:var(--ink)}
+  .vlegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  svg.chart{display:block;width:100%;height:auto;font-family:var(--mono)}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;padding:0 18px 14px;font-size:13px;color:var(--ink)}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+  .legend i{width:20px;height:3px;border-radius:2px;display:inline-block}
+  .legend i.dot{width:9px;height:9px;border-radius:50%}
+
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th,td{padding:6px 10px;text-align:right;font-family:var(--mono);white-space:nowrap}
+  th{font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--rule-strong);background:var(--panel)}
+  th:first-child,td:first-child{text-align:left}
+  tbody tr+tr td{border-top:1px solid var(--rule)}
+  tr.sumrow td{border-top:1.5px solid var(--rule-strong);font-weight:700;background:var(--panel)}
+  tr.hov td{background:#eef3fb}
+
+  section.notes{margin-top:34px}
+  .notes h3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:30px 0 14px}
+  .notes p{margin:0 0 12px;max-width:80ch}
+  .notes .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media(max-width:760px){.notes .two{grid-template-columns:1fr}}
+  .fbox{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+  .fbox .lbl{font-size:12px;font-weight:700;margin-bottom:6px}
+  .formula{font-family:var(--mono);font-size:13px;background:var(--panel2);padding:2px 6px;border-radius:5px;color:#243d4d}
+  .formula.block{display:block;padding:10px 12px;margin:8px 0;line-height:1.7;white-space:pre-wrap;background:var(--panel)}
+  .callout{display:flex;gap:12px;align-items:flex-start;border-radius:10px;padding:14px 16px;margin:10px 0;border:1px solid}
+  .callout.r2{background:#eef3fb;border-color:#cdd9ef}
+  .callout .mk{font-family:var(--mono);font-weight:700;font-size:13px;flex:none;color:var(--accent)}
+  .callout p{margin:0;font-size:13.5px;max-width:none}
+  .scale{font-size:12.5px;color:var(--muted);font-family:var(--mono);display:flex;justify-content:space-between;margin-top:4px}
+  .footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  abbr{text-decoration:none;border-bottom:1px dotted var(--faint);cursor:help}
+</style>
+<style id="lev-css">
+  #mod-lev{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --accent:#3457a6;     /* levered beta */
+    --warm:#c2731f;       /* unlevered beta */
+    --pos:#1f7a4d; --neg:#b3402f;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  #mod-lev *{box-sizing:border-box}
+  #mod-lev{-webkit-text-size-adjust:100%}
+  #mod-lev{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  #mod-lev .wrap{max-width:1120px;margin:0 auto;padding:32px 24px 80px}
+  @media(max-width:520px){#mod-lev .wrap{padding:24px 16px 64px}}
+
+  #mod-lev header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:26px}
+  #mod-lev .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  #mod-lev h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+  #mod-lev .sub{color:var(--muted);max-width:66ch;margin:0}
+  @media(max-width:520px){#mod-lev h1{font-size:26px}}
+
+  /* formula */
+  #mod-lev .formula-bar{font-family:var(--mono);font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;margin:0 0 26px;text-align:center;overflow-x:auto;white-space:nowrap}
+  #mod-lev .formula-bar .hl-blue{color:var(--accent);font-weight:700}
+  #mod-lev .formula-bar .hl-gold{color:var(--warm);font-weight:700}
+  @media(max-width:520px){#mod-lev .formula-bar{font-size:13px;padding:12px 12px}}
+
+  #mod-lev .grid{display:grid;grid-template-columns:340px 1fr;gap:26px;align-items:start}
+  @media(max-width:880px){#mod-lev .grid{grid-template-columns:1fr}}
+  #mod-lev .col{display:flex;flex-direction:column;gap:20px;min-width:0}
+
+  #mod-lev .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+  #mod-lev .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  #mod-lev .card .hd h2{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  #mod-lev .card .hd h2 sub,#mod-lev .card .hd h2 .gk{text-transform:none}
+  #mod-lev .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  #mod-lev .card .bd{padding:18px}
+
+  /* sliders */
+  #mod-lev .field{margin-bottom:20px}
+  #mod-lev .field:last-child{margin-bottom:0}
+  #mod-lev .field .lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+  #mod-lev .field .lab .name{font-size:13.5px;font-weight:600}
+  #mod-lev .field .lab .val{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent);white-space:nowrap}
+  #mod-lev .field.gold .lab .val{color:var(--warm)}
+  #mod-lev input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;background:var(--rule-strong);outline:none;margin:6px 0;cursor:pointer}
+  #mod-lev input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  #mod-lev input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  #mod-lev input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  #mod-lev .slider-gold::-webkit-slider-thumb{background:var(--warm)}
+  #mod-lev .slider-gold::-moz-range-thumb{background:var(--warm)}
+
+  /* readout */
+  #mod-lev .readout{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+  #mod-lev .ro{background:var(--paper);padding:12px 14px}
+  #mod-lev .ro .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  #mod-lev .ro .v{font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+  #mod-lev .ro.blue .v{color:var(--accent)}
+  #mod-lev .ro.gold .v{color:var(--warm)}
+
+  /* chart */
+  #mod-lev .chartbox{padding:14px 12px 4px}
+  #mod-lev canvas{display:block;width:100% !important;height:340px}
+  @media(max-width:520px){#mod-lev canvas{height:280px}}
+  #mod-lev .legend{display:flex;flex-wrap:wrap;gap:18px;padding:4px 18px 14px;font-size:13px;color:var(--ink)}
+  #mod-lev .legend > span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+  #mod-lev .legend-dot{display:inline-block;width:20px;height:3px;border-radius:2px}
+  #mod-lev .legend > span + span .legend-dot{height:0;background:none !important;border-top:2px dashed var(--warm)}
+
+  /* insight */
+  #mod-lev .insight{margin:0 18px 18px;padding:14px 16px;border-radius:10px;background:#eef3fb;border:1px solid #cdd9ef;font-size:13.5px;color:var(--ink);line-height:1.55}
+  #mod-lev .insight strong{font-family:var(--mono);font-weight:700;color:var(--accent);font-size:13px}
+</style>
+<style id="beta-merge-css">
+#leverage{margin-top:46px}
+.levlead{max-width:80ch;margin:0 0 16px}
+#mod-lev{margin-top:6px}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gg-css">
+.gg{font-family:Georgia,serif;color:#16202a;margin:26px 0;line-height:1.55;font-size:16px}
+.gg *{box-sizing:border-box}
+.gg h2.gg-h2{display:flex;align-items:center;gap:10px;font-size:1.35rem;margin:0 0 10px;font-weight:700;border-bottom:2px solid var(--gfm-ink,#2E7D4F);padding-bottom:6px}
+.gg .gg-no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--gfm-ink,#2E7D4F);color:#fff;font-size:.9rem;font-family:"JetBrains Mono",monospace;padding:0 6px}
+.gg-box{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7);border-left:5px solid var(--gfm-ink,#2E7D4F);border-radius:8px;padding:16px 20px}
+.gg-box>.gg-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--gfm-ink,#2E7D4F);margin-bottom:6px}
+.gg-box p{margin:6px 0}
+.gg-tg{display:inline-block;min-width:150px;font-family:"JetBrains Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gfm-ink,#2E7D4F);font-weight:600;margin-right:6px}
+.gg-road{list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 4px;padding:0}
+.gg-road li{counter-increment:r;background:#fff;border:1px solid #dfe6ec;border-radius:6px;padding:8px 10px 9px;font-size:.92rem}
+.gg-road li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--gfm-ink,#2E7D4F);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.gg-road li b{display:block}
+.gg details.gg-det{margin-top:10px;background:#fff;border:1px solid #dfe6ec;border-radius:6px}
+.gg details.gg-det>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--gfm-ink,#2E7D4F)}
+.gg dl.gg-gloss{margin:0;padding:4px 14px 12px;display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 16px}
+.gg dl.gg-gloss dt{font-weight:700}
+.gg dl.gg-gloss dd{margin:0}
+@media(max-width:640px){.gg dl.gg-gloss{grid-template-columns:1fr}.gg dl.gg-gloss dd{margin-bottom:6px}.gg-tg{display:block}}
+.gg-note{color:#5b6b7a;font-size:.93rem;margin:0 0 12px}
+.gg-steps{display:flex;flex-direction:column;gap:10px}
+.gg-step{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 12px}
+.gg-step .gg-sn{grid-row:span 5;width:28px;height:28px;border-radius:50%;background:var(--gfm-pastel,#E4F2E7);color:var(--gfm-ink,#2E7D4F);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.gg-step>*:not(.gg-sn){grid-column:2;min-width:0}
+.gg-step h3{margin:0;font-size:1.02rem}
+.gg-step .gg-sn{grid-column:1!important;grid-row:1/span 6}
+.gg-step .gg-why{margin:0;color:#3a4856;font-size:.94rem}
+.gg-f,.gg-n{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88rem;border-radius:5px;padding:6px 10px;overflow-wrap:anywhere}
+.gg-f{background:#f4f6f8;border:1px solid #e4e9ee}
+.gg-n{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7)}
+.gg-f::before{content:"Formula  ";color:#8a97a5;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n::before{content:"Your numbers  ";color:var(--gfm-ink,#2E7D4F);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n b{color:var(--gfm-ink,#2E7D4F)}
+.gg-step .gg-mean{margin:2px 0 0;font-size:.92rem;color:#3a4856}
+.gg-step .gg-mean::before{content:"→ ";color:var(--gfm-ink,#2E7D4F);font-weight:700}
+.gg-q{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:10px 14px;margin-bottom:8px}
+.gg-q .gg-qq{font-weight:600}
+.gg-q details{margin-top:6px}.gg-q summary{cursor:pointer;color:var(--gfm-ink,#2E7D4F);font-weight:600;font-size:.92rem}
+.gg-q details>div{margin-top:6px;padding:8px 10px;background:var(--gfm-pastel2,#F2F9F3);border-radius:6px;font-size:.95rem}
+.gg ul.gg-key{margin:0;padding-left:20px}.gg ul.gg-key li{margin:4px 0}
+.gg ol.gg-refs{font-size:.92rem;color:#3a4856;padding-left:20px;margin:6px 0 0}
+.gg .gg-assume{font-size:.9rem;color:#5b6b7a;margin-top:10px}
+.gg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.gg-two{grid-template-columns:1fr}}
+.gg table.gg-t{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+.gg table.gg-t th,.gg table.gg-t td{border-bottom:1px solid #e4e9ee;padding:5px 8px;text-align:right}
+.gg table.gg-t th:first-child,.gg table.gg-t td:first-child{text-align:left}
+.gg table.gg-t th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+.gg table.gg-t td{font-family:"JetBrains Mono",monospace}
+.gg table.gg-t td:first-child{font-family:inherit}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">19 / 22</span><a class="gfm-lk" href="portfolio_diversification.html">‹ Prev</a><a class="gfm-lk" href="capm.html">Next ›</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap">
+
+  <header class="top">
+    <p class="eyebrow">Global Financial Management · Equity Risk · Beta</p>
+    <h1>Beta: estimate it, read it, relever it</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+    <p class="sub">Beta is the slope of a stock's return regressed on the market; R² tells you how much of that stock's movement the market actually explains. Set a true β and R² and the dashboard builds a 24-month return series with those properties, then estimates them straight back from the data, exactly as you would in Excel. The second part shows how debt turns the beta of a business into the beta its shareholders face (Hamada).</p>
+  </header>
+<section class="gg" id="gg-intro"><div class="gg-box"><div class="gg-lbl">Before you start</div>
+<p><span class="gg-tg">What we do</span>We set a true beta and R², simulate 24 months of stock and market returns and estimate both back from the data, step by step as in the course Excel. Then we take the beta of a business (the <i>unlevered</i> or <i>asset</i> beta) and calculate the beta its shareholders face once the firm uses debt (the <i>levered</i> or <i>equity</i> beta), and the reverse.</p>
+<p><span class="gg-tg">Why</span>Every cost of capital starts with a beta estimated from a short history of share returns. Two stocks can have the same beta but very different R², and the estimate can be far from the truth. And an observed beta always contains the leverage of the firm that was measured: before you use a peer's beta for a project, a division or an unlisted company, you have to remove the peer's leverage and add your own.</p>
+<p><span class="gg-tg">What you will learn</span>How beta is calculated from covariance and variance (or from correlation and volatilities), what R² measures and why it decides how reliable a beta is, what business risk and financial risk are, how Hamada's equation links them, why taxes soften the effect of debt, and how to use the pure-play method.</p>
+<ol class="gg-road"><li><b>Set the true relationship</b>True beta and R², plus market mean and volatility.</li><li><b>Estimate it back</b>Compare estimated and true beta and R²; resample to see a new 24-month sample.</li><li><b>Follow the calculation table</b>Means, deviations, products and sums, as in Excel.</li><li><b>Add debt</b>In the leverage part, move D/E from 0 upwards and watch the equity beta grow along a straight line.</li><li><b>Change taxes</b>A higher tax rate flattens the line, because the tax shield takes part of the risk.</li><li><b>Check the numbers</b>Scroll down: every leverage step is calculated with your inputs, including the cost of equity.</li></ol>
+<details class="gg-det"><summary>Words you need (click to open)</summary><dl class="gg-gloss"><dt>Beta (β)</dt><dd>How strongly a share moves with the market: the slope of the stock's returns on the market's returns, β = Cov(R<sub>i</sub>, R<sub>m</sub>) / Var(R<sub>m</sub>) = ρ × σ<sub>i</sub> / σ<sub>m</sub>. β = 1: like the market; β = 1.5: 1.5% for every 1% of the market. It measures <i>systematic</i> risk, the only risk that diversified investors are paid for.</dd><dt>R² (coefficient of determination)</dt><dd>Share of the stock's variance explained by the market; in a one-factor regression R² = ρ².</dd><dt>Covariance</dt><dd>Average product of deviations from the means of the two return series.</dd><dt>Variance</dt><dd>Average squared deviation from the mean.</dd><dt>Systematic vs. idiosyncratic risk</dt><dd>Market-driven part (R²) vs. firm-specific part (1 − R²) of a stock's variance: σ<sub>i</sub>² = β²σ<sub>m</sub>² + σ<sub>ε</sub>². Zero idiosyncratic risk does not mean zero beta: then |β| = σ<sub>i</sub>/σ<sub>m</sub>.</dd><dt>Sampling error</dt><dd>The difference between an estimate from one sample and the true value.</dd><dt>Business (operating) risk</dt><dd>Risk from what the firm does: demand, prices, costs. It exists even without any debt.</dd><dt>Financial risk</dt><dd>Extra risk for shareholders because debt holders are paid first. The same business swings feel larger on a smaller equity base.</dd><dt>Unlevered (asset) beta β<sub>U</sub></dt><dd>The beta the firm would have with no debt. It measures business risk only.</dd><dt>Levered (equity) beta β<sub>L</sub></dt><dd>The beta of the shares of a firm with debt: business risk plus financial risk. This is what you estimate from share prices.</dd><dt>D/E</dt><dd>Debt divided by equity, ideally at market values. D/E = 0.5 means one euro of debt for every two euros of equity (D/V = 33%).</dd><dt>Tax shield</dt><dd>Interest is tax-deductible, so debt lowers taxes. With fixed debt the tax saving is safe, which reduces the risk that leverage adds to equity.</dd><dt>Hamada equation</dt><dd>β<sub>L</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E]. Assumes risk-free debt (debt beta of zero) and a constant amount of debt.</dd><dt>Pure-play method</dt><dd>Estimating the beta of a business from listed peers that do only this business: unlever their betas, average them, relever with your own capital structure.</dd><dt>Cost of equity r<sub>E</sub></dt><dd>The return shareholders require, from the CAPM: r<sub>E</sub> = r<sub>f</sub> + β × market risk premium.</dd></dl></details>
+</div></section>
+
+  <section class="notes" id="from-diversification" style="margin-top:22px">
+    <h3>From diversification to beta: why we plot the stock against the market</h3>
+    <p>The <a href="portfolio_diversification.html#s4">Portfolio diversification</a> dashboard ended with two results. <b>Section 4</b> split each stock’s risk with a one-factor model into a part driven by the market and a firm-specific part:</p>
+    <span class="formula block">R<sub>i</sub> = α<sub>i</sub> + β<sub>i</sub> × R<sub>m</sub> + ε<sub>i</sub>   ⇒   σ<sub>i</sub>² = β<sub>i</sub>² σ<sub>m</sub>² + σ<sub>ε</sub>²   (systematic + idiosyncratic)</span>
+    <p>Adding stocks shrinks the firm-specific part towards zero, but the market part β²σ<sub>m</sub>² stays: it is the floor that no domestic portfolio gets below. <b>Section 5</b> showed that this floor is not fixed: in a crisis, stocks move together much more strongly and the floor rises exactly when diversification is needed most.</p>
+    <p>For an investor who already holds a diversified portfolio, only the market-driven part of a stock’s risk still matters, because it is the only part that adds to the portfolio’s risk. That part depends on how the stock moves with the market. To measure it, we take the one-factor model from section 4 literally and estimate it from data: we plot each month’s stock return against the same month’s return on a reference market, in practice a broad index such as the national stock index or the MSCI World, and fit a straight line through the points.</p>
+    <ul style="max-width:80ch;margin:0 0 12px;padding-left:20px">
+      <li><b>The slope of the line is β</b>, the β<sub>i</sub> of section 4: how many percent the stock moves on average when the market moves by 1%.</li>
+      <li><b>The scatter around the line is ε</b>, the firm-specific risk that diversification removes.</li>
+      <li><b>R² is the share of the stock’s variance that lies on the line</b>: the systematic share β²σ<sub>m</sub>² / σ<sub>i</sub>² from section 4. The rest, 1 − R², is the share a diversified investor gets rid of.</li>
+      <li><b>Section 5 is a warning for the estimate.</b> β and R² come from one sample window. If the window was calm and the next period is a crisis, the co-movement with the market, and with it R² and often β, can be very different from the estimate.</li>
+    </ul>
+    <p>The <a href="capm.html">CAPM dashboard</a>, which follows this one, then uses β to price a stock: since only systematic risk is left in a diversified portfolio, only β earns a risk premium.</p>
+  </section>
+
+  <div class="grid">
+    <!-- CONTROLS -->
+    <div style="display:flex;flex-direction:column;gap:26px">
+      <div class="card">
+        <div class="hd"><h2>The true relationship</h2><p>What you set here is the "real world"; the sample then estimates it.</p></div>
+        <div class="bd">
+          <div class="field">
+            <div class="lab"><span class="name">Beta (β) — systematic sensitivity</span><span class="val" id="betaVal">1.50</span></div>
+            <input type="range" id="beta" min="-1" max="3" step="0.05" value="1.5">
+            <div class="scale"><span>−1.0</span><span>0</span><span>1.0</span><span>2.0</span><span>3.0</span></div>
+            <div class="hint">Slope of the line. β = 1 moves with the market; β &gt; 1 amplifies it; β &lt; 1 dampens it; β = 0 is market-independent; β &lt; 0 moves against it.</div>
+          </div>
+          <div class="field">
+            <div class="lab"><span class="name">R² — share explained by the market</span><span class="val" id="r2Val">0.92</span></div>
+            <input type="range" id="r2" min="0.05" max="1" step="0.01" value="0.92">
+            <div class="scale"><span>0.05</span><span>0.50</span><span>1.00</span></div>
+            <div class="hint">Fraction of the stock's total variance that is systematic (explained by the market). High R² = tight scatter around the line; low R² = a diffuse cloud and a noisier β estimate.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Market data (24 months)</h2><p>The independent variable. Resample to test a new sample.</p></div>
+        <div class="bd">
+          <div class="subctrl">
+            <div class="mini"><label>Mean return %/mo</label><input id="mMean" type="number" step="0.1" value="0.7"></div>
+            <div class="mini"><label>Volatility σ %/mo</label><input id="mVol" type="number" step="0.1" value="4.5"></div>
+          </div>
+          <button class="btn" style="margin-top:14px" onclick="resample()">↻ Resample market &amp; noise</button>
+          <div class="hint" style="margin-top:12px;font-weight:600;color:var(--ink)">Textbook checks (from the workbook):</div>
+          <div class="presets">
+            <button class="btn" onclick="preset(1,0.92)">β = 1 · market</button>
+            <button class="btn" onclick="preset(2,0.92)">β = 2 · double</button>
+            <button class="btn" onclick="preset(0.5,0.92)">β = 0.5 · half</button>
+            <button class="btn" id="tbillBtn" onclick="presetTbill()">T-bill · risk-free</button>
+            <button class="btn" onclick="preset(0,0.05)">Horse bet · β = 0, all idio.</button>
+            <button class="btn" onclick="preset(1,1)">Index ETF · no idio., β = 1</button>
+            <button class="btn" onclick="preset(2,1)">2× ETF · no idio., β = 2</button>
+            <button class="btn" onclick="preset(-1,1)">Inverse ETF · no idio., β = −1</button>
+            <button class="btn" onclick="preset(1.5,0.99)">High R² 0.99</button>
+            <button class="btn" onclick="preset(1.5,0.25)">Low R² 0.25</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div style="display:flex;flex-direction:column;gap:26px">
+      <div class="card">
+        <div class="hd"><h2>Estimated from the 24-month sample</h2><p>Computed from the data below — these are what an analyst would actually report.</p></div>
+        <div class="bd">
+          <div class="readout" id="readout"></div>
+          <div style="margin-top:18px">
+            <div style="font-size:12.5px;font-weight:600;margin-bottom:6px">Decomposition of the stock's total variance</div>
+            <div class="vbar" id="vbar"></div>
+            <div class="vlegend">
+              <span><i style="background:var(--sys)"></i>Systematic (β²·σ²<sub>m</sub>) — priced by CAPM</span>
+              <span><i style="background:var(--idio)"></i>Idiosyncratic — diversifiable, not priced</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2 id="scTitle">Regression scatter — stock vs. market</h2><p>Each point is one month. The line is the OLS fit; its slope is β. Hover a point to trace it in the table.</p></div>
+        <div class="legend" id="scLegend"></div>
+        <svg class="chart" id="scatter" viewBox="0 0 720 460" role="img" aria-label="Beta regression scatter plot"></svg>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Return time series (24 months)</h2><p>Market and stock monthly returns. The stock tracks the market scaled by β, plus idiosyncratic noise.</p></div>
+        <div class="legend" id="tsLegend"></div>
+        <svg class="chart" id="tseries" viewBox="0 0 720 300" role="img" aria-label="Return time series"></svg>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Calculation table</h2><p>The manual beta workings: deviations from the mean, their squares, and their products — exactly the Excel layout.</p></div>
+        <div class="bd" style="padding:0"><div class="tablewrap"><table id="table"></table></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTES -->
+  <section class="notes">
+    <h3>How beta is calculated</h3>
+    <div class="two">
+      <div>
+        <div class="fbox">
+          <div class="lbl">Variance of the market</div>
+          <span class="formula block">σ²ₘ = Σ (rₘ − r̄ₘ)² ÷ n</span>
+          Deduct the average market return from each observation, square, sum, and divide by the number of months. Excel: <span class="formula">VAR.P</span> (population, ÷n) or <span class="formula">VAR.S</span> (sample, ÷n−1).
+        </div>
+        <div class="fbox">
+          <div class="lbl">Covariance of stock with market</div>
+          <span class="formula block">σᵢₘ = Σ (rₘ − r̄ₘ)(rᵢ − r̄ᵢ) ÷ n</span>
+          Multiply the two series' deviations from their own means, sum, and divide by n. Excel: <span class="formula">COVARIANCE.P</span> / <span class="formula">COVARIANCE.S</span>.
+        </div>
+      </div>
+      <div>
+        <div class="fbox">
+          <div class="lbl">Beta</div>
+          <span class="formula block">β = σᵢₘ ÷ σ²ₘ</span>
+          The ratio of covariance to market variance. Whether you use the population (÷n) or sample (÷n−1) versions does not matter — the n cancels. Note the stock's <em>own</em> standard deviation never enters: investors are assumed to have diversified away idiosyncratic risk, so only the stock's co-movement with the market is priced.
+        </div>
+        <div class="fbox">
+          <div class="lbl">R² and correlation</div>
+          <span class="formula block">R² = β²·σ²ₘ ÷ σ²ᵢ = (systematic variance) ÷ (total variance)
+R = √R² = corr(rᵢ , rₘ)</span>
+          In a one-variable regression R² is simply the squared correlation between stock and market.
+        </div>
+      </div>
+    </div>
+
+    <h3>Why R² matters as much as beta</h3>
+    <p>Beta tells you the <em>size</em> of the systematic relationship; R² tells you how <em>reliable</em> that relationship is. They are independent: you can have a high beta with a low R² (a stock that, on average, swings hard with the market but mostly does its own thing month to month) or a modest beta with a very high R² (a stock that tracks the market closely but gently). Use the sliders to separate the two — change R² with beta fixed and watch the slope stay put while the cloud tightens or scatters.</p>
+
+    <div class="callout r2">
+      <span class="mk">1</span>
+      <p><b>R² = the proportion of risk that is systematic.</b> The bar above splits the stock's total variance into the part the market explains (β²σ²ₘ) and the part it doesn't. Since investors can hold diversified portfolios (section 4 of the Portfolio diversification dashboard), only the systematic part earns a risk premium; the CAPM dashboard, next, turns this into a required return — the idiosyncratic part is diversified away and is <em>not</em> compensated. A low-R² stock is mostly idiosyncratic risk that the market will not pay you to bear.</p>
+    </div>
+    <div class="callout r2">
+      <span class="mk">2</span>
+      <p><b>R² governs how trustworthy your beta estimate is.</b> The standard error of beta is <span class="formula">SE(β) = (σₑ / σₘ) / √(n−2)</span>, which rises as R² falls — the noisier the relationship, the wider the confidence interval. Watch the readout: at R² = 0.99 the 95% interval around β is tight; drop R² to 0.25 and the same point estimate comes with an interval so wide that β could plausibly be half or double the reported number. A beta estimated from a low-R² regression is statistically fragile, even if the point estimate looks precise.</p>
+    </div>
+    <div class="callout r2">
+      <span class="mk">3</span>
+      <p><b>Consequences in practice.</b> Beta feeds the cost of equity through the CAPM (k = r_f + β·MRP, see the next dashboard) and hence every discounted-cash-flow valuation. If R² is low, that beta — and the valuation built on it — carries large estimation error, so practitioners lean on remedies: longer estimation windows or more frequent data to raise n, <em>industry/peer ("bottom-up") betas</em> that average out single-stock noise, adjusted betas shrunk toward 1 (e.g. Bloomberg's 0.67·β + 0.33), and sanity checks against fundamentals. A high R² alone is not a free pass either — it can simply mean the stock and the chosen index share an obvious common factor; the index must still be the right benchmark.</p>
+    </div>
+
+    <h3>Zero idiosyncratic risk is not zero beta (and zero beta is not zero risk)</h3>
+    <p>Total risk, idiosyncratic risk and beta are three different quantities. From the one-factor model, σ<sub>i</sub>² = β²σ<sub>m</sub>² + σ<sub>ε</sub>², and β = ρ × σ<sub>i</sub> / σ<sub>m</sub>. Three consequences:</p>
+    <ul style="max-width:80ch;margin:0 0 12px;padding-left:20px">
+      <li><b>Zero <em>total</em> risk (σ<sub>i</sub> = 0) implies β = 0.</b> A return that never moves cannot co-move with the market. Example: a T-bill.</li>
+      <li><b>Zero <em>idiosyncratic</em> risk (σ<sub>ε</sub> = 0) does not imply β = 0.</b> All risk is then systematic, so |β| = σ<sub>i</sub> / σ<sub>m</sub>. An index ETF has β = 1 only because it is exactly as volatile as the market. A 2× levered ETF has β = 2, a half-index/half-T-bill portfolio β = 0.5, an inverse ETF β = −1.</li>
+      <li><b>Zero beta (β = 0) does not imply zero risk.</b> Then σ<sub>i</sub>² = σ<sub>ε</sub>²: all risk is idiosyncratic. Example: a coin toss or a horse bet.</li>
+    </ul>
+    <table style="border-collapse:collapse;font-size:13px;margin:0 0 14px;max-width:80ch;width:100%">
+      <thead><tr style="text-align:left;border-bottom:2px solid var(--rule-strong)"><th style="padding:6px 8px">Asset</th><th style="padding:6px 8px">Total risk σ<sub>i</sub></th><th style="padding:6px 8px">Idiosyncratic σ<sub>ε</sub></th><th style="padding:6px 8px">Beta</th><th style="padding:6px 8px">Systematic share (R²)</th></tr></thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--rule)"><td style="padding:6px 8px">T-bill</td><td style="padding:6px 8px">0</td><td style="padding:6px 8px">0</td><td style="padding:6px 8px">0</td><td style="padding:6px 8px">undefined</td></tr>
+        <tr style="border-bottom:1px solid var(--rule)"><td style="padding:6px 8px">Horse bet / coin toss</td><td style="padding:6px 8px">&gt; 0</td><td style="padding:6px 8px">= σ<sub>i</sub></td><td style="padding:6px 8px">0</td><td style="padding:6px 8px">0%</td></tr>
+        <tr style="border-bottom:1px solid var(--rule)"><td style="padding:6px 8px">Index ETF (1×)</td><td style="padding:6px 8px">= σ<sub>m</sub></td><td style="padding:6px 8px">0</td><td style="padding:6px 8px">1</td><td style="padding:6px 8px">100%</td></tr>
+        <tr style="border-bottom:1px solid var(--rule)"><td style="padding:6px 8px">Levered ETF (2×)</td><td style="padding:6px 8px">= 2σ<sub>m</sub></td><td style="padding:6px 8px">0</td><td style="padding:6px 8px">2</td><td style="padding:6px 8px">100%</td></tr>
+        <tr><td style="padding:6px 8px">Inverse ETF (−1×)</td><td style="padding:6px 8px">= σ<sub>m</sub></td><td style="padding:6px 8px">0</td><td style="padding:6px 8px">−1</td><td style="padding:6px 8px">100%</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:12.5px;color:var(--muted);max-width:80ch">Use the preset buttons to see each case in the scatter plot. Real ETFs have a small tracking error, so their R² is slightly below 100%.</p>
+
+    <h3>Reading the parameters</h3>
+    <div class="two">
+      <div>
+        <p><b>α (intercept).</b> The average return when the market return is zero — in a CAPM context, the excess return not explained by market exposure (Jensen's alpha). Here it is built to be ≈ 0, so the relationship is purely systematic plus noise.</p>
+        <p><b>Correlation (R).</b> The square root of R²; the direct linear association between stock and market. It carries beta's sign.</p>
+      </div>
+      <div>
+        <p><b>t-statistic &amp; confidence interval.</b> t = β ÷ SE(β) tests whether beta differs from zero; the 95% interval (β ± t₀.₀₂₅·SE, with 22 degrees of freedom) is the plausible range for the true beta given this sample. These quantify the reliability point above.</p>
+        <p><b>Population vs. sample.</b> The table divides by n (population, VAR.P); Excel's VAR.S / COVARIANCE.S divide by n−1. They differ when n is small and converge as n grows — and beta is unaffected because the divisor cancels.</p>
+      </div>
+    </div>
+
+    <div class="callout r2" style="background:var(--panel);border-color:var(--rule)">
+      <span class="mk" style="color:var(--muted)">Note</span>
+      <p>The 24-month series is <b>generated</b> to match your chosen β and R²: stock return = α + β·(market) + ε, where the noise ε is scaled so the systematic share of variance equals R² and is made orthogonal to the market in-sample. Displayed returns are rounded to two decimals, so the <em>estimated</em> β and R² in the readout may differ from the sliders in the last digit — that gap is exactly the sampling error you would meet with real data. Returns are illustrative, not a forecast.</p>
+    </div>
+  </section>
+
+
+<div id="mod-lev">
+  <h2 id="leverage">Levered and unlevered beta (Hamada)</h2>
+  <p class="levlead">The beta you estimate from share prices is an <b>equity beta</b>: it contains the firm's business risk <i>and</i> the financial risk created by its debt. To compare firms, or to use a peer's beta for your own project, separate the two.</p>
+
+  <div class="formula-bar">
+    <span class="hl-blue">β<sub>L</sub></span> = <span class="hl-gold">β<sub>U</sub></span> × [ 1 + (1 − t) × (D / E) ]
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="hd"><h2>Parameters</h2></div>
+        <div class="bd">
+          <div class="field">
+            <div class="lab">
+              <span class="name">Unlevered Beta (β<sub>U</sub>)</span>
+              <span class="val" id="val-beta"></span>
+            </div>
+            <input type="range" id="slider-beta" min="0.1" max="2.5" step="0.01" value="1.0">
+          </div>
+
+          <div class="field gold">
+            <div class="lab">
+              <span class="name">Tax Rate (t)</span>
+              <span class="val" id="val-tax"></span>
+            </div>
+            <input type="range" id="slider-tax" class="slider-gold" min="0" max="0.50" step="0.01" value="0.25">
+          </div>
+
+          <div class="field">
+            <div class="lab">
+              <span class="name">Debt / Equity (D/E)</span>
+              <span class="val" id="val-de"></span>
+            </div>
+            <input type="range" id="slider-de" min="0" max="5" step="0.05" value="0.5">
+          </div>
+        </div>
+      </div>
+
+      <div class="readout">
+        <div class="ro blue">
+          <div class="k">Levered β<sub>L</sub></div>
+          <div class="v" id="result-bl"></div>
+        </div>
+        <div class="ro gold">
+          <div class="k">Unlevered β<sub>U</sub></div>
+          <div class="v" id="result-bu"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd">
+        <h2><span class="gk">β</span><sub>L</sub> as a Function of D/E</h2>
+        <p>Holding β<sub>U</sub> and tax rate constant; marker shows current D/E</p>
+      </div>
+      <div class="chartbox"><canvas id="chart" height="340"></canvas></div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:var(--accent)"></span>Levered β</span>
+        <span><span class="legend-dot" style="background:var(--warm)"></span>Unlevered β (constant)</span>
+      </div>
+      <div class="insight" id="insight"></div>
+    </div>
+  </div>
+
+</div>
+<section class="gg" id="gg-calc-lev"><h2 class="gg-h2"><span class="gg-no">∑</span>The formulas and your numbers: levering and unlevering beta</h2>
+<p class="gg-note">Every formula is shown once in general form and once with the numbers you have set above. Change an input and the numbers update.</p>
+<div class="gg-steps" id="gg-live-lev" data-live="GG_LIVE_LEV"></div>
+<p class="gg-assume"><b>Assumptions.</b> Hamada assumes that debt is risk-free (debt beta = 0) and that the amount of debt is fixed, so the tax shield is as safe as the debt. If a firm keeps its debt <i>ratio</i> constant instead, the tax shield moves with firm value and the simpler Harris–Pringle form β<sub>L</sub> = β<sub>U</sub> × (1 + D/E) applies. With risky debt the general form is β<sub>U</sub> = E/V × β<sub>E</sub> + D/V × β<sub>D</sub>. Market risk premium and risk-free rate in step 5 are illustrative.</p></section>
+  <div class="footer">
+    <span>OLS regression of stock returns on market (e.g. S&amp;P 500) returns · 24 monthly observations.</span>
+    <span>Replication of classroom workbook · Assoc. Prof. PD Dr. Jakob Müllner · after Brealey, Myers &amp; Allen, ch. 7.</span>
+  </div>
+<section class="gg" id="gg-check"><h2 class="gg-h2"><span class="gg-no">?</span>Check yourself</h2><div class="gg-q"><div class="gg-qq">1. Stock: σ<sub>i</sub> = 30%, market σ<sub>m</sub> = 15%, correlation 0.6. Beta and R²?</div><details><summary>Show the answer</summary><div>β = 0.6 × 30 / 15 = <b>1.2</b>; R² = 0.6² = <b>36%</b>.</div></details></div><div class="gg-q"><div class="gg-qq">2. Two stocks both have β = 1. One has R² = 90%, the other 20%. Which is riskier, and which is priced higher in the CAPM?</div><details><summary>Show the answer</summary><div>The R² = 20% stock has much more total (idiosyncratic) risk, but both have the same CAPM return, because only beta (systematic risk) is priced.</div></details></div><div class="gg-q"><div class="gg-qq">3. Why does a low R² make the beta estimate less reliable?</div><details><summary>Show the answer</summary><div>Because more of the stock's movement is noise unrelated to the market, so the slope of the regression line is estimated with a larger standard error.</div></details></div><div class="gg-q"><div class="gg-qq">4. Your regression gives β̂ = 0.9 with a 95% interval of [0.4, 1.4]. What would you do?</div><details><summary>Show the answer</summary><div>Not rely on the single estimate: use a longer sample, weekly data, or better an industry (pure-play) beta, which averages out estimation error.</div></details></div><div class="gg-q"><div class="gg-qq">5. A listed peer has an equity beta of 1.20, D/E = 1.0 and a tax rate of 30%. What is its unlevered beta?</div><details><summary>Show the answer</summary><div>β<sub>U</sub> = 1.20 / (1 + 0.7 × 1.0) = 1.20 / 1.70 = <b>0.706</b>.</div></details></div><div class="gg-q"><div class="gg-qq">6. A firm with β<sub>U</sub> = 0.90 and a 25% tax rate raises its D/E from 0.5 to 1.0. By how much does its equity beta rise?</div><details><summary>Show the answer</summary><div>From 0.90 × (1 + 0.75 × 0.5) = 1.238 to 0.90 × (1 + 0.75 × 1.0) = 1.575, an increase of 0.34 (27%). The business has not changed; only the shareholders' risk has.</div></details></div><div class="gg-q"><div class="gg-qq">7. Why does a higher tax rate make the line flatter?</div><details><summary>Show the answer</summary><div>Interest is tax-deductible. With fixed debt the tax saving is a safe cash flow that belongs to shareholders, which offsets part of the risk that debt adds. Only (1 − t) × D/E of leverage passes through to equity risk.</div></details></div><div class="gg-q"><div class="gg-qq">8. Why can you not simply use the equity beta of a competitor for your own project?</div><details><summary>Show the answer</summary><div>Because the competitor's equity beta mixes its business risk with its own financial risk. Unlever it to isolate business risk, then relever with your own (target) capital structure.</div></details></div><div class="gg-q"><div class="gg-qq">9. An asset has zero idiosyncratic risk. Must its beta be zero? And if its beta is zero, must its risk be zero?</div><details><summary>Show the answer</summary><div>No to both. With σ<sub>ε</sub> = 0 all risk is systematic and |β| = σ<sub>i</sub>/σ<sub>m</sub> (index ETF: 1, 2× ETF: 2). With β = 0, σ<sub>i</sub> = σ<sub>ε</sub>, which is positive for a horse bet. Only zero <i>total</i> risk (T-bill) forces β = 0.</div></details></div></section>
+<section class="gg" id="gg-key"><h2 class="gg-h2"><span class="gg-no">!</span>Key points</h2><ul class="gg-key"><li>β = Cov / Var = ρ × σ<sub>i</sub> / σ<sub>m</sub>; R² = ρ² is the share of systematic risk.</li><li>Same beta, different R²: total risk differs, priced risk does not.</li><li>Zero idiosyncratic risk ⇏ zero beta (index ETF: β = 1); zero beta ⇏ zero risk (horse bet). Only zero total risk (T-bill) forces β = 0.</li><li>24 months of data give noisy estimates, especially when R² is low; judge a beta together with its precision, and use industry betas to reduce noise.</li><li>Shareholders of a levered firm bear business risk <i>and</i> financial risk; the unlevered beta measures business risk only.</li><li>Hamada: β<sub>L</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E]. The equity beta rises linearly with D/E; taxes flatten the line.</li><li>Observed betas always contain the leverage of the firm measured: unlever peers, relever with your own capital structure (pure-play method).</li><li>A higher equity beta means a higher cost of equity: debt is cheap, but it makes equity more expensive.</li></ul><h3 style="margin:16px 0 0;font-size:1rem">Further reading</h3><ol class="gg-refs"><li>Brealey, R. A., Myers, S. C., &amp; Allen, F. (2020). <i>Principles of Corporate Finance</i> (13th ed.). McGraw-Hill, chapters 7, 9 and 19.</li><li>Hamada, R. S. (1972). The effect of the firm's capital structure on the systematic risk of common stocks. <i>Journal of Finance</i>, 27(2), 435–452.</li></ol></section>
+
+</div>
+
+<script>
+let seed=7;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(rng){let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+const N=24;
+let zMarket=[], zNoise=[];
+function draw(){const rng=mulberry32(seed);zMarket=[];zNoise=[];for(let i=0;i<N;i++)zMarket.push(gauss(rng));for(let i=0;i<N;i++)zNoise.push(gauss(rng));}
+draw();
+
+function $(id){return document.getElementById(id)}
+const fmt=(v,d=2)=>(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+
+function build(){
+  const beta=parseFloat($('beta').value);
+  const R2=parseFloat($('r2').value);
+  const mMean=parseFloat($('mMean').value)||0;
+  const mVol=parseFloat($('mVol').value)||0.0001;
+
+  // market series
+  let m=zMarket.map(z=>mMean+mVol*z);
+  const mbar0=mean(m);
+  const mc=m.map(x=>x-mbar0);
+  const varPm=mean(mc.map(x=>x*x))||1e-9;
+
+  // orthogonalise noise vs market deviations
+  let e0=zNoise.slice();
+  const b=e0.reduce((s,x,i)=>s+x*mc[i],0)/(mc.reduce((s,x)=>s+x*x,0)||1e-9);
+  let e=e0.map((x,i)=>x-b*mc[i]);
+  const ebar=mean(e); e=e.map(x=>x-ebar);
+  const curVarE=mean(e.map(x=>x*x))||1e-9;
+
+  // target idiosyncratic variance
+  let veps;
+  const sysVar=beta*beta*varPm;
+  if(tbill){ veps=0; }                                          // T-bill: no idiosyncratic noise at all
+  else if(Math.abs(beta)<1e-6){ veps=Math.max(0.25,mVol*mVol*0.3); }   // zero-beta RISKY stock: pure noise
+  else if(R2>=0.999){ veps=0; }
+  else { veps=sysVar*(1-R2)/R2; }
+  const f=veps>0?Math.sqrt(veps/curVarE):0;
+  e=e.map(x=>x*f);
+
+  const sMean=beta*mbar0;
+  let s=tbill?m.map(()=>RF_MO):m.map((x,i)=>beta*(x-mbar0)+e[i]+sMean);
+
+  // round to 2dp (what the student sees & would compute from)
+  m=m.map(x=>Math.round(x*100)/100);
+  s=s.map(x=>Math.round(x*100)/100);
+
+  // ---- estimate everything back from the rounded data ----
+  const mbar=mean(m), sbar=mean(s);
+  const dm=m.map(x=>x-mbar), ds=s.map(x=>x-sbar);
+  const SS_m=dm.map(x=>x*x);                 // squared dev market
+  const PR=dm.map((x,i)=>x*ds[i]);           // product of deviations
+  const sumSS=SS_m.reduce((a,c)=>a+c,0);
+  const sumPR=PR.reduce((a,c)=>a+c,0);
+  const varM=sumSS/N;                         // VAR.P
+  const cov=sumPR/N;                          // COVARIANCE.P
+  const varS=mean(ds.map(x=>x*x));
+  const betaHat=varM>0?cov/varM:0;
+  const alpha=sbar-betaHat*mbar;
+  const sysHat=betaHat*betaHat*varM;
+  const R2Hat=varS>0?sysHat/varS:0;
+  const idioHat=Math.max(0,varS-sysHat);
+  const corr=Math.sqrt(Math.max(0,R2Hat))*Math.sign(betaHat||1);
+  // standard error of slope
+  const resid=s.map((x,i)=>x-(alpha+betaHat*m[i]));
+  const rss=resid.reduce((a,c)=>a+c*c,0);
+  const s2=rss/(N-2);
+  const Sxx=sumSS;
+  const seBeta=Sxx>0?Math.sqrt(s2/Sxx):0;
+  const tStat=seBeta>0?betaHat/seBeta:0;
+  const tcrit=2.074; // df=22, 95%
+  const ciLo=betaHat-tcrit*seBeta, ciHi=betaHat+tcrit*seBeta;
+
+  return {tbill,beta,R2,m,s,mbar,sbar,dm,ds,SS_m,PR,sumSS,sumPR,varM,cov,varS,betaHat,alpha,sysHat,idioHat,R2Hat,corr,seBeta,tStat,ciLo,ciHi};
+}
+
+function render(){
+  const d=build();
+  $('betaVal').textContent=fmt(d.beta,2);
+  $('r2Val').textContent=fmt(d.R2,2);
+
+  $('readout').innerHTML=`
+    <div class="ro hi"><div class="k">Beta (β̂)</div><div class="v">${fmt(d.betaHat,3)}</div></div>
+    <div class="ro hi"><div class="k">R²</div><div class="v">${d.varS>0?fmt(d.R2Hat,3):'n/a'}</div></div>
+    <div class="ro"><div class="k">Correlation (R)</div><div class="v">${d.varS>0?fmt(d.corr,3):'n/a'}</div></div>
+    <div class="ro"><div class="k">Alpha (α)</div><div class="v">${fmt(d.alpha,2)}<span class="u"> %</span></div></div>
+    <div class="ro"><div class="k">Variance σ²ₘ <span class="u">VAR.P</span></div><div class="v">${fmt(d.varM,2)}</div></div>
+    <div class="ro"><div class="k">Covariance σᵢₘ</div><div class="v">${fmt(d.cov,2)}</div></div>
+    <div class="ro"><div class="k">SE(β̂)</div><div class="v">${fmt(d.seBeta,3)}</div></div>
+    <div class="ro"><div class="k">t-stat (β=0)</div><div class="v">${d.seBeta>0?fmt(d.tStat,2):'n/a'}</div></div>
+    <div class="ro" style="grid-column:1 / -1"><div class="k">95% confidence interval for β &nbsp;<span class="u">(df = 22)</span></div><div class="v">[ ${fmt(d.ciLo,2)} , ${fmt(d.ciHi,2)} ]&nbsp;&nbsp;<span class="u">width ${fmt(d.ciHi-d.ciLo,2)}</span></div></div>
+  `;
+
+  // variance bar
+  const tot=d.sysHat+d.idioHat||1;
+  const sysPct=100*d.sysHat/tot, idioPct=100*d.idioHat/tot;
+  if(d.varS<=0){$('vbar').innerHTML=`<div class="seg" style="width:100%;background:var(--panel,#eef1f4);color:var(--ink)">No variance at all: the T-bill pays ${fmt(RF_MO,2)}% every month (risk-free, β = 0, R² undefined)</div>`;}
+  else $('vbar').innerHTML=`
+    <div class="seg sys" style="width:${sysPct}%">${sysPct>14?fmt(sysPct,0)+'% systematic':''}</div>
+    <div class="seg idio" style="width:${idioPct}%">${idioPct>14?fmt(idioPct,0)+'% idiosyncratic':''}</div>`;
+
+  drawScatter(d);
+  drawSeries(d);
+  drawTable(d);
+}
+
+function drawScatter(d){
+  $('scLegend').innerHTML=(d.tbill?`<span><b>T-bill:</b> the same ${fmt(RF_MO,2)}% every month, whatever the market does → a flat (horizontal) line, slope β = 0</span>`:'')+`<span><i class="dot" style="background:var(--stock)"></i>Monthly observation</span>
+    <span><i style="background:var(--stock);height:3px"></i>OLS fit: r̂ᵢ = ${fmt(d.alpha,2)} + ${fmt(d.betaHat,2)}·rₘ &nbsp;·&nbsp; R² = ${fmt(d.R2Hat,3)}</span>`;
+  const W=720,H=460,mg={l:62,r:24,t:20,b:50};
+  const ax=Math.max(...d.m.map(Math.abs),...d.s.map(Math.abs))*1.12||1;
+  const X=v=>mg.l+(v+ax)/(2*ax)*(W-mg.l-mg.r);
+  const Y=v=>mg.t+(ax-v)/(2*ax)*(H-mg.t-mg.b);
+  let g='';
+  const step=ax>30?20:ax>15?10:ax>8?5:2;
+  for(let t=-Math.floor(ax/step)*step;t<=ax;t+=step){
+    g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${mg.t}" y2="${H-mg.b}" stroke="var(--rule)" stroke-width="1"/>`;
+    g+=`<line x1="${mg.l}" x2="${W-mg.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)" stroke-width="1"/>`;
+    if(t!==0){g+=`<text x="${X(t)}" y="${H-mg.b+16}" text-anchor="middle" font-size="10" fill="var(--muted)">${t}</text>`;
+              g+=`<text x="${mg.l-8}" y="${Y(t)+3}" text-anchor="end" font-size="10" fill="var(--muted)">${t}</text>`;}
+  }
+  // axes through 0
+  g+=`<line x1="${X(0)}" x2="${X(0)}" y1="${mg.t}" y2="${H-mg.b}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  g+=`<line x1="${mg.l}" x2="${W-mg.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  // regression line across visible market range
+  const x1=-ax,x2=ax;
+  const ry1=d.alpha+d.betaHat*x1, ry2=d.alpha+d.betaHat*x2;
+  g+=`<line x1="${X(x1)}" y1="${Y(ry1)}" x2="${X(x2)}" y2="${Y(ry2)}" stroke="var(--stock)" stroke-width="2.4"/>`;
+  // points
+  d.m.forEach((mx,i)=>{ g+=`<circle class="pt" data-i="${i}" cx="${X(mx)}" cy="${Y(d.s[i])}" r="4.5" fill="var(--stock)" fill-opacity="0.78" stroke="#fff" stroke-width="1"/>`; });
+  // labels
+  g+=`<text x="${W-mg.r}" y="${Y(0)-8}" text-anchor="end" font-size="11" fill="var(--muted)">market return % →</text>`;
+  g+=`<text x="${X(0)+8}" y="${mg.t+10}" font-size="11" fill="var(--muted)">stock return %</text>`;
+  const el=$('scatter'); el.innerHTML=g;
+  el.querySelectorAll('.pt').forEach(p=>{
+    p.addEventListener('mouseenter',()=>{p.setAttribute('r','7');highlight(+p.dataset.i,true);});
+    p.addEventListener('mouseleave',()=>{p.setAttribute('r','4.5');highlight(+p.dataset.i,false);});
+  });
+}
+
+function drawSeries(d){
+  $('tsLegend').innerHTML=`<span><i style="background:var(--market)"></i>Market</span><span><i style="background:var(--stock)"></i>Stock</span>`;
+  const W=720,H=300,mg={l:50,r:18,t:16,b:32};
+  const all=d.m.concat(d.s);
+  const ymax=Math.max(...all)*1.1, ymin=Math.min(...all)*1.1;
+  const X=i=>mg.l+i/(N-1)*(W-mg.l-mg.r);
+  const Y=v=>mg.t+(ymax-v)/(ymax-ymin)*(H-mg.t-mg.b);
+  let g='';
+  const step=(ymax-ymin)>60?20:(ymax-ymin)>30?10:5;
+  for(let t=Math.ceil(ymin/step)*step;t<=ymax;t+=step){
+    g+=`<line x1="${mg.l}" x2="${W-mg.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/>`;
+    g+=`<text x="${mg.l-7}" y="${Y(t)+3}" text-anchor="end" font-size="10" fill="var(--muted)">${t}</text>`;
+  }
+  g+=`<line x1="${mg.l}" x2="${W-mg.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.1"/>`;
+  const line=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+  g+=`<path d="${line(d.m)}" fill="none" stroke="var(--market)" stroke-width="1.8" opacity="0.85"/>`;
+  g+=`<path d="${line(d.s)}" fill="none" stroke="var(--stock)" stroke-width="2"/>`;
+  d.m.forEach((v,i)=>{g+=`<circle class="tm" data-i="${i}" cx="${X(i)}" cy="${Y(v)}" r="2.6" fill="var(--market)"/>`;});
+  d.s.forEach((v,i)=>{g+=`<circle class="ts" data-i="${i}" cx="${X(i)}" cy="${Y(d.s[i])}" r="2.6" fill="var(--stock)"/>`;});
+  [1,6,12,18,24].forEach(mo=>{g+=`<text x="${X(mo-1)}" y="${H-mg.b+18}" text-anchor="middle" font-size="10" fill="var(--muted)">${mo}</text>`;});
+  $('tseries').innerHTML=g;
+}
+
+function highlight(i,on){
+  document.querySelectorAll('#table tbody tr').forEach((tr,idx)=>tr.classList.toggle('hov',on&&idx===i));
+  document.querySelectorAll('.tm,.ts').forEach(c=>{if(+c.dataset.i===i)c.setAttribute('r',on?5:2.6);});
+}
+
+function drawTable(d){
+  let h=`<thead><tr>
+    <th>Month</th><th>Market %</th><th>Stock %</th>
+    <th>Dev. mkt<br>(rₘ−r̄ₘ)</th><th>Dev. stock<br>(rᵢ−r̄ᵢ)</th>
+    <th>Sq. dev mkt<br>(rₘ−r̄ₘ)²</th><th>Product<br>dev·dev</th></tr></thead><tbody>`;
+  for(let i=0;i<N;i++){
+    h+=`<tr data-i="${i}">
+      <td>${i+1}</td><td>${fmt(d.m[i])}</td><td>${fmt(d.s[i])}</td>
+      <td>${fmt(d.dm[i])}</td><td>${fmt(d.ds[i])}</td>
+      <td>${fmt(d.SS_m[i])}</td><td>${fmt(d.PR[i])}</td></tr>`;
+  }
+  h+=`<tr class="sumrow"><td>Avg / Σ</td><td>${fmt(d.mbar)}</td><td>${fmt(d.sbar)}</td>
+      <td>—</td><td>—</td><td>${fmt(d.sumSS)}</td><td>${fmt(d.sumPR)}</td></tr>`;
+  h+=`</tbody>`;
+  const t=$('table'); t.innerHTML=h;
+  t.querySelectorAll('tbody tr[data-i]').forEach(tr=>{
+    tr.addEventListener('mouseenter',()=>highlight(+tr.dataset.i,true));
+    tr.addEventListener('mouseleave',()=>highlight(+tr.dataset.i,false));
+  });
+}
+
+function resample(){seed=(seed*1103515245+12345)>>>0;draw();render();}
+let tbill=false;
+const RF_MO=0.25; // T-bill return, % per month (≈3% p.a.), constant every month
+function preset(b,r2){tbill=false;$('beta').value=b;$('r2').value=r2;render();}
+function presetTbill(){tbill=true;$('beta').value=0;render();}
+
+['beta','r2'].forEach(id=>$(id).addEventListener('input',()=>{tbill=false;render();}));
+['mMean','mVol'].forEach(id=>$(id).addEventListener('input',render));
+render();
+</script>
+<script>(function(){
+const sliderBeta = document.getElementById('slider-beta');
+const sliderTax  = document.getElementById('slider-tax');
+const sliderDE   = document.getElementById('slider-de');
+const valBeta = document.getElementById('val-beta');
+const valTax  = document.getElementById('val-tax');
+const valDE   = document.getElementById('val-de');
+const resultBL = document.getElementById('result-bl');
+const resultBU = document.getElementById('result-bu');
+const insightEl = document.getElementById('insight');
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+
+// House-style chart palette
+const C = {
+  paper: '#ffffff', grid: '#e4e9ee', axis: '#cdd6de', ink: '#16202a', muted: '#5b6b7a',
+  lev: '#3457a6', unlev: '#c2731f',
+  mono: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace',
+  sans: 'Georgia,serif'
+};
+
+function hamada(bu, t, de) {
+  return bu * (1 + (1 - t) * de);
+}
+
+function update() {
+  const bu = parseFloat(sliderBeta.value);
+  const t  = parseFloat(sliderTax.value);
+  const de = parseFloat(sliderDE.value);
+
+  valBeta.textContent = bu.toFixed(2);
+  valTax.textContent  = (t * 100).toFixed(0) + '%';
+  valDE.textContent   = de.toFixed(2) + '×';
+
+  const bl = hamada(bu, t, de);
+  resultBL.textContent = bl.toFixed(3);
+  resultBU.textContent = bu.toFixed(3);
+
+  drawChart(bu, t, de);
+  updateInsight(bu, t, de, bl);
+}
+
+function updateInsight(bu, t, de, bl) {
+  const taxShield = ((1 - t) * de).toFixed(2);
+  const pct = de > 0 ? (((bl / bu) - 1) * 100).toFixed(1) : '0.0';
+  insightEl.innerHTML = `At <strong>D/E = ${de.toFixed(2)}</strong> and <strong>t = ${(t*100).toFixed(0)}%</strong>, 
+    the tax-adjusted leverage multiplier is <strong>${taxShield}</strong>, 
+    amplifying systematic risk by <strong>${pct}%</strong> above the asset beta.`;
+}
+
+function drawChart(bu, t, currentDE) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width  = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = rect.width;
+  const H = rect.height;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = C.paper;
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { top: 20, right: 24, bottom: 40, left: 54 };
+  const cw = W - pad.left - pad.right;
+  const ch = H - pad.top - pad.bottom;
+
+  const maxDE = 5;
+  const steps = 100;
+  const maxBL = hamada(bu, t, maxDE);
+  const yMax = Math.max(maxBL * 1.05, bu * 1.3, 0.5);
+
+  function xPos(de) { return pad.left + (de / maxDE) * cw; }
+  function yPos(v)  { return pad.top + ch - (v / yMax) * ch; }
+
+  // Grid
+  ctx.strokeStyle = C.grid;
+  ctx.lineWidth = 1;
+  const yTicks = 6;
+  for (let i = 0; i <= yTicks; i++) {
+    const v = (yMax / yTicks) * i;
+    const y = yPos(v);
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+    ctx.fillStyle = C.muted;
+    ctx.font = '11px ' + C.mono;
+    ctx.textAlign = 'right';
+    ctx.fillText(v.toFixed(1), pad.left - 8, y + 4);
+  }
+
+  const xTicks = [0, 1, 2, 3, 4, 5];
+  xTicks.forEach(v => {
+    const x = xPos(v);
+    ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, H - pad.bottom); ctx.stroke();
+    ctx.fillStyle = C.muted;
+    ctx.textAlign = 'center';
+    ctx.fillText(v.toFixed(0), x, H - pad.bottom + 20);
+  });
+
+  // Axes
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, H - pad.bottom); ctx.lineTo(W - pad.right, H - pad.bottom);
+  ctx.stroke();
+
+  ctx.fillStyle = C.muted;
+  ctx.textAlign = 'center';
+  ctx.font = '11px ' + C.mono;
+  ctx.fillText('D / E', W / 2, H - 4);
+
+  // Unlevered beta line (constant)
+  ctx.setLineDash([6, 4]);
+  ctx.strokeStyle = C.unlev;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(pad.left, yPos(bu));
+  ctx.lineTo(W - pad.right, yPos(bu));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Levered beta curve
+  ctx.strokeStyle = C.lev;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const de = (maxDE / steps) * i;
+    const bl = hamada(bu, t, de);
+    const x = xPos(de);
+    const y = yPos(bl);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Fill under curve
+  ctx.lineTo(xPos(maxDE), yPos(bu));
+  ctx.lineTo(xPos(0), yPos(bu));
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, pad.top, 0, H - pad.bottom);
+  grad.addColorStop(0, 'rgba(52,87,166,0.12)');
+  grad.addColorStop(1, 'rgba(52,87,166,0.02)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Current position marker
+  const cx = xPos(currentDE);
+  const cy = yPos(hamada(bu, t, currentDE));
+
+  // Crosshair
+  ctx.strokeStyle = 'rgba(52,87,166,0.35)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(cx, pad.top); ctx.lineTo(cx, H - pad.bottom); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.left, cy); ctx.lineTo(W - pad.right, cy); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+  ctx.fillStyle = C.lev;
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Label on marker
+  const blVal = hamada(bu, t, currentDE).toFixed(2);
+  ctx.font = '700 12px ' + C.mono;
+  ctx.fillStyle = C.lev;
+  ctx.textAlign = 'center';
+  const lx = Math.min(Math.max(cx, pad.left + 48), W - pad.right - 48);
+  const ly = Math.max(cy - 14, pad.top + 10);
+  ctx.fillText('β_L = ' + blVal, lx, ly);
+}
+
+sliderBeta.addEventListener('input', update);
+sliderTax.addEventListener('input', update);
+sliderDE.addEventListener('input', update);
+
+window.addEventListener('resize', update);
+update();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+
+})();</script>
+<script>window.GG_LIVE_LEV=function(){const f=GG.f,p=GG.p;
+const bu=GG.v('slider-beta'),t=GG.v('slider-tax'),de=GG.v('slider-de');
+const dv=de/(1+de),ev=1-dv,fac=1+(1-t)*de,bl=bu*fac,ku=0.03+bu*0.05,ke=0.03+bl*0.05;
+const pBU=1.30/(1+0.75*0.80),rel=pBU*fac;
+return [
+{t:`Translate D/E into capital weights`,why:`D/E compares debt with equity. Often you are given the debt ratio D/V instead. Both describe the same capital structure.`,f:`D/V = (D/E) / (1 + D/E) &nbsp;&nbsp; E/V = 1 − D/V`,n:`D/V = ${f(de)} / (1 + ${f(de)}) = <b>${p(dv,1)}</b> &nbsp;&nbsp; E/V = <b>${p(ev,1)}</b>`,m:`For every euro of equity the firm carries ${f(de)} euros of debt.`},
+{t:`The tax-adjusted leverage factor`,why:`Debt holders are paid first, so shareholders bear the business risk on a smaller base. Because interest is tax-deductible, part of the debt burden is carried by the tax authority, and only (1 − t) of D/E adds risk.`,f:`leverage factor = 1 + (1 − t) × D/E`,n:`1 + (1 − ${p(t,0)}) × ${f(de)} = 1 + ${f(1-t)} × ${f(de)} = <b>${f(fac,3)}</b>`},
+{t:`The levered (equity) beta: Hamada`,why:`Multiply business risk by the leverage factor.`,f:`β<sub>L</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E]`,n:`β<sub>L</sub> = ${f(bu)} × ${f(fac,3)} = <b>${f(bl,3)}</b>`,m:de>0?`Shareholders carry ${p(fac-1,1)} more systematic risk than the business itself. The extra ${f(bl-bu,3)} is financial risk.`:`Without debt the two betas are identical: there is no financial risk.`},
+{t:`The reverse: unlevering an observed beta`,why:`In practice you observe the equity beta of a listed firm and need the beta of its business. Divide by the same factor.`,f:`β<sub>U</sub> = β<sub>L</sub> / [1 + (1 − t) × D/E]`,n:`β<sub>U</sub> = ${f(bl,3)} / ${f(fac,3)} = <b>${f(bl/fac,3)}</b>`,m:`Unlevering and relevering are the same equation solved for a different unknown.`},
+{t:`What leverage does to the cost of equity (CAPM)`,why:`Beta matters because it sets the return that shareholders require. Illustrative market data: risk-free rate r<sub>f</sub> = 3%, market risk premium MRP = 5%.`,f:`r<sub>E</sub> = r<sub>f</sub> + β × MRP`,n:`without debt: 3% + ${f(bu)} × 5% = <b>${p(ku)}</b> &nbsp;&nbsp; with D/E = ${f(de)}: 3% + ${f(bl,3)} × 5% = <b>${p(ke)}</b>`,m:`Leverage raises the cost of equity by ${f((ke-ku)*10000,0)} basis points: the price shareholders charge for financial risk. Debt is cheaper, but it makes equity more expensive. This is the core of the WACC debate.`},
+{t:`Application: the pure-play method`,why:`You need the cost of equity of a division or an unlisted firm with your D/E and tax rate. A listed peer in the same business has an equity beta of 1.30, D/E = 0.80 and a tax rate of 25%.`,f:`β<sub>U,peer</sub> = β<sub>L,peer</sub> / [1 + (1 − t<sub>peer</sub>) × D/E<sub>peer</sub>] &nbsp;→&nbsp; β<sub>L,you</sub> = β<sub>U,peer</sub> × [1 + (1 − t) × D/E<sub>you</sub>]`,n:`unlever: 1.30 / (1 + 0.75 × 0.80) = 1.30 / 1.60 = <b>${f(pBU,4)}</b> &nbsp;&nbsp; relever: ${f(pBU,4)} × ${f(fac,3)} = <b>${f(rel,3)}</b>`,m:`Use ${f(rel,3)}, not the peer's 1.30: the peer's beta contains the peer's leverage, not yours. With several peers, unlever each one, average the unlevered betas, then relever once.`}
+];};</script>
+<script id="gg-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.GG={
+  v:id=>{const e=$(id);return e?parseFloat(e.value):NaN},
+  c:id=>{const e=$(id);return !!(e&&e.checked)},
+  t:id=>{const e=$(id);return e?e.textContent.trim():''},
+  f:(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–',
+  p:(x,d=2)=>isFinite(x)?(x*100).toFixed(d)+'%':'–',
+  render(){const box=$('gg-live');if(!box||!window.GG_LIVE)return;let st;try{st=window.GG_LIVE()}catch(e){console.error(e);return}
+   box.innerHTML=st.map((s,i)=>`<div class="gg-step"><span class="gg-sn">${i+1}</span><h3>${s.t}</h3>${s.why?`<p class="gg-why">${s.why}</p>`:''}${s.f?`<div class="gg-f">${s.f}</div>`:''}${s.n?`<div class="gg-n">${s.n}</div>`:''}${s.m?`<p class="gg-mean">${s.m}</p>`:''}${s.x||''}</div>`).join('')}
+ };
+ let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;GG.render()})};
+ ['input','change','click'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,30),true));
+ window.addEventListener('load',()=>{GG.render();setTimeout(GG.render,400)});
+ document.addEventListener('DOMContentLoaded',GG.render);
+})();
+</script>
+<script id="gg-multi">(function(){if(!window.GG)return;GG.render=function(){document.querySelectorAll('.gg-steps[data-live]').forEach(function(box){var fn=window[box.dataset.live];if(!fn)return;var st;try{st=fn()}catch(e){console.error(e);return}
+box.innerHTML=st.map(function(s,i){return '<div class="gg-step"><span class="gg-sn">'+(i+1)+'</span><h3>'+s.t+'</h3>'+(s.why?'<p class="gg-why">'+s.why+'</p>':'')+(s.f?'<div class="gg-f">'+s.f+'</div>':'')+(s.n?'<div class="gg-n">'+s.n+'</div>':'')+(s.m?'<p class="gg-mean">'+s.m+'</p>':'')+(s.x||'')+'</div>'}).join('')})};GG.render();})();</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Return process</td><td>24 monthly returns from a single-index model: stock = β × market + noise, with the noise sized to hit the chosen R².</td></tr><tr><td>Distributions</td><td>Market and noise are independent standard normal draws (fixed seed 7; "resample" draws new numbers).</td></tr><tr><td>Estimation</td><td>β̂ and R̂² by ordinary least squares on the sample; standard error from the residual variance.</td></tr><tr><td>Constant parameters</td><td>Beta and R² are constant over the 24 months; market mean and volatility are set per month.</td></tr><tr><td>Levering formula</td><td>Hamada: β<sub>L</sub> = β<sub>U</sub> × [1 + (1 − t) × D/E]. Debt is risk-free (debt beta = 0) and kept at a constant amount.</td></tr><tr><td>Cost of capital line</td><td>Cost of equity uses fixed CAPM inputs: risk-free rate 3% and market risk premium 5% (not adjustable).</td></tr><tr><td>Peer example</td><td>The comparable firm has a levered beta of 1.30, a tax rate of 25% and D/E of 0.80.</td></tr><tr><td>Taxes</td><td>The interest tax shield is always fully usable (enough taxable profit).</td></tr><tr><td>Ignored</td><td>Costs of financial distress and any change in the business risk (β<sub>U</sub>) as leverage changes.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

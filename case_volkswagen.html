@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volkswagen — Economic Exposure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --c1:#2f6f8f;   /* primary series / hedge instrument */
+    --c2:#c2731f;   /* base exposure / second series */
+    --c3:#1f7a4d;   /* overall / positive */
+    --c4:#7a4f9a;   /* fourth series */
+    --c5:#3457a6;   /* fifth series */
+    --loss:#b3402f; --gain:#1f7a4d;
+    --accent:#2f6f8f;
+    --warnbg:#fbf6ec; --warnline:#ecdcc0; --warnink:#9a6a16;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+  @media(max-width:600px){.wrap{padding:22px 16px 60px}}
+
+  /* Header */
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:8px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+  @media(max-width:600px){h1{font-size:24px}}
+  .sub{color:var(--muted);max-width:78ch;margin:0}
+  nav.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  nav.jump a{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;text-decoration:none;color:var(--muted);border:1px solid var(--rule-strong);border-radius:999px;padding:4px 11px;background:var(--panel)}
+  nav.jump a:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* Sections */
+  section.block{margin-top:40px;scroll-margin-top:12px}
+  h2.sec{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.2;margin:0 0 6px;font-weight:700;letter-spacing:-.005em}
+  h2.sec .n{font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:var(--ink);border-radius:6px;padding:3px 7px;letter-spacing:.04em}
+  p.lead{color:var(--muted);max-width:80ch;margin:0 0 18px}
+  h3.sub3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:28px 0 14px}
+  .prose p{margin:0 0 12px;max-width:80ch}
+  .prose ul{margin:0 0 12px;padding-left:20px;max-width:80ch}
+  .prose li{margin-bottom:4px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:860px){.two,.three{grid-template-columns:1fr}}
+
+  /* Cards */
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);min-width:0;position:relative}
+  .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  .card .hd h2,.card .hd h4{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .card .bd{padding:18px}
+  .card .bd.flush{padding:0}
+  .stack{display:flex;flex-direction:column;gap:22px;min-width:0}
+
+  /* Facts */
+  .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden;margin:0 0 18px}
+  @media(max-width:860px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .fact{background:var(--paper);padding:12px 14px;min-width:0}
+  .fact .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .fact .v{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:-.01em}
+  .fact .u{font-size:11.5px;color:var(--faint)}
+
+  /* Timeline */
+  .timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--rule-strong)}
+  .timeline li{position:relative;margin:0 0 12px;padding-left:6px;font-size:14px}
+  .timeline li:before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  .timeline b{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:6px}
+
+  /* Lab layout */
+  .lab{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start}
+  @media(max-width:920px){.lab{grid-template-columns:minmax(0,1fr)}}
+  .rail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  @media(max-width:920px){.rail{position:static;max-height:none}}
+  fieldset{border:0;margin:0 0 18px;padding:0;display:grid;gap:12px}
+  fieldset:last-child{margin-bottom:0}
+  legend{font-family:var(--mono);font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;padding:0}
+  .ctl{display:grid;gap:2px}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .ctl output{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ctl small{color:var(--muted);font-size:12px;line-height:1.4}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:3px 0;height:22px}
+  input[type=number]{width:100%;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--rule-strong);border-radius:8px;padding:7px 10px;background:#fff}
+  select{font-family:var(--sans);font-size:14px;border:1px solid var(--rule-strong);border-radius:8px;padding:6px 8px;background:#fff;color:var(--ink);width:100%}
+  input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  button.chip{font:inherit;font-size:12.5px;border:1px solid var(--rule-strong);background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;line-height:1.3}
+  button.chip:hover{border-color:var(--accent);color:var(--accent)}
+  button.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .segmented{display:flex;border:1px solid var(--rule-strong);border-radius:8px;overflow:hidden}
+  .segmented button{flex:1;appearance:none;border:0;background:#fff;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--muted);padding:8px 6px;transition:.15s;line-height:1.25}
+  .segmented button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .segmented button+button{border-left:1px solid var(--rule-strong)}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .switch input{width:16px;height:16px;accent-color:var(--accent)}
+
+  /* KPI readouts */
+  .readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .readout.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .readout.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(max-width:700px){.readout,.readout.r3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .ro{background:var(--paper);padding:12px 14px;min-width:0}
+  .ro .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .ro .v{font-family:var(--mono);font-size:19px;font-weight:500;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .ro .s{font-size:11.5px;color:var(--faint);font-family:var(--mono);margin-top:1px}
+  .ro.flag{background:var(--warnbg)} .ro.flag .v{color:var(--warnink)}
+  .pos{color:var(--gain)!important} .neg{color:var(--loss)!important}
+
+  /* Charts */
+  .chartwrap{position:relative}
+  svg.chart{display:block;width:100%;height:auto;font-family:var(--sans);overflow:visible}
+  svg.chart text{fill:var(--muted);font-size:11px}
+  svg.chart .mono{font-family:var(--mono)}
+  .chartscroll{overflow-x:auto}
+  .chartscroll svg{min-width:620px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;padding:12px 18px 0;font-size:13px;color:var(--ink)}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+  .legend i{width:22px;height:3px;border-radius:2px;display:inline-block}
+  .legend i.box{width:12px;height:12px;border-radius:3px}
+  .legend i.dash{height:0;border-top:3px dashed;background:none!important}
+  .readbar{display:flex;flex-wrap:wrap;gap:18px;padding:11px 18px;border-top:1px solid var(--rule);background:var(--panel);font-family:var(--mono);font-size:12.5px}
+  .readbar b{color:var(--muted);font-weight:500}
+  .readbar .val{font-weight:700}
+  .s1ctl{padding:4px 18px 14px}
+  .s1ctl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;font-weight:600}
+  .s1ctl .row .v{font-family:var(--mono);font-size:15px}
+  .s1ctl input[type=range]{accent-color:var(--ink)}
+  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:170px;z-index:5;line-height:1.5}
+  .tip .row{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px}
+  .riskbar{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border-top:1px solid var(--rule)}
+  .riskbar>div{background:#fff;padding:10px 18px;font-size:12.5px}
+  .riskbar .t{font-weight:700;font-size:13px;margin-bottom:3px;display:flex;align-items:center;gap:7px}
+  .riskbar .t i{width:18px;height:0;border-top:3px solid;display:inline-block}
+  .riskbar .l{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono)}
+  .riskbar .l b{color:var(--muted);font-weight:500;font-family:var(--sans)}
+  .riskwords{padding:12px 18px 16px;font-size:13.5px;color:var(--ink);border-top:1px solid var(--rule)}
+  .riskwords p{margin:0 0 6px}
+  @media(max-width:600px){.riskbar{grid-template-columns:1fr}}
+  .insights{display:grid;gap:6px;margin:0;padding:14px 18px 16px 36px;color:var(--ink);font-size:14px;border-top:1px solid var(--rule)}
+
+  /* Tables */
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:7px 11px;text-align:right;font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+  th{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--rule-strong);background:var(--panel)}
+  th:first-child,td:first-child{text-align:left}
+  td:first-child{font-family:var(--sans);font-size:13.5px}
+  tbody tr+tr td{border-top:1px solid var(--rule)}
+  td.pos{color:var(--gain)} td.neg{color:var(--loss)}
+  tr.hl td{background:#f4f8fb;font-weight:700}
+  tr.tot td{font-weight:700;border-top:2px solid var(--rule-strong)}
+  tr.grp td{background:var(--panel);font-family:var(--sans);font-weight:700;color:var(--accent);font-size:12.5px}
+  td.paper{color:var(--faint)}
+  .heat td,.heat th{text-align:center}
+  .heat td{cursor:pointer;font-size:12px;padding:6px 6px;border:1px solid #fff}
+  .heat td small{display:block;font-size:10px;opacity:.8}
+  .heat td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+  .heat th.rowh{text-align:left}
+
+  /* Formula boxes, notes */
+  .fbox{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;margin:0 0 14px;font-size:14px}
+  .fbox .lbl{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:6px}
+  .fbox p{margin:0 0 8px}
+  .fbox p:last-child{margin-bottom:0}
+  code,.formula{font-family:var(--mono);font-size:12.5px;background:var(--panel2);padding:2px 6px;border-radius:5px;color:#243d4d}
+  .formula.block{display:block;padding:10px 12px;margin:8px 0;line-height:1.7;white-space:pre-wrap;background:#fff;border:1px solid var(--rule)}
+  .note{display:flex;gap:12px;align-items:flex-start;background:var(--warnbg);border:1px solid var(--warnline);border-radius:10px;padding:12px 16px;margin:14px 0 0}
+  .note .mk{font-family:var(--mono);font-weight:700;color:var(--warnink);font-size:12.5px;flex:none;padding-top:1px}
+  .note p{margin:0;font-size:13.5px;color:#5b4a2c}
+  blockquote{margin:0 0 14px;padding:10px 14px;border-left:3px solid var(--accent);background:var(--panel2);font-size:14.5px;color:var(--ink);border-radius:0 8px 8px 0}
+  blockquote cite{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  /* Questions, takeaways, readings */
+  ol.qs{margin:0;padding-left:22px;display:grid;gap:8px;max-width:84ch}
+  ol.qs li{padding-left:4px}
+  details.ans{margin-top:4px;font-size:14px;color:var(--muted)}
+  details.ans summary{cursor:pointer;font-size:12.5px;font-family:var(--mono);color:var(--accent)}
+  details.ans p{margin:6px 0 0}
+  .takeaways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;counter-reset:tk}
+  @media(max-width:760px){.takeaways{grid-template-columns:1fr}}
+  .tk{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;counter-increment:tk}
+  .tk h4{margin:0 0 4px;font-size:15px}
+  .tk h4:before{content:counter(tk) ". ";font-family:var(--mono);color:var(--accent)}
+  .tk p{margin:0;font-size:14px;color:var(--ink)}
+  ul.reading{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  ul.reading li{padding:10px 14px;border:1px solid var(--rule);border-radius:10px;font-size:14px}
+  ul.reading .tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);margin-right:6px;vertical-align:1px}
+  ul.reading .why{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  abbr{text-decoration:none;border-bottom:1px dotted var(--faint);cursor:help}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  .two>*,.three>*{min-width:0}
+  .formula.block{overflow-x:auto}
+  .riskbar.r4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:700px){.riskbar.r4{grid-template-columns:1fr 1fr}}
+
+
+
+  /* step intros / outros */
+  .step-in,.step-out{border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .step-in{background:#f3f8fb;border-left:4px solid var(--accent);margin:0 0 22px}
+  .step-out{background:#f4f9f5;border-left:4px solid #1f7a4d;margin:26px 0 0}
+  .step-hd{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:10px 16px 0;color:var(--accent)}
+  .step-out .step-hd{color:#1f7a4d}
+  .step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 16px 14px}
+  @media(max-width:860px){.step-grid{grid-template-columns:1fr;gap:10px}}
+  .step-grid .t{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:2px}
+  .step-grid p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);max-width:none}
+  .step-out .cav .t{color:var(--warnink)}
+  @media print{.step-in,.step-out{break-inside:avoid}}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:4px 0 10px;cursor:pointer}
+  .switch input{width:16px;height:16px;accent-color:var(--accent)}
+  .riskbar.r4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:860px){.riskbar.r4{grid-template-columns:1fr 1fr}}
+
+  /* formula legends */
+  dl.flegend{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:2px 0 14px;padding:9px 14px 10px;background:#fff;border:1px dashed var(--rule-strong);border-radius:8px;font-size:12.5px;line-height:1.45;color:var(--ink)}
+  dl.flegend::before{content:"Legend";grid-column:1/-1;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:2px}
+  dl.flegend dt{font-family:var(--mono);font-size:12px;font-weight:500;color:#243d4d;white-space:nowrap}
+  dl.flegend dd{margin:0;color:var(--muted)}
+  @media(max-width:600px){dl.flegend{grid-template-columns:1fr}dl.flegend dt{margin-top:4px}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#FCEBD9;--gfm-pastel2:#FEF6EC;--gfm-ink:#A85F10;--gfm-bar:rgba(168,95,16,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Case study dashboards"><a class="gfm-pill" href="index.html" title="Case study dashboards">Case Study</a><span class="gfm-pos">2 / 10</span><a class="gfm-lk" href="case_erdonomics.html">‹ Prev</a><a class="gfm-lk" href="case_airbus_boeing.html">Next ›</a><a class="gfm-lk" href="index.html">All cases</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap" id="root">
+  <header class="top">
+    <p class="eyebrow">Global Financial Management · Case study 2 · S2 FX exposures</p>
+    <h1>Volkswagen and the rising Deutsche Mark: economic exposure</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+    <p class="sub">Between 1969 and 1973 the D-Mark gained about 40% against the US dollar. VW's US sales were invoiced in dollars, its costs were in D-Mark, and its customers were price-sensitive. The lab below adapts the Airbus–Boeing exposure model to VW: move the exchange rate, the price elasticity and VW's pricing response and see where the losses come from, then test why forward hedging could not fix a strategic problem.</p>
+    <nav class="jump" aria-label="On this page"><a href="#case">1 · The case</a><a href="#concepts">2 · Concepts</a><a href="#lab">3 · Exposure lab</a><a href="#limits">4 · Limits of hedging</a><a href="#hedge">5 · Why not just hedge?</a><a href="#questions">6 · Questions</a><a href="#takeaways">7 · Takeaways</a><a href="#further">8 · Further reading</a></nav>
+  </header>
+
+  <!-- 1 CASE -->
+  <section class="block" id="case">
+    <h2 class="sec"><span class="n">1</span>The case</h2>
+    <p class="lead">Srinivasulu (1981) uses Volkswagen to show that the most damaging currency risk is not the risk on a single invoice but the effect of a lasting exchange-rate shift on a firm's competitive position.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We read the Volkswagen case (Srinivasulu 1981): the Beetle's dollar sales in the USA, D-Mark costs in Wolfsburg, the 1969–73 revaluations, and the fact boxes and timeline that trace earnings, losses and VW's later response.</p></div><div class="c"><div class="t">Why this step</div><p>The labs that follow model VW's position in a stylised way. We first need the real business model and the sequence of events, so that we know which mechanisms the model has to capture.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to see that VW's losses did not come from one bad invoice but from a lasting D-Mark appreciation that weakened its competitive position in the USA, in other export markets and at home.</p></div></div></div>
+    <div class="facts">
+      <div class="fact"><div class="k">VW sales, end of 1960s</div><div class="v">DM 15bn</div><div class="u">from DM 4bn in 1960</div></div>
+      <div class="fact"><div class="k">Export share of sales</div><div class="v">≈ 2/3</div><div class="u">USA = largest market</div></div>
+      <div class="fact"><div class="k">US sales peak (1968)</div><div class="v">570,000</div><div class="u">200,000 cars by 1976</div></div>
+      <div class="fact"><div class="k">D-Mark vs. USD, 1969–72</div><div class="v">+40%</div><div class="u">three revaluations</div></div>
+      <div class="fact"><div class="k">Net earnings 1969 → 1970</div><div class="v">330 → 190</div><div class="u">DM m</div></div>
+      <div class="fact"><div class="k">US currency loss, 1971</div><div class="v">DM 200m</div><div class="u">estimate</div></div>
+      <div class="fact"><div class="k">Loss in 1973</div><div class="v">DM 807m</div><div class="u">cash flow 1,671 → 618</div></div>
+      <div class="fact"><div class="k">Equity / assets</div><div class="v">31% → 24%</div><div class="u">1972 → 1973</div></div>
+    </div>
+    <div class="two">
+      <div class="prose">
+        <p><b>Business model.</b> In the 1960s VW grew from DM 4bn to DM 15bn in sales. The Beetle filled a niche for cheap, reliable cars among price-sensitive American buyers. By 1970 VW held about 6% of the US car market and supplied 55–60% of US car imports. Cars were built in Wolfsburg with D-Mark costs and sold by Volkswagen of America in dollars.</p>
+        <p><b>The shock.</b> The D-Mark was revalued in October 1969 (DM 4.00 → 3.66 per USD), floated in 1971 and was revalued again at the Smithsonian agreement. By 1972 it stood 40% above its 1969 level. VW was hit in three places at once:</p>
+        <ul>
+          <li><b>USA:</b> its main import rival, Japan, faced a smaller appreciation of the yen, so Japanese cars became relatively cheaper. VW raised its dollar prices and lost market share.</li>
+          <li><b>Other export markets</b> (UK, France, Italy): their currencies fell against the D-Mark, with the same effect.</li>
+          <li><b>Germany itself:</b> Renault and Fiat, with weakening franc and lira costs, gained ground in VW's home market.</li>
+        </ul>
+        <p><b>The response.</b> Forward hedging of US receivables gave only temporary relief. VW's lasting answer was strategic. It raised USD 150m in the Eurobond market (1977) to create dollar costs, moved suppliers to the USA, opened its own plant in Westmoreland, Pennsylvania (1978), and shifted its product range towards less price-sensitive segments (Golf, Audi).</p>
+      </div>
+      <div>
+        <h3 class="sub3" style="margin-top:0">Timeline</h3>
+        <ul class="timeline">
+          <li><b>1955–68</b>Beetle exports to the USA boom; 1 millionth US car in 1962, 4 millionth in 1969.</li>
+          <li><b>Oct 1969</b>D-Mark revalued from 4.00 to 3.66 per USD. VW net earnings fall from DM 330m to 190m.</li>
+          <li><b>1971–72</b>D-Mark floats, then Smithsonian revaluation (3.22). US currency losses ≈ DM 200m in 1971 alone.</li>
+          <li><b>1973</b>Bretton Woods ends; D-Mark ≈ 2.67. VW loses DM 807m; cash flow collapses from DM 1,671m to 618m.</li>
+          <li><b>1975</b>Further loss of DM 160m. New CEO Toni Schmücker restructures.</li>
+          <li><b>1977–78</b>USD 150m Eurobond; production starts at Westmoreland, Pennsylvania.</li>
+          <li><b>1988</b>After the dollar's rise and fall, Westmoreland is closed; US production moves to Mexico.</li>
+          <li><b>2011</b>With a strong euro, VW returns: a USD 1bn plant in Chattanooga, Tennessee (150,000 cars p.a.).</li>
+        </ul>
+      </div>
+    </div>
+    <blockquote>"I used to call the sales people and ask how sales were doing. Last quarter, my first move was to call the financial people and ask how the D-mark-to-dollar exchange rate is doing."<cite>J. Stuart Perkins, President, Volkswagen of America (Business Week, 5 Feb 1972; quoted in Srinivasulu 1981)</cite></blockquote>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We reconstructed how a D-Mark that rose about 40% against the dollar by 1972 hit a German exporter with D-Mark costs, dollar prices and price-sensitive customers.</p></div><div class="c"><div class="t">What we learned</div><p>VW was hit in three places at once (USA, other export markets, Germany), net earnings fell from DM 330m to 190m in 1970, and the lasting answer was strategic: dollar debt, US suppliers, Westmoreland and a shift to Golf and Audi.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The case relies on one 1981 article and a few headline figures. Several numbers are estimates (e.g. the DM 200m currency loss in 1971). The article does not separate currency effects from other causes of VW's losses, so the figures cannot be attributed to the exchange rate alone.</p></div></div></div>
+  </section>
+
+  <!-- 2 CONCEPTS -->
+  <section class="block" id="concepts">
+    <h2 class="sec"><span class="n">2</span>Course concepts</h2>
+    <p class="lead">Three exposure types, two pricing strategies, and one lesson about invoicing currency.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We work through the three exposure types (transaction, economic, translation), the formulas for pass-through vs. pricing-to-market, and the split of a cash-flow change into a price (conversion) and a volume (competition) effect.</p></div><div class="c"><div class="t">Why this step</div><p>The exposure lab uses exactly these building blocks. Without the vocabulary and the decomposition we cannot read its bar chart or explain where VW's losses come from.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to understand that <b>economic exposure</b> works through prices, volumes and costs, that its sign depends on the price elasticity ε, and that it can reach domestic sales and does not disappear with a different invoicing currency.</p></div></div></div>
+    <div class="three">
+      <div class="fbox"><div class="lbl">Transaction exposure</div><p>Contractual foreign-currency cash flows already on the books, e.g. a USD receivable from Volkswagen of America due in 90 days. It is short-term, known in amount, and can be hedged with forwards, futures or options.</p></div>
+      <div class="fbox"><div class="lbl">Economic (operating) exposure</div><p>The effect of an exchange-rate change on the present value of <em>future</em> operating cash flows through prices, volumes and costs. It is long-term, uncertain in size and largely invisible in the accounts. It is VW's real problem.</p></div>
+      <div class="fbox"><div class="lbl">Translation exposure</div><p>Accounting effect of converting foreign subsidiaries' statements into the reporting currency. It involves no cash flow by itself, but can matter for covenants and ratios.</p></div>
+    </div>
+    <div class="two">
+      <div class="fbox">
+        <div class="lbl">Pass-through vs. pricing-to-market</div>
+        <p>When the home currency appreciates by the factor r = S₁/S₀ (here USD per DM), an exporter can</p>
+        <span class="formula block">pass it through:      P_USD,1 = P_USD,0 · r      → keeps DM margin, loses volume
+price to market:     P_USD,1 = P_USD,0          → keeps volume, DM revenue per car falls by 1/r</span><dl class="flegend"><dt>r</dt><dd>appreciation factor of the DM, r = S₁/S₀ with S in USD per DM</dd><dt>P_USD,0 / P_USD,1</dt><dd>US dollar price of a car before / after the exchange-rate change</dd><dt>ε</dt><dd>price elasticity of demand: % fall in sales for a 1% price rise</dd><dt>β</dt><dd>pass-through: share of the exchange-rate change passed into the USD price</dd></dl>
+        <p>With constant price elasticity ε, revenue in DM per segment moves with r<sup>β(1−ε)−1</sup> (β = pass-through). Passing through loses less revenue only if demand is inelastic (ε &lt; 1). The Beetle's buyers were price-sensitive (ε well above 1), so VW lost under either strategy.</p>
+      </div>
+      <div class="fbox">
+        <div class="lbl">Price effect and volume effect</div>
+        <span class="formula block">ΔCF = (P₁ − P₀)·Q₀  +  P₁·(Q₁ − Q₀)
+       price (conversion)    volume (competition)
+Δπ  = (P₁ − P₀)·Q₀ − (C₁ − C₀)·Q₀ + (P₁ − C₁)·(Q₁ − Q₀)</span><dl class="flegend"><dt>ΔCF</dt><dd>change in cash flow in DM</dd><dt>P₀, P₁</dt><dd>DM revenue per car before / after</dd><dt>Q₀, Q₁</dt><dd>number of cars sold before / after</dd><dt>C₀, C₁</dt><dd>DM cost per car before / after</dd><dt>Δπ</dt><dd>change in operating profit in DM</dd></dl>
+        <p>The conversion effect hits only foreign-currency sales. The competition effect also reaches <b>domestic</b> sales when import rivals gain a cost advantage (Fiat and Renault in Germany). A firm can have economic exposure without a single foreign-currency invoice.</p>
+      </div>
+    </div>
+    <div class="note"><span class="mk">Invoice</span><p><b>The invoicing currency does not remove economic exposure.</b> If VW had billed Volkswagen of America in D-Mark, the dollar price to US customers would still have had to rise, or margins would still have had to fall. "The test is in the market." In the lab, give both US segments the same pass-through and their per-car outcomes become identical.</p></div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We defined the exposure types and set up the two pricing strategies and the price/volume decomposition that the lab computes for VW's three market segments.</p></div><div class="c"><div class="t">What we learned</div><p>With elastic demand (ε above 1) passing the appreciation through loses more revenue than pricing-to-market, so VW had no good option; and the invoicing currency only shifts who bears the price change, it does not remove the exposure.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The revenue rule r<sup>β(1−ε)−1</sup> holds rivals' prices fixed and assumes a constant elasticity. Real demand curves, rival reactions and translation effects on covenants are more complex than these formulas suggest.</p></div></div></div>
+  </section>
+
+  <!-- 3 LAB -->
+  <section class="block" id="lab">
+    <h2 class="sec"><span class="n">3</span>Exposure lab: VW vs. its competitors</h2>
+    <p class="lead">A stylised one-period version of VW's position. At t₀ (1969) the D-Mark trades at USD 0.25 (DM 4.00 per USD) and a Beetle costs USD 1,800 in the USA, the same as competing models. Choose the exchange rate in t₁ and how VW and its rivals respond. Volumes are in thousands of cars; values in DM millions.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We set the DEM/USD rate in t₁ (default 0.375, i.e. DM 2.67), the elasticity ε, VW's and rivals' pass-through, and VW's volumes and USD cost share, then read the bar chart, segment table, sensitivity lines and the DEM/USD × ε scenario grid.</p></div><div class="c"><div class="t">Why this step</div><p>This is the core quantification of the case: it shows how much a 1970s-sized appreciation costs VW and in which segment, and lets us test the pricing and cost responses VW actually had available.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to separate the conversion effect from the competition effect, see that the German home market loses without converting a dollar, and understand how USD costs act as a natural hedge in the operating-profit view.</p></div></div></div>
+    <div class="lab">
+      <div class="card rail" aria-label="Model inputs">
+        <div class="hd"><h2>Parameters</h2><p>DEM/USD = USD per 1 DM. Higher = stronger D-Mark.</p></div>
+        <div class="bd">
+          <fieldset>
+            <legend>Exchange rate</legend>
+            <div class="ctl"><label for="s1">DEM/USD in t₁ <output id="s1o"></output></label>
+              <input type="range" id="s1" min="0.20" max="0.60" step="0.0025" value="0.375">
+              <small id="s1dm"></small></div>
+            <div class="chips" id="s1chips">
+              <button class="chip" data-s1="0.25">1968 · 4.00</button>
+              <button class="chip" data-s1="0.2732">Oct 69 · 3.66</button>
+              <button class="chip" data-s1="0.3103">Dec 71 · 3.22</button>
+              <button class="chip" data-s1="0.375">1973 · 2.67</button>
+              <button class="chip" data-s1="0.4065">1975 · 2.46</button>
+              <button class="chip" data-s1="0.5464">1979 · 1.83</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Demand</legend>
+            <div class="ctl"><label for="eps">Price elasticity ε <output id="epso"></output></label>
+              <input type="range" id="eps" min="0" max="5" step="0.1" value="2">
+              <small>% fall in VW units for a 1% rise in VW's price relative to its rivals'. Economy cars like the Beetle: high ε.</small></div>
+          </fieldset>
+          <fieldset>
+            <legend>Pricing responses</legend>
+            <div class="ctl"><label for="bU">US, invoiced in USD: VW pass-through <output id="bUo"></output></label>
+              <input type="range" id="bU" min="0" max="1" step="0.05" value="0.5">
+              <small>0% = pricing-to-market (USD 1,800 stays). 100% = USD price rises one-for-one with DEM/USD.</small></div>
+            <div class="ctl"><label for="bE">US, invoiced in DM: pass-through <output id="bEo"></output></label>
+              <input type="range" id="bE" min="0" max="1" step="0.05" value="1">
+              <small>100% = DM 7,200 is fixed, so US buyers pay more dollars.</small></div>
+            <div class="ctl"><label for="lam">US rivals' own price increase <output id="lamo"></output></label>
+              <input type="range" id="lam" min="0" max="1" step="0.05" value="0.5">
+              <small>Share of the D-Mark's rise that rivals also pass into USD prices. 0% = US makers (USD costs). Japanese importers: the yen rose less, about 50–70%.</small></div>
+            <div class="ctl"><label for="g">Germany: Fiat/Renault pass on their cost advantage <output id="go"></output></label>
+              <input type="range" id="g" min="0" max="1" step="0.05" value="0.5">
+              <small>Import rivals' DM prices fall as franc and lira weaken. 100% = their costs fell as much as the dollar did; 50% = half as much.</small></div>
+            <div class="ctl"><label for="m">Germany: VW matches the price cut <output id="mo"></output></label>
+              <input type="range" id="m" min="0" max="1" step="0.05" value="0.25">
+              <small>0% = VW defends its price and loses units; 100% = full match.</small></div>
+            <div class="chips" id="presets">
+              <button class="chip" data-p="vw">VW 1970s (raise USD prices)</button>
+              <button class="chip" data-p="ptm">Pricing-to-market</button>
+              <button class="chip" data-p="pt">Full pass-through</button>
+              <button class="chip" data-p="usrivals">Rivals = US makers</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>VW volumes in t₀ ('000 cars)</legend>
+            <div class="ctl"><label for="qU">US, invoiced in USD <output id="qUo"></output></label><input type="range" id="qU" min="0" max="600" step="10" value="300"></div>
+            <div class="ctl"><label for="qE">US, invoiced in DM <output id="qEo"></output></label><input type="range" id="qE" min="0" max="600" step="10" value="250"></div>
+            <div class="ctl"><label for="qH">German home market <output id="qHo"></output></label><input type="range" id="qH" min="0" max="900" step="10" value="550"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Costs &amp; strategic response</legend>
+            <div class="ctl"><label for="c0">Unit cost in t₀ <output id="c0o"></output></label>
+              <input type="range" id="c0" min="5.0" max="7.2" step="0.05" value="6.6"><small>DM '000 per car (price at t₀: DM 7,200).</small></div>
+            <div class="ctl"><label for="cs">Share of costs in USD <output id="cso"></output></label>
+              <input type="range" id="cs" min="0" max="1" step="0.05" value="0">
+              <small>VW's strategic answer: US plant, US suppliers and dollar debt create dollar costs that fall in DM when the D-Mark rises. Visible in the operating-profit view.</small></div>
+            <div class="chips"><button class="chip" id="strat">Westmoreland strategy (40% USD costs)</button></div>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="readout">
+          <div class="ro"><div class="k">D-Mark vs. USD</div><div class="v" id="kS"></div><div class="s" id="kSs"></div></div>
+          <div class="ro"><div class="k">VW cash flow t₀ → t₁</div><div class="v" id="kCF"></div><div class="s" id="kCFs"></div></div>
+          <div class="ro"><div class="k">VW operating profit t₀ → t₁</div><div class="v" id="kPI"></div><div class="s" id="kPIs"></div></div>
+          <div class="ro flag"><div class="k">Profit impact of the 1969 revaluation</div><div class="v" id="kEN"></div><div class="s">0.250 → 0.273, current settings</div></div>
+        </div>
+
+        <div class="card">
+          <div class="hd" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+            <div><h2>Where VW loses (or gains)</h2><p id="barsub"></p></div>
+            <div class="segmented" role="group" aria-label="Measure" style="min-width:250px"><button id="mCF" aria-pressed="true">Cash flow</button><button id="mPI" aria-pressed="false">Operating profit</button></div>
+          </div>
+          <div class="chartwrap">
+            <div class="legend" id="barlegend"></div>
+            <div class="chartscroll"><svg class="chart" id="bars" viewBox="0 0 780 340" role="img" aria-label="Decomposition of VW's change in cash flow by market segment"></svg></div>
+            <div class="tip" id="tip" hidden></div>
+          </div>
+          <ul class="insights" id="insights"></ul>
+        </div>
+
+        <div class="card">
+          <div class="hd"><h2>t₀ vs. t₁ by segment</h2><p>Prices per car in thousands of the market's currency; VW's DM proceeds per car; cash flows in DM m.</p></div>
+          <div class="bd flush"><div class="tablewrap"><table id="tbl"></table></div></div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><h2>Sensitivity to the D-Mark</h2><p id="linesub"></p></div>
+          <div class="chartwrap">
+            <div class="legend" id="linelegend"></div>
+            <div class="chartscroll"><svg class="chart" id="lines" viewBox="0 0 780 340" role="img" aria-label="Change in VW cash flow across DEM/USD values"></svg></div>
+            <div class="tip" id="tip2" hidden></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><h2>Scenario grid: DEM/USD × elasticity</h2><p id="heatsub"></p></div>
+          <div class="bd flush"><div class="tablewrap"><table class="heat" id="heat"></table></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We ran VW's 1969 position through stylised appreciation scenarios, switched between cash flow and operating profit, and compared presets such as "VW 1970s", pricing-to-market, full pass-through and the 40% USD-cost Westmoreland strategy.</p></div><div class="c"><div class="t">What we learned</div><p>At the default 1973 rate VW loses in every segment: USD-invoiced US sales only through conversion, DM-invoiced US sales only through volume, and Germany through both. Only dollar costs offset part of the loss, which is the logic of Westmoreland and the Eurobond.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>It is a one-period, constant-elasticity model with a single price of USD 1,800, fixed unit costs and no capacity limits or rival reactions beyond the chosen pass-through. The parameters are illustrative, not estimated from VW's data.</p></div></div></div>
+  </section>
+
+  <!-- 4 LIMITS OF SHORT-TERM HEDGING -->
+  <section class="block" id="limits">
+    <h2 class="sec"><span class="n">4</span>The limits of short-term hedging</h2>
+    <p class="lead">A forward contract locks in today's forward rate for one period only. When that period ends, the firm has to hedge again, at the new forward rate. Interest rate parity ties the forward rate to the spot rate, so if the D-Mark keeps appreciating, every new hedge is struck at a worse rate. Short-term hedging does not stop the loss of competitiveness. It turns a gradual loss into a stepwise one.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We simulate a micro-hedging programme: VW sells its dollar revenue forward for one quarter, half-year, year or two years at a time, while the D-Mark follows an appreciation trend. We vary the horizon, the trend and the interest differential, and compare the hedger with a non-hedger.</p></div><div class="c"><div class="t">Why this step</div><p>Section 3 showed that a lasting D-Mark appreciation destroys VW's competitiveness. The natural reply is "hedge it". Before looking at the historical data, we need to see what a forward hedge can and cannot lock in.</p></div><div class="c"><div class="t">What we want to learn</div><p>Why interest rate parity makes the forward rate move in parallel with the spot rate, why every new hedge is struck at a worse rate, and why short-term hedging changes the timing of the loss, but not its size.</p></div></div></div>
+    <div class="lab">
+      <div class="card rail" aria-label="Hedging inputs">
+        <div class="hd"><h2>Micro-hedging programme</h2><p>Stylised path from DEM/USD 0.25 (DM 4.00 per USD) in 1969. Higher = stronger D-Mark = worse for VW.</p></div>
+        <div class="bd">
+          <fieldset>
+            <legend>Hedging horizon</legend>
+            <div class="chips" id="lmH">
+              <button class="chip" data-h="0">No hedge</button>
+              <button class="chip" data-h="0.25">Quarterly</button>
+              <button class="chip" data-h="0.5">Half-year</button>
+              <button class="chip" data-h="1" aria-pressed="true">1 year</button>
+              <button class="chip" data-h="2">2 years</button>
+            </div>
+            <small style="color:var(--muted);font-size:12px">At the start of each period VW sells the next period's expected dollar revenue forward and locks in the forward rate.</small>
+          </fieldset>
+          <fieldset>
+            <legend>Exchange rate</legend>
+            <div class="ctl"><label for="lmMu">Trend appreciation of the D-Mark <output id="lmMuo"></output></label>
+              <input type="range" id="lmMu" min="-0.04" max="0.12" step="0.005" value="0.06"><small>Average change of the spot rate per year. 1969–79 saw about +8% p.a.</small></div>
+            <label class="switch"><input type="checkbox" id="lmVol"> Random fluctuations around the trend</label>
+            <div class="ctl"><label for="lmSig">Volatility <output id="lmSigo"></output></label>
+              <input type="range" id="lmSig" min="0.02" max="0.2" step="0.01" value="0.10"><small>Annualised; fixed random path (seed 42), new path with the button below.</small></div>
+            <div class="chips"><button class="chip" id="lmSeed">New random path</button></div>
+          </fieldset>
+          <fieldset>
+            <legend>Interest rate differential i<sub>USD</sub> − i<sub>DM</sub></legend>
+            <div class="ctl"><label for="lmD0">In 1969 <output id="lmD0o"></output></label>
+              <input type="range" id="lmD0" min="-0.04" max="0.12" step="0.005" value="0.06"></div>
+            <div class="ctl"><label for="lmD1">In 1979 <output id="lmD1o"></output></label>
+              <input type="range" id="lmD1" min="-0.04" max="0.12" step="0.005" value="0.06"><small>Interest rate parity: F = S · (1 + i<sub>USD</sub>)/(1 + i<sub>DM</sub>). The differential sets the gap between the parallel forward and spot lines and changes linearly between the two years.</small></div>
+            <div class="chips" id="lmPre">
+              <button class="chip" data-p="parity">Forward premium = trend</button>
+              <button class="chip" data-p="surprise">D-Mark rises faster than priced</button>
+              <button class="chip" data-p="slower">D-Mark rises slower than priced</button>
+              <button class="chip" data-p="shift">Differential narrows</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Costs</legend>
+            <div class="ctl"><label for="lmC">Cost per hedge (bid-ask, fees) <output id="lmCo"></output></label>
+              <input type="range" id="lmC" min="0" max="0.01" step="0.0005" value="0.0025"><small>% of the hedged amount, deducted from the hedged proceeds.</small></div>
+          </fieldset>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="readout">
+          <div class="ro"><div class="k">D-Mark 1969 → 1979 (spot)</div><div class="v" id="lmk1"></div><div class="s" id="lmk1s"></div></div>
+          <div class="ro"><div class="k">VW's rate in 1979: unhedged · hedged</div><div class="v" id="lmk2"></div><div class="s" id="lmk2s"></div></div>
+          <div class="ro"><div class="k">Delay bought by hedging</div><div class="v" id="lmk3"></div><div class="s" id="lmk3s"></div></div>
+          <div class="ro flag"><div class="k">Net result of hedging 1969–79</div><div class="v" id="lmk4"></div><div class="s" id="lmk4s"></div></div>
+        </div>
+        <div class="card">
+          <div class="hd"><h2>Spot rate, forward rate and the hedged rate</h2><p id="lmSub"></p></div>
+          <div class="chartwrap"><div class="legend" id="lmLeg"></div><div class="chartscroll"><svg class="chart" id="lmChart" viewBox="0 0 820 420" role="img" aria-label="Spot rate, forward rate and stepwise hedged rate with hedging gains and losses"></svg></div><div class="tip" id="lmTip" hidden></div></div>
+          <ul class="insights" id="lmIns"></ul>
+        </div>
+        <div class="card">
+          <div class="hd"><h2>Cumulative result of hedging vs. not hedging</h2><p>DM per USD 1 of annual dollar revenue: hedging gains minus hedging losses minus costs, added up over time. Above zero, the hedger has received more D-Marks than the non-hedger.</p></div>
+          <div class="chartwrap"><div class="legend" id="lmLeg2"></div><div class="chartscroll"><svg class="chart" id="lmChart2" viewBox="0 0 820 260" role="img" aria-label="Cumulative hedging result over time"></svg></div><div class="tip" id="lmTip2" hidden></div></div>
+          <div class="riskbar r4" id="lmBar"></div>
+        </div>
+      </div>
+    </div>
+    <div class="two" style="margin-top:6px">
+      <blockquote>"Periodic hedging is nothing more than intra-year smoothing of transaction risk! Economic risk will materialize in the follow-up period."<cite>After Madura (2006), International Financial Management, p. 347</cite></blockquote>
+      <div class="fbox"><div class="lbl">Why the forward follows the spot</div><p>Covered interest parity fixes the forward rate at <span class="formula">F<sub>t</sub> = S<sub>t</sub> · (1 + i<sub>USD</sub>)<sup>h</sup> / (1 + i<sub>DM</sub>)<sup>h</sup></span>. The forward is not a forecast the firm can choose: it is the current spot rate shifted by the interest differential. When the spot rate trends up, the forward rate trends up in parallel, and every new hedge is struck at a worse level.</p><dl class="flegend"><dt>F_t</dt><dd>forward rate (USD per DM) agreed at time t</dd><dt>S_t</dt><dd>spot rate (USD per DM) at time t</dd><dt>i_USD, i_DM</dt><dd>annual interest rates in dollars and in D-Marks</dd><dt>h</dt><dd>hedge horizon in years</dd></dl></div>
+    </div>
+    <div class="note"><span class="mk">Model</span><p>Stylised, weekly time steps from 1969 to 1979. VW receives a constant flow of dollar revenue. At the start of each hedging period it sells the whole period's revenue forward with a strip of forward contracts; the flat hedged line is the average rate of that strip. Interest rates are continuously compounded and the differential changes linearly over time. The non-hedger converts at the spot rate. Credit lines, margin requirements and the effect of hedging on pricing decisions are not modelled.</p></div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We locked in the forward rate period by period, coloured the hedging gains and losses against the spot rate, and added up the result net of hedging costs.</p></div><div class="c"><div class="t">What we learned</div><p>The hedged rate climbs in steps alongside the spot rate. By the end, hedger and non-hedger have lost almost the same competitiveness. If the forward premium prices in the trend, hedging gains and losses cancel and the hedger is left with the costs. Short-term hedging turns a gradual loss into a stepwise one.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>Stylised path, constant dollar revenue and a linear interest differential. Real hedges are sized to uncertain volumes, need credit lines and can be lifted early. Longer-dated forwards were scarce and expensive in the 1970s.</p></div></div></div>
+  </section>
+
+  <!-- 5 HEDGE -->
+  <section class="block" id="hedge">
+    <h2 class="sec"><span class="n">5</span>Why didn't VW just hedge?</h2>
+    <p class="lead">"Since the DM was rising spectacularly, both its spot and forward rates were rising. Hence the relief provided by hedging was at best temporary and at worst illusory" (Srinivasulu 1981). The chart shows the D-Mark proceeds per dollar of US sales if VW sold each year's dollars forward one to three years in advance. A rolling hedge delays the shock; it does not prevent it.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We vary the hedge horizon (0–3 years), the interest differential i<sub>USD</sub> − i<sub>DM</sub> and a highlight year, and compare the spot DM-per-USD rate with the rate a rolling forward hedge would have locked in, against the 1969 budget rate of 3.94.</p></div><div class="c"><div class="t">Why this step</div><p>The obvious objection to the case is that VW could simply have hedged. We need to test whether forward contracts can protect against a persistent trend rather than a one-off move.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to see why rolling hedges against a trending currency only delay the loss: forwards are priced off the current spot rate, so the hedged line follows the spot line with a lag.</p></div></div></div>
+    <div class="lab">
+      <div class="card rail">
+        <div class="hd"><h2>Rolling forward hedge</h2><p>Annual average rates, DM per USD (approx.).</p></div>
+        <div class="bd">
+          <fieldset>
+            <div class="ctl"><label for="hh">Hedge horizon <output id="hho"></output></label>
+              <input type="range" id="hh" min="0" max="3" step="1" value="1"><small>Each year's USD receipts are sold forward h years earlier. 0 = unhedged.</small></div>
+            <div class="ctl"><label for="idf">Interest differential i<sub>USD</sub> − i<sub>DM</sub> <output id="idfo"></output></label>
+              <input type="range" id="idf" min="-4" max="4" step="0.5" value="0"><small>Covered interest parity: F = S·[(1+i<sub>DM</sub>)/(1+i<sub>USD</sub>)]^h (DM per USD). A positive differential puts the D-Mark at a forward premium, which makes the forward rate even worse for VW.</small></div>
+            <div class="ctl"><label for="hy">Highlight year <output id="hyo"></output></label>
+              <input type="range" id="hy" min="1970" max="1980" step="1" value="1975"></div>
+          </fieldset>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="readout">
+          <div class="ro"><div class="k">Spot rate in <span id="hy1"></span></div><div class="v" id="hk1"></div><div class="s">DM per USD, unhedged</div></div>
+          <div class="ro"><div class="k">Locked-in rate</div><div class="v" id="hk2"></div><div class="s" id="hk2s"></div></div>
+          <div class="ro"><div class="k">Hedged rate vs. 1969 budget (3.94)</div><div class="v" id="hk3"></div><div class="s">loss per USD of sales</div></div>
+          <div class="ro flag"><div class="k">Cumulative proceeds 1970–80</div><div class="v" id="hk4"></div><div class="s">hedged vs. unhedged, per USD 1 p.a.</div></div>
+        </div>
+        <div class="card">
+          <div class="hd"><h2>DM received per USD of US sales</h2><p>The spot rate is what VW gets without hedging; the forward line is what a rolling hedge locked in. Hover to read values; the dotted connector shows the hedge lag for the highlighted year.</p></div>
+          <div class="chartwrap">
+            <div class="legend" id="hlegend"></div>
+            <div class="chartscroll"><svg class="chart" id="hchart" viewBox="0 0 820 360" role="img" aria-label="Spot versus rolling forward DM per USD 1967-1990"></svg></div>
+            <div class="tip" id="tip3" hidden></div>
+          </div>
+          <div class="riskwords" id="hwords"></div>
+        </div>
+      </div>
+    </div>
+    <div class="note"><span class="mk">Note</span><p>Exchange rates are approximate annual averages (IMF International Financial Statistics; Deutsche Bundesbank) and serve to illustrate the mechanism, not to reconstruct VW's actual hedging book. Forward rates are derived from covered interest parity with a constant interest differential.</p></div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We simulated a rolling forward hedge of VW's dollar receipts over 1967–1990 and measured how far the locked-in rate stayed below the 1969 budget rate.</p></div><div class="c"><div class="t">What we learned</div><p>Hedging shifts the spot curve to the right by the hedge horizon. It buys time to restructure, but once the D-Mark has risen the old rate is gone; in Srinivasulu's words the relief was "at best temporary and at worst illusory".</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The rates are approximate annual averages, forwards come from covered interest parity with a constant 6% D-Mark rate and a fixed differential, and the lab does not reconstruct VW's actual hedging book, volumes or hedge costs.</p></div></div></div>
+  </section>
+
+  <!-- 6 QUESTIONS -->
+  <section class="block" id="questions">
+    <h2 class="sec"><span class="n">6</span>Working tasks</h2>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We answer seven tasks on VW's exposure, pricing, invoicing, hedging and strategic response. For tasks 1–3 and 6 we use the exposure lab and its presets, for tasks 4 and 5 the micro-hedging simulation and the rolling-hedge chart, and for task 7 the timeline in section 1.</p></div><div class="c"><div class="t">Why this step</div><p>The tasks force us to combine the case facts, the concepts and the lab results into arguments, which is what a manager facing a lasting currency shift would have to do.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to practise turning model output into a clear diagnosis: which effect dominates, under which elasticity a strategy wins, and which responses change economic exposure rather than just its timing.</p></div></div></div>
+    <ol class="qs">
+      <li>How did the long-term appreciation of the D-Mark from 1969 affect VW? Separate the conversion effect from the competition effect, and the US market from VW's home market.
+        <details class="ans"><summary>Hint from the lab</summary><p>Load the "VW 1970s" preset with DEM/USD at 0.375 and switch to operating profit. The US segments lose through conversion, the home market through Fiat and Renault's price cuts.</p></details></li>
+      <li>VW raised its dollar prices. Under which demand conditions is pass-through better than pricing-to-market? Find the elasticity at which the two strategies give the same revenue.
+        <details class="ans"><summary>Hint from the lab</summary><p>Revenue per US segment ∝ r^(β(1−ε)−1): at ε = 1 the pass-through rate no longer matters for revenue.</p></details></li>
+      <li>Would invoicing Volkswagen of America in D-Mark have protected VW? Use the two US segments to argue.</li>
+      <li>In the micro-hedging simulation (section 4), compare a quarterly and a two-year hedging programme. Why does the hedger end up with almost the same exchange rate as the non-hedger? What happens to the net result when the forward premium equals the D-Mark's trend, and when the D-Mark rises faster than priced?
+        <details class="ans"><summary>Hint from the lab</summary><p>Interest rate parity ties each new forward rate to the current spot rate. Use the presets "Forward premium = trend" and "D-Mark rises faster than priced" and watch the cumulative result: gains in one period are followed by a reset at a higher rate.</p></details></li>
+      <li>Why didn't VW just hedge? What can forward contracts do, and what can't they do, against a persistent trend?
+        <details class="ans"><summary>Hint from the lab</summary><p>Move the hedge horizon from 0 to 3 years. The hedged line has the same shape as the spot line, shifted to the right.</p></details></li>
+      <li>Which strategic measures reduce economic exposure (production, sourcing, marketing, finance)? How large would the dollar cost share need to be to neutralise a 50% D-Mark appreciation?</li>
+      <li>What was VW's history after the case was written (Westmoreland 1978–88, Mexico, Chattanooga 2011)? What does it tell you about the reversibility of operational hedges?</li>
+    </ol>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We applied the lab and the concepts to VW's decisions on pricing, invoicing, hedging and production location, including its later moves to Westmoreland, Mexico and Chattanooga.</p></div><div class="c"><div class="t">What we learned</div><p>Good answers show that economic exposure is a competitive exposure, that ε = 1 is the threshold between pass-through and pricing-to-market, and that only operational and strategic measures change the exposure itself.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The hints point to lab settings, not model answers. Questions on the required dollar cost share and on the reversibility of operational hedges depend on assumptions and need judgment beyond the stylised model.</p></div></div></div>
+  </section>
+
+  <!-- 7 TAKEAWAYS -->
+  <section class="block" id="takeaways">
+    <h2 class="sec"><span class="n">7</span>Key takeaways</h2>
+    <div class="takeaways">
+      <div class="tk"><h4>Economic exposure is a competitive exposure</h4><p>What matters is the firm's currency of costs relative to its competitors' currency of costs, not the currency on the invoice.</p></div>
+      <div class="tk"><h4>Domestic sales are exposed too</h4><p>A strong home currency invites import competition at home. VW lost in Germany without converting a single dollar.</p></div>
+      <div class="tk"><h4>No good pricing option against a trend</h4><p>With price-sensitive customers, pass-through costs volume and pricing-to-market costs margin. The elasticity decides which hurts less.</p></div>
+      <div class="tk"><h4>Hedging buys time, not competitiveness</h4><p>Forward rates follow the spot rate (interest rate parity), so each new hedge is struck at a worse rate. Short-term hedging turns a gradual loss of competitiveness into a stepwise one, at extra cost ("a tactical response to a strategic problem").</p></div>
+      <div class="tk"><h4>Match currencies of costs and revenues</h4><p>Production abroad, local sourcing and foreign-currency debt build natural hedges, but they are costly, slow and hard to reverse (Westmoreland was closed in 1988).</p></div>
+      <div class="tk"><h4>Reduce the elasticity</h4><p>Brand, quality and product mix (Golf, Audi, later luxury models) lower price sensitivity and therefore the volume effect of any currency move.</p></div>
+    </div>
+  </section>
+
+  <!-- 8 FURTHER -->
+  <section class="block" id="further">
+    <h2 class="sec"><span class="n">8</span>Extended materials</h2>
+    <ul class="reading">
+      <li><span class="tag">Case</span>Srinivasulu, S.L. (1981). Strategic response to foreign exchange risks. <i>Columbia Journal of World Business</i>, 16(1), 13–23.<span class="why">The case text. Pages 16–19 describe VW; the paper's framework separates financial and operational responses.</span></li>
+      <li><span class="tag">Classic</span>Lessard, D.R. &amp; Lightstone, J.B. (1986). Volatile exchange rates can put operations at risk. <i>Harvard Business Review</i>, 64(4), 107–114.<span class="why">Managerial view of operating exposure and how to measure it.</span></li>
+      <li><span class="tag">Theory</span>Adler, M. &amp; Dumas, B. (1984). Exposure to currency risk: Definition and measurement. <i>Financial Management</i>, 13(2), 41–50.<span class="why">Exposure as the regression coefficient of firm value on the exchange rate; the basis for the S2 regression approach.</span></li>
+      <li><span class="tag">Pricing</span>Goldberg, P.K. &amp; Knetter, M.M. (1997). Goods prices and exchange rates: What have we learned? <i>Journal of Economic Literature</i>, 35(3), 1243–1272.<span class="why">Survey on pass-through and pricing-to-market, including the German auto industry.</span></li>
+      <li><span class="tag">Empirics</span>Bartram, S.M., Brown, G.W. &amp; Minton, B.A. (2010). Resolving the exposure puzzle: The many facets of exchange rate exposure. <i>Journal of Financial Economics</i>, 95(2), 148–173.<span class="why">Why measured exposures are small: pass-through, operational and financial hedging.</span></li>
+      <li><span class="tag">Hedging</span>Allayannis, G., Ihrig, J. &amp; Weston, J.P. (2001). Exchange-rate hedging: Financial versus operational strategies. <i>American Economic Review</i>, 91(2), 391–395.<span class="why">Operational hedges (geographic dispersion) complement but do not replace financial hedges.</span></li>
+      <li><span class="tag">Dashboard</span>Economic exposure (Airbus vs. Boeing) in the GFM interactive dashboards.<span class="why">The original version of the model used in section 3.</span></li>
+    </ul>
+  </section>
+
+  <div class="footer">
+    <span>Stylised model: one period, constant elasticity, identical prices at t₀; figures in DM m and '000 cars are illustrative.</span>
+    <span>Case study dashboard · Assoc. Prof. PD Dr. Jakob Müllner · adapted from the Airbus–Boeing exposure lab.</span>
+  </div>
+
+</div>
+
+<script>
+/* ===== shared helpers (identical in every case dashboard) ===== */
+const $=id=>document.getElementById(id);
+const nf=(x,d=0)=>(Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(x,d=0)=>{const r=Math.abs(x)<0.5*Math.pow(10,-d);return (r?'':x>0?'+':'−')+nf(Math.abs(x),d);};
+const mn=(x,d=0)=>(x<0&&Math.abs(x)>=0.5*Math.pow(10,-d)?'−':'')+nf(Math.abs(x),d);   // minus sign, no plus
+const pc=(x,d=1)=>nf(x*100,d)+'%';
+const spc=(x,d=1)=>sg(x*100,d)+'%';
+const cls=(x,t=1e-9)=>x<-t?'neg':x>t?'pos':'';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function niceStep(span,n){const s0=span/n,mag=Math.pow(10,Math.floor(Math.log10(s0)));return [1,2,2.5,5,10].map(f=>f*mag).find(s=>s>=s0)||10*mag;}
+function niceTicks(lo,hi,n=6){if(!(hi>lo)){hi=lo+1;}const st=niceStep(hi-lo,n);const t=[];for(let v=Math.floor(lo/st+1e-9)*st;v<=hi+st*1e-6;v+=st)t.push(+v.toFixed(10));if(t[t.length-1]<hi-1e-9)t.push(+(t[t.length-1]+st).toFixed(10));return t;}
+function bindRange(id,fmt,cb){const el=$(id),o=$(id+'o');const f=()=>{if(o)o.textContent=fmt(parseFloat(el.value));};el.addEventListener('input',()=>{f();cb();});f();return el;}
+function val(id){return parseFloat($(id).value);}
+function setVal(id,v){const el=$(id);el.value=v;el.dispatchEvent(new Event('input'));}
+function press(groupSel,btn){document.querySelectorAll(groupSel).forEach(b=>b.setAttribute('aria-pressed',b===btn));}
+function tipAt(tip,host,ev,html){tip.innerHTML=html;tip.hidden=false;const b=host.getBoundingClientRect();let lx=ev.clientX-b.left+14;if(lx>b.width-220)lx=ev.clientX-b.left-230;tip.style.left=Math.max(4,lx)+'px';tip.style.top=(ev.clientY-b.top+12)+'px';}
+function svgPt(svg,ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* Generic line chart. o = {W,H,m:{l,r,t,b}, x:{lo,hi,ticks,fmt,label}, y:{lo,hi,fmt,label,pad}, series:[{pts,color,width,dash,opacity,area}], vlines:[{x,label,color,dy}], bands:[{x0,x1,fill,label}], zero:true}
+   Returns scales {X,Y,lo,hi,svgStr}. Writes into svg element unless o.noWrite. */
+function lineChart(svg,o){
+  const W=o.W||820,H=o.H||380,m=Object.assign({l:64,r:24,t:22,b:44},o.m||{});
+  let ylo=o.y&&o.y.lo!==undefined?o.y.lo:Infinity, yhi=o.y&&o.y.hi!==undefined?o.y.hi:-Infinity;
+  if(!(o.y&&o.y.lo!==undefined&&o.y.hi!==undefined)){
+    o.series.forEach(s=>s.pts.forEach(p=>{if(isFinite(p[1])){if(!(o.y&&o.y.lo!==undefined))ylo=Math.min(ylo,p[1]);if(!(o.y&&o.y.hi!==undefined))yhi=Math.max(yhi,p[1]);}}));
+    if(o.zero!==false){ylo=Math.min(ylo,0);yhi=Math.max(yhi,0);}
+    const pad=(yhi-ylo)*((o.y&&o.y.pad)!==undefined?o.y.pad:0.06)||1;if(!(o.y&&o.y.lo!==undefined))ylo-=pad;if(!(o.y&&o.y.hi!==undefined))yhi+=pad;
+  }
+  const yt=niceTicks(ylo,yhi,o.y&&o.y.n||6);if(!(o.y&&o.y.fixed)){ylo=Math.min(ylo,yt[0]);yhi=Math.max(yhi,yt[yt.length-1]);}
+  const X=x=>m.l+(x-o.x.lo)/(o.x.hi-o.x.lo)*(W-m.l-m.r), Y=y=>m.t+(yhi-y)/(yhi-ylo)*(H-m.t-m.b);
+  const yf=(o.y&&o.y.fmt)||(v=>nf(v)), xf=o.x.fmt||(v=>nf(v,2));
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
+  (o.bands||[]).forEach(b=>{s+=`<rect x="${X(b.x0)}" y="${m.t}" width="${X(b.x1)-X(b.x0)}" height="${H-m.t-m.b}" fill="${b.fill||'var(--panel)'}"/>`;if(b.label)s+=`<text x="${X(b.x0)+6}" y="${m.t+13}" font-size="10.5">${b.label}</text>`;});
+  yt.forEach(t=>{if(t<ylo-1e-9||t>yhi+1e-9)return;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text class="mono" x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" font-size="10.5">${yf(t)}</text>`;});
+  (o.x.ticks||niceTicks(o.x.lo,o.x.hi,8)).forEach(t=>{if(t<o.x.lo-1e-9||t>o.x.hi+1e-9)return;s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)" stroke-dasharray="${o.x.grid===false?'0':'2 3'}" opacity="${o.x.grid===false?0:1}"/><text class="mono" x="${X(t)}" y="${H-m.b+17}" text-anchor="middle" font-size="10.5">${xf(t)}</text>`;});
+  if(ylo<0&&yhi>0)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  (o.vlines||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${m.t}" y2="${H-m.b}" stroke="${v.color||'var(--muted)'}" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>`;if(v.label)s+=`<text x="${X(v.x)+5}" y="${m.t+13+(v.dy||0)}" font-size="10.5" style="fill:${v.color||'var(--muted)'};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">${v.label}</text>`;});
+  if(o.under)s+=o.under(X,Y);
+  o.series.forEach(se=>{const pts=se.pts.filter(p=>isFinite(p[1]));if(!pts.length)return;const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+    if(se.area)s+=`<path d="${d} L${X(pts[pts.length-1][0]).toFixed(1)} ${Y(se.areaBase||0)} L${X(pts[0][0]).toFixed(1)} ${Y(se.areaBase||0)} Z" fill="${se.area}" stroke="none"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.width||2}" ${se.dash?`stroke-dasharray="${se.dash}"`:''} opacity="${se.opacity||1}" stroke-linejoin="round"/>`;
+    if(se.dots)pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${se.dots}" fill="${se.color}" stroke="#fff" stroke-width="1.5"/>`);});
+  if(o.over)s+=o.over(X,Y);
+  if(o.y&&o.y.label)s+=`<text x="${m.l-48}" y="${m.t}" font-size="10.5" transform="rotate(-90 ${m.l-48} ${m.t})" text-anchor="end" style="dominant-baseline:hanging">${o.y.label}</text>`;
+  if(o.x.label)s+=`<text x="${(W+m.l-m.r)/2}" y="${H-6}" font-size="10.5" text-anchor="middle">${o.x.label}</text>`;
+  s+=`<rect class="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" style="cursor:crosshair"/><g class="dyn" style="pointer-events:none"></g>`;
+  if(!o.noWrite)svg.innerHTML=s;
+  return {X,Y,lo:ylo,hi:yhi,W,H,m,inv:px=>o.x.lo+(px-m.l)/(W-m.l-m.r)*(o.x.hi-o.x.lo)};
+}
+/* crosshair hover on a lineChart: fn(xValue) returns {svg:string, tip:html} */
+function hover(svg,sc,tip,fn,onClick){
+  const hit=svg.querySelector('.hit'),dyn=svg.querySelector('.dyn'),host=svg.closest('.chartwrap')||svg.parentNode;
+  if(!hit)return;
+  hit.addEventListener('mousemove',ev=>{const p=svgPt(svg,ev);const x=sc.inv(p.x);const r=fn(x);dyn.innerHTML=r.svg||'';if(tip&&r.tip)tipAt(tip,host,ev,r.tip);});
+  hit.addEventListener('mouseleave',()=>{dyn.innerHTML='';if(tip)tip.hidden=true;if(fn.leave)fn.leave();});
+  if(onClick)hit.addEventListener('click',ev=>{const p=svgPt(svg,ev);onClick(sc.inv(p.x));});
+}
+function legend(el,items){el.innerHTML=items.map(it=>`<span><i class="${it.box?'box':it.dash?'dash':''}" style="${it.dash?'border-color':'background'}:${it.c};${it.h?'height:'+it.h+'px':''}"></i>${it.t}</span>`).join('');}
+function normCdf(x){const t=1/(1+0.2316419*Math.abs(x)),d=0.3989422804014327*Math.exp(-x*x/2);let p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>0?1-p:p;}
+
+/* RiskDist (identical to the Option Hedge dashboard): sideways outcome distribution sharing the P/L chart's y-axis.
+   S_t1 = S0 · exp(σ·z + μ), μ = σ²/2 by default (centres 1/S; linear exposures pass μ = −σ²/2 so that E[S_t1] = S0), z ~ N(0,1) on a fixed quantile grid (deterministic, no random numbers). */
+const RiskDist=(function(){
+  function normInv(p){
+    const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],
+          b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+          c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+          d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+    const pl=0.02425;let q,r;
+    if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  }
+  const N=3000;let zs=null;
+  function rates(S0,sig,drift){if(!zs){zs=[];for(let i=0;i<N;i++)zs.push(normInv((i+0.5)/N));}
+    const mu=drift===undefined?sig*sig/2:drift;return zs.map(z=>S0*Math.exp(sig*z+mu));}
+  function analyse(vals,yLo,yHi){
+    const R=(yHi-yLo)||1, n=vals.length, v=vals.slice().sort((a,b)=>a-b);
+    let mean=0;v.forEach(x=>mean+=x);mean/=n;let vr=0;v.forEach(x=>vr+=(x-mean)*(x-mean));const sd=Math.sqrt(vr/n);
+    if(Math.abs(mean)<=1e-4*Math.max(sd,1))mean=0;
+    const eps=0.0015*R, atoms=[], cont=[];let i=0;
+    while(i<n){let j=i;while(j+1<n&&v[j+1]-v[i]<=eps)j++;const cnt=j-i+1;
+      if(cnt/n>=0.03){let s=0;for(let k=i;k<=j;k++)s+=v[k];atoms.push({y:s/cnt,p:cnt/n});}else for(let k=i;k<=j;k++)cont.push(v[k]);
+      i=j+1;}
+    const h=0.014*R, G=220, grid=[];
+    const lo=yLo-0.02*R, hi=yHi+0.02*R;
+    for(let g=0;g<=G;g++){const y=lo+(hi-lo)*g/G;let f=0;
+      for(const x of cont){const u=(y-x)/h;if(u>-4&&u<4)f+=Math.exp(-0.5*u*u);}
+      grid.push({y,f:f/(n*h*Math.sqrt(2*Math.PI))});}
+    return {v,mean,sd,atoms,grid,contMass:cont.length/n};
+  }
+  function fAt(an,y){const g=an.grid;if(y<=g[0].y||y>=g[g.length-1].y)return 0;
+    const t=(y-g[0].y)/(g[g.length-1].y-g[0].y)*(g.length-1),i=Math.floor(t),w=t-i;return g[i].f*(1-w)+g[Math.min(i+1,g.length-1)].f*w;}
+  function atomAt(an,y,R){return an.atoms.find(a=>Math.abs(a.y-y)<=0.004*R);}
+  function pWorse(an,y,R){const tol=0.0015*R;let lo=0,hi=an.v.length;while(lo<hi){const m=(lo+hi)>>1;if(an.v[m]<y-tol)lo=m+1;else hi=m;}return lo/an.v.length;}
+  function peak(an){let p=0;an.grid.forEach(g=>{if(g.f>p)p=g.f;});return p;}
+  function draw(o){
+    const R=o.yHi-o.yLo, wA=(o.X1-o.X0)*0.9, top=o.Y(o.yHi), bot=o.Y(o.yLo);
+    const pU=peak(o.U), pH=peak(o.H);
+    const maxP=pU>0?Math.max(pU,Math.min(pH,3*pU)):(pH||1);
+    const xOf=f=>o.X1-Math.min(f/maxP,1.06)*wA;
+    let s=`<clipPath id="${o.id}-cp"><rect x="${o.X0-4}" y="${top}" width="${o.X1-o.X0+40}" height="${bot-top}"/></clipPath><g clip-path="url(#${o.id}-cp)">`;
+    s+=`<line x1="${o.X1}" x2="${o.X1}" y1="${top}" y2="${bot}" stroke="#9aa4b1" stroke-width="1.2"/>`;
+    const area=(an,col,dash,fill)=>{if(an.contMass<0.002)return '';const pts=an.grid.map(g=>`${xOf(g.f).toFixed(1)} ${o.Y(g.y).toFixed(1)}`);
+      return `<path d="M${o.X1} ${o.Y(an.grid[0].y)} L${pts.join(' L')} L${o.X1} ${o.Y(an.grid[an.grid.length-1].y)} Z" fill="${fill}" stroke="none"/>`+
+             `<path d="M${pts.join(' L')}" fill="none" stroke="${col}" stroke-width="2.2" ${dash?'stroke-dasharray="6 4"':''}/>`;};
+    s+=area(o.U,o.colU,true,o.fillU||'rgba(31,111,139,.08)');
+    s+=area(o.H,o.colH,false,o.fillH||'rgba(26,36,51,.08)');
+    const atomsSvg=(an,col)=>an.atoms.map(a=>{const xe=o.X1-a.p*wA,y=o.Y(a.y);
+      return `<line x1="${o.X1}" x2="${xe}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="6" stroke-linecap="round" opacity=".85"/>`+
+             `<text x="${xe}" y="${y-9}" font-size="12" style="fill:${col};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px">${a.p>0.995?'100% · certain':Math.round(a.p*100)+'%'}</text>`;}).join('');
+    s+=atomsSvg(o.U,o.colU)+atomsSvg(o.H,o.colH);
+    if(pH>3*pU&&pU>0)s+=`<text x="${o.X0}" y="${top+14}" font-size="11">◄ hedged peak off scale</text>`;
+    const br=(an,col,dx)=>{const a=o.Y(an.mean+an.sd),b=o.Y(an.mean-an.sd),m=o.Y(an.mean),x=o.X1+dx;
+      if(an.sd<R*0.002)return `<circle cx="${x}" cy="${m}" r="3" fill="${col}"/>`;
+      return `<line x1="${x}" x2="${x}" y1="${a}" y2="${b}" stroke="${col}" stroke-width="2.5"/><line x1="${x-4}" x2="${x+4}" y1="${a}" y2="${a}" stroke="${col}" stroke-width="2"/><line x1="${x-4}" x2="${x+4}" y1="${b}" y2="${b}" stroke="${col}" stroke-width="2"/><circle cx="${x}" cy="${m}" r="3.5" fill="#fff" stroke="${col}" stroke-width="2"/>`;};
+    s+=br(o.U,o.colU,9)+br(o.H,o.colH,19);
+    s+='</g>';
+    const pos=(an,y)=>{const at=atomAt(an,y,R);return at?[o.X1-at.p*wA,o.Y(at.y)]:[xOf(fAt(an,y)),o.Y(y)];};
+    const inR=y=>y>=o.yLo&&y<=o.yHi;
+    [[o.U,o.curU,o.colU],[o.H,o.curH,o.colH]].forEach(([an,y,col])=>{if(!inR(y))return;const [x,yy]=pos(an,y);
+      s+=`<line x1="${o.chartX}" x2="${x}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="1.3" stroke-dasharray="2 4" opacity=".9"/>`;});
+    [[o.U,o.curU,o.colU],[o.H,o.curH,o.colH]].forEach(([an,y,col])=>{if(!inR(y))return;const [x,yy]=pos(an,y);
+      s+=`<circle cx="${x}" cy="${yy}" r="7" fill="${col}" stroke="#fff" stroke-width="2.5"/>`;});
+    s+=`<text x="${(o.X0+o.X1)/2}" y="${top-4}" text-anchor="middle" font-size="12.5" style="font-weight:600">Distribution of outcomes</text>`;
+    s+=`<text x="${(o.X0+o.X1)/2}" y="${bot+20}" text-anchor="middle" font-size="12">◄ more likely</text>`;
+    return s;
+  }
+  const cache={};
+  function get(key,fn){if(!cache[key]){const ks=Object.keys(cache);if(ks.length>40)ks.forEach(k=>delete cache[k]);cache[key]=fn();}return cache[key];}
+  return {rates,analyse,draw,pWorse,get};
+})();
+
+/* ===== Case 1: Volkswagen – economic exposure (adapted from the Airbus–Boeing lab) ===== */
+(function(){
+const S0=0.25, PU0=1.8, PE0=PU0/S0;      // USD per DM; USD '000 per car; DM '000 per car
+const ids=['s1','eps','bU','bE','lam','g','m','qU','qE','qH','c0','cs'];
+let measure='cf';
+const SEGS=[{k:'usd',name:'US · invoiced in USD',short:'US (USD)'},{k:'dm',name:'US · invoiced in DM',short:'US (DM)'},{k:'home',name:'German home market',short:'Germany'}];
+function P(){const o={};ids.forEach(i=>o[i]=parseFloat($(i).value));return o;}
+function model(p,S1,eps){
+  if(eps===undefined)eps=p.eps;
+  const r=S1/S0, c0=p.c0, c1=c0*((1-p.cs)+p.cs/r), out={};
+  [['usd',p.bU,p.qU],['dm',p.bE,p.qE]].forEach(([k,b,q0])=>{
+    const a1=PU0*Math.pow(r,b), b1=PU0*Math.pow(r,p.lam), e1=a1/S1, q1=q0*Math.pow(a1/b1,-eps);
+    out[k]={loc:'USD',a0:PU0,a1,b1,e0:PE0,e1,q0,q1};
+  });
+  const b1=PE0*Math.pow(r,-p.g), a1=PE0*Math.pow(r,-p.g*p.m);
+  out.home={loc:'DM',a0:PE0,a1,b1,e0:PE0,e1:a1,q0:p.qH,q1:p.qH*Math.pow(a1/b1,-eps)};
+  const tot={cf0:0,cf1:0,pi0:0,pi1:0,price:0,qtyCF:0,qtyPI:0,cost:0,q0:0,q1:0};
+  SEGS.forEach(({k})=>{const s=out[k];
+    s.cf0=s.e0*s.q0; s.cf1=s.e1*s.q1; s.pi0=(s.e0-c0)*s.q0; s.pi1=(s.e1-c1)*s.q1;
+    s.price=(s.e1-s.e0)*s.q0; s.qtyCF=s.e1*(s.q1-s.q0); s.qtyPI=(s.e1-c1)*(s.q1-s.q0); s.cost=-(c1-c0)*s.q0;
+    for(const f in tot) tot[f]+=s[f];});
+  out.tot=tot; out.c0=c0; out.c1=c1; return out;
+}
+const delta=(o,me)=>me==='cf'?o.tot.cf1-o.tot.cf0:o.tot.pi1-o.tot.pi0;
+const segDelta=(s,me)=>me==='cf'?s.cf1-s.cf0:s.pi1-s.pi0;
+const comps=(s,me)=>me==='cf'?[{k:'price',v:s.price},{k:'qty',v:s.qtyCF}]:[{k:'price',v:s.price},{k:'cost',v:s.cost},{k:'qty',v:s.qtyPI}];
+const LAB={price:'Price effect (conversion)',qty:'Volume effect (competition)',cost:'Cost effect (USD costs)'};
+const COL={price:'var(--c1)',qty:'var(--c2)',cost:'var(--c3)'};
+const pct=x=>Math.round(x*100)+'%';
+
+function readouts(p){
+  $('s1o').textContent=p.s1.toFixed(4);
+  $('s1dm').textContent=`= DM ${(1/p.s1).toFixed(2)} per USD. t₀ is fixed at 0.25 (DM 4.00, the pre-1969 parity). Above 0.25 the D-Mark appreciates.`;
+  $('epso').textContent=p.eps.toFixed(1);
+  ['bU','bE','lam','g','m','cs'].forEach(k=>$(k+'o').textContent=pct(p[k]));
+  $('qUo').textContent=p.qU;$('qEo').textContent=p.qE;$('qHo').textContent=p.qH;
+  $('c0o').textContent='DM '+nf(p.c0*1000);
+  document.querySelectorAll('#s1chips .chip').forEach(b=>b.setAttribute('aria-pressed',Math.abs(parseFloat(b.dataset.s1)-p.s1)<0.0013));
+}
+function kpis(p,o){
+  const ch=p.s1/S0-1;
+  $('kS').textContent=spc(ch,1);$('kS').className='v';
+  $('kSs').textContent=p.s1>S0+1e-9?'D-Mark appreciates vs. USD':p.s1<S0-1e-9?'D-Mark depreciates vs. USD':'no change';
+  const dcf=o.tot.cf1-o.tot.cf0, dpi=o.tot.pi1-o.tot.pi0;
+  $('kCF').textContent=sg(dcf)+'m';$('kCF').className='v '+cls(dcf,0.5);
+  $('kCFs').textContent='DM '+nf(o.tot.cf0)+'m → '+nf(o.tot.cf1)+'m ('+spc(o.tot.cf0?dcf/o.tot.cf0:0)+')';
+  $('kPI').textContent=sg(dpi)+'m';$('kPI').className='v '+cls(dpi,0.5);
+  $('kPIs').textContent='DM '+nf(o.tot.pi0)+'m → '+nf(o.tot.pi1)+'m';
+  const en=model(p,0.2732), e=en.tot.pi1-en.tot.pi0;
+  $('kEN').textContent=sg(e)+'m';
+}
+function bars(p,o){
+  const svg=$('bars'),W=780,H=340,L=64,R=16,T=28,B=46;
+  const cats=SEGS.map(s=>({name:s.name,short:s.short,s:o[s.k]})).concat([{name:'Total VW',short:'Total',s:o.tot,total:true}]);
+  cats.forEach(c=>{c.c=comps(c.s,measure);c.d=c.c.reduce((a,b)=>a+b.v,0);let up=0,dn=0;c.c.forEach(x=>{if(x.v>=0){x.y0=up;up+=x.v;x.y1=up;}else{x.y0=dn;dn+=x.v;x.y1=dn;}});c.up=up;c.dn=dn;});
+  let lo=Math.min(0,...cats.map(c=>c.dn)),hi=Math.max(0,...cats.map(c=>c.up));if(hi-lo<1){hi+=1;lo-=1;}
+  const ticks=niceTicks(lo,hi,6);lo=Math.min(lo,ticks[0]);hi=Math.max(hi,ticks[ticks.length-1]);
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B), bw=(W-L-R)/cats.length, barW=Math.min(84,bw*.46);
+  let h=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+  ticks.forEach(t=>{h+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text class="mono" x="${L-8}" y="${y(t)+4}" text-anchor="end" font-size="10.5">${sg(t)}</text>`;});
+  h+=`<text x="${L-8}" y="${T-12}" text-anchor="end" font-size="10.5">DM m</text>`;
+  h+=`<line x1="${L+bw*3}" x2="${L+bw*3}" y1="${T-6}" y2="${H-B+6}" stroke="var(--rule-strong)" stroke-dasharray="3 3"/>`;
+  cats.forEach((c,i)=>{const cx=L+bw*(i+.5),x=cx-barW/2;
+    c.c.forEach(seg=>{if(Math.abs(seg.v)<1e-9)return;const ya=y(Math.max(seg.y0,seg.y1)),yb=y(Math.min(seg.y0,seg.y1));h+=`<rect x="${x}" y="${ya}" width="${barW}" height="${Math.max(yb-ya-1,0.5)}" rx="3" fill="${COL[seg.k]}"/>`;});
+    const yt=y(c.d);h+=`<line x1="${x-6}" x2="${x+barW+6}" y1="${yt}" y2="${yt}" stroke="var(--ink)" stroke-width="2"/>`;
+    const ly=c.d<0?y(c.dn)+16:y(c.up)-7;
+    h+=`<text class="mono" x="${cx}" y="${ly}" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:12px">${sg(c.d)}</text>`;
+    h+=`<text x="${cx}" y="${H-B+20}" text-anchor="middle" style="fill:var(--ink);font-weight:${c.total?700:600};font-size:12.5px">${c.short}</text>`;
+    h+=`<text x="${cx}" y="${H-B+36}" text-anchor="middle" font-size="10.5">${c.total?nf(c.s.q0)+' → '+nf(c.s.q1)+'k cars':nf(c.s.q0)+' → '+nf(c.s.q1)+'k cars'}</text>`;
+    h+=`<rect class="hitb" data-i="${i}" x="${L+bw*i}" y="${T-10}" width="${bw}" height="${H-T-B+20}" fill="transparent"/>`;});
+  h+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  svg.innerHTML=h;
+  const tip=$('tip'),host=svg.closest('.chartwrap');
+  svg.querySelectorAll('.hitb').forEach(r=>{r.addEventListener('mousemove',ev=>{const c=cats[+r.dataset.i];let t=`<b>${c.name}</b>`;
+    c.c.forEach(x=>t+=`<div class="row"><span>${LAB[x.k].split(' (')[0]}</span><span>${sg(x.v,1)}</span></div>`);
+    t+=`<div class="row" style="border-top:1px solid var(--rule);margin-top:3px;padding-top:3px"><span>Net change</span><span>${sg(c.d,1)}</span></div>`;tipAt(tip,host,ev,t);});
+    r.addEventListener('mouseleave',()=>tip.hidden=true);});
+  const keys=measure==='cf'?['price','qty']:['price','cost','qty'];
+  $('barlegend').innerHTML=keys.map(k=>`<span><i class="box" style="background:${COL[k]}"></i>${LAB[k]}</span>`).join('')+`<span><i style="background:var(--ink)"></i>Net change</span>`;
+  $('barsub').textContent=measure==='cf'?'Change in VW cash flow (DM m), split into the conversion effect at t₀ volumes and the volume effect at t₁ prices.':'Change in VW operating profit (DM m). The volume effect counts lost margin; the cost effect shows the natural hedge from USD costs.';
+}
+function insights(p,o){
+  const li=[],app=p.s1>S0;
+  if(Math.abs(p.s1-S0)<1e-9){$('insights').innerHTML='<li>DEM/USD is unchanged at 0.25, so there is no exposure effect. Move the t₁ slider or pick a historical rate.</li>';return;}
+  const ds=SEGS.map(s=>({n:s.name,d:segDelta(o[s.k],measure)})).filter(x=>Math.abs(x.d)>1e-6).sort((a,b)=>a.d-b.d);
+  if(ds.length){const w=app?ds[0]:ds[ds.length-1];li.push(`Largest ${app?'loss':'gain'}: <b>${w.n}</b> (${sg(w.d)}m).`);}
+  if(p.qH>0&&Math.abs(segDelta(o.home,measure))>0.5)li.push(`VW converts no dollars at home, yet its German sales move by <b>${sg(segDelta(o.home,measure))}m</b>: Fiat and Renault's ${app?'cost advantage':'cost disadvantage'} reaches German buyers through prices.`);
+  if(app&&p.qU>0){
+    if(p.lam>=p.bU-1e-9&&p.lam>0)li.push(`US rivals raise their dollar prices at least as much as VW (${pct(p.lam)} vs. ${pct(p.bU)}), so VW keeps its US volume. The whole loss comes from converting fewer D-Marks per car.`);
+    else if(p.lam<1e-9)li.push('US rivals have dollar costs and keep their prices: every cent VW passes through costs US volume.');
+  }
+  if(app){
+    if(p.eps>1.0001)li.push(`ε = ${p.eps.toFixed(1)} > 1 (elastic demand): in revenue terms <b>pricing-to-market</b> loses less than passing the appreciation through.`);
+    else if(p.eps<0.9999)li.push(`ε = ${p.eps.toFixed(1)} < 1 (inelastic demand): in revenue terms <b>passing through</b> loses less than pricing-to-market.`);
+    else li.push('At ε = 1 revenue is the same under pass-through and pricing-to-market: the loss only shifts between price and volume effect.');
+  }
+  if(p.qU>0&&p.qE>0&&Math.abs(p.bU-p.bE)<1e-9)li.push('Both US segments use the same pass-through, so their per-car results are identical: <b>the invoicing currency does not change the exposure</b>.');
+  if(measure==='pi'&&p.cs>0)li.push(`USD costs (${pct(p.cs)} of the total) offset <b>${sg(o.tot.cost)}m</b> through cheaper DM costs. That is the logic of Westmoreland and the Eurobond.`);
+  $('insights').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
+}
+function table(p,o){
+  const pr=(c,v)=>c==='USD'?'USD '+nf(v*1000):'DM '+nf(v*1000);
+  let h='<thead><tr><th>Segment</th><th>VW price t₀</th><th>VW price t₁</th><th>DM per car t₁</th><th>Rival price t₁</th><th>Units t₀ → t₁</th><th>CF t₀</th><th>CF t₁</th><th>ΔCF</th><th>Δ profit</th></tr></thead><tbody>';
+  SEGS.forEach(sd=>{const s=o[sd.k],dcf=s.cf1-s.cf0,dpi=s.pi1-s.pi0;
+    h+=`<tr><td>${sd.name}</td><td>${pr(s.loc,s.a0)}</td><td>${pr(s.loc,s.a1)}</td><td>DM ${nf(s.e1*1000)}</td><td>${pr(s.loc,s.b1)}</td><td>${nf(s.q0)} → ${nf(s.q1,1)}</td><td>${nf(s.cf0)}</td><td>${nf(s.cf1)}</td><td class="${cls(dcf,0.5)}">${sg(dcf)}</td><td class="${cls(dpi,0.5)}">${sg(dpi)}</td></tr>`;});
+  const t=o.tot,dcf=t.cf1-t.cf0,dpi=t.pi1-t.pi0;
+  h+=`<tr class="tot"><td>Total VW</td><td></td><td></td><td></td><td></td><td>${nf(t.q0)} → ${nf(t.q1,1)}</td><td>${nf(t.cf0)}</td><td>${nf(t.cf1)}</td><td class="${cls(dcf,0.5)}">${sg(dcf)}</td><td class="${cls(dpi,0.5)}">${sg(dpi)}</td></tr>`;
+  h+=`<tr><td style="color:var(--muted)">Unit cost (DM)</td><td colspan="2" style="text-align:left;color:var(--muted)">${nf(o.c0*1000)} → ${nf(o.c1*1000)}</td><td colspan="7"></td></tr></tbody>`;
+  $('tbl').innerHTML=h;
+}
+function lines(p){
+  const svg=$('lines'),xs=[];for(let s=0.20;s<=0.6001;s+=0.0025)xs.push(+s.toFixed(4));
+  const series=[{k:'usd',n:'US (USD)',dash:'',w:1.8},{k:'dm',n:'US (DM)',dash:'6 4',w:1.8},{k:'home',n:'Germany',dash:'2 3',w:2},{k:'tot',n:'Total',dash:'',w:3}];
+  const data=xs.map(s=>{const o=model(p,s);return {s,v:series.map(se=>se.k==='tot'?delta(o,measure):segDelta(o[se.k],measure))};});
+  const vis=series.map((se,j)=>se.k==='tot'||p['q'+{usd:'U',dm:'E',home:'H'}[se.k]]>0);
+  const cur=model(p,p.s1),cv=delta(cur,measure);
+  const sc=lineChart(svg,{W:780,H:340,m:{l:64,r:90,t:20,b:56},x:{lo:0.2,hi:0.6,ticks:[0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6],fmt:v=>v.toFixed(2),label:'DEM/USD in t₁ (USD per DM)'},y:{fmt:v=>sg(v)},
+    bands:[{x0:0.2,x1:S0,fill:'var(--panel)',label:'D-Mark weaker'}],
+    series:series.map((se,j)=>({pts:vis[j]?data.map(d=>[d.s,d.v[j]]):[],color:se.k==='tot'?'var(--ink)':'var(--muted)',width:se.w,dash:se.dash})),
+    over:(X,Y)=>{let s=`<line x1="${X(p.s1)}" x2="${X(p.s1)}" y1="20" y2="284" stroke="var(--accent)" stroke-width="1.5"/><circle cx="${X(p.s1)}" cy="${Y(cv)}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
+      const labs=[];series.forEach((se,j)=>{if(!vis[j])return;labs.push({n:se.n,y:Y(data[data.length-1].v[j]),b:se.k==='tot'});});
+      labs.sort((a,b)=>a.y-b.y);for(let i=1;i<labs.length;i++)if(labs[i].y-labs[i-1].y<14)labs[i].y=labs[i-1].y+14;
+      labs.forEach(l=>s+=`<text x="${780-90+8}" y="${l.y+4}" style="fill:var(--ink);font-weight:${l.b?700:400};font-size:12px">${l.n}</text>`);
+      [0.25,0.3,0.4,0.5].forEach(t=>s+=`<text x="${X(t)}" y="${340-56+29}" text-anchor="middle" font-size="9.5" style="fill:var(--faint)">DM ${(1/t).toFixed(2)}</text>`);
+      return s;}});
+  hover(svg,sc,$('tip2'),x=>{const i=clamp(Math.round((x-0.2)/0.0025),0,data.length-1),r=data[i];
+    return {svg:`<line x1="${sc.X(r.s)}" x2="${sc.X(r.s)}" y1="20" y2="284" stroke="var(--muted)" stroke-dasharray="3 3"/>`,
+      tip:`<b>DEM/USD ${r.s.toFixed(4)} · DM ${(1/r.s).toFixed(2)}</b>`+series.map((se,j)=>vis[j]?`<div class="row"><span>${se.n}</span><span>${sg(r.v[j],1)}</span></div>`:'').join('')+`<div style="font-size:11px;color:var(--muted)">Click to set t₁</div>`};},
+    x=>{$('s1').value=clamp(x,0.2,0.6).toFixed(4);render();});
+  legend($('linelegend'),[{c:'var(--ink)',t:'Total',h:3},{c:'var(--muted)',t:'US (USD)'},{c:'var(--muted)',t:'US (DM)',dash:1},{c:'var(--muted)',t:'Germany',dash:1}]);
+  $('linesub').textContent=`Change in VW ${measure==='cf'?'cash flow':'operating profit'} (DM m) for every DEM/USD rate in t₁, holding ε = ${p.eps.toFixed(1)} and the pricing responses fixed. Hover to read values; click to set t₁. Gains from a weaker D-Mark are not the mirror image of the losses from a stronger one.`;
+}
+function heat(p){
+  const S=[0.25,0.2732,0.3103,0.35,0.375,0.4065,0.45,0.5],E=[0,0.5,1,1.5,2,3,4];
+  const base=model(p,S0),b0=measure==='cf'?base.tot.cf0:base.tot.pi0;
+  const vals=S.map(s=>E.map(e=>delta(model(p,s,e),measure))),mx=Math.max(1,...vals.flat().map(Math.abs));
+  let h='<thead><tr><th style="text-align:left">DEM/USD ↓ · ε →</th>'+E.map(e=>`<th>${e.toFixed(1)}</th>`).join('')+'</tr></thead><tbody>';
+  S.forEach((s,i)=>{h+=`<tr><th class="rowh mono">${s.toFixed(4)} <span style="color:var(--faint);font-weight:400">(${(1/s).toFixed(2)})</span></th>`;
+    E.forEach((e,j)=>{const v=vals[i][j],a=Math.min(1,Math.abs(v)/mx);
+      const bg=v<-0.5?`color-mix(in srgb, var(--loss) ${Math.round(a*55)}%, #fff)`:v>0.5?`color-mix(in srgb, var(--gain) ${Math.round(a*55)}%, #fff)`:'#fff';
+      const cur=Math.abs(s-p.s1)<0.0013&&Math.abs(e-p.eps)<1e-9;
+      h+=`<td class="${cur?'cur':''}" style="background:${bg}" data-s="${s}" data-e="${e}">${sg(v)}<small>${b0?spc(v/Math.abs(b0)):''}</small></td>`;});
+    h+='</tr>';});
+  $('heat').innerHTML=h+'</tbody>';
+  $('heatsub').textContent=`Total change in VW ${measure==='cf'?'cash flow':'operating profit'} (DM m, and % of t₀) under the current pricing responses and volumes. Rows show DEM/USD (DM per USD). Click a cell to load that scenario.`;
+  $('heat').querySelectorAll('td').forEach(td=>td.addEventListener('click',()=>{$('s1').value=td.dataset.s;$('eps').value=td.dataset.e;render();}));
+}
+function render(){const p=P(),o=model(p,p.s1);readouts(p);kpis(p,o);bars(p,o);insights(p,o);table(p,o);lines(p);heat(p);}
+ids.forEach(i=>$(i).addEventListener('input',render));
+document.querySelectorAll('#s1chips .chip').forEach(b=>b.addEventListener('click',()=>{$('s1').value=b.dataset.s1;render();}));
+const PRESETS={vw:{bU:0.5,bE:1,lam:0.5,g:0.5,m:0.25},ptm:{bU:0,bE:0,lam:0.5,g:0.5,m:1},pt:{bU:1,bE:1,lam:0.5,g:0.5,m:0},usrivals:{bU:0.5,bE:1,lam:0,g:0.5,m:0.25}};
+document.querySelectorAll('#presets .chip').forEach(b=>b.addEventListener('click',()=>{const pr=PRESETS[b.dataset.p];for(const k in pr)$(k).value=pr[k];render();}));
+$('strat').addEventListener('click',()=>{$('cs').value=0.4;setM('pi');});
+function setM(m){measure=m;$('mCF').setAttribute('aria-pressed',m==='cf');$('mPI').setAttribute('aria-pressed',m==='pi');render();}
+$('mCF').addEventListener('click',()=>setM('cf'));$('mPI').addEventListener('click',()=>setM('pi'));
+render();
+
+/* ---------- rolling hedge illusion ---------- */
+const HIST={1967:4.00,1968:4.00,1969:3.94,1970:3.66,1971:3.49,1972:3.19,1973:2.67,1974:2.59,1975:2.46,1976:2.52,1977:2.32,1978:2.01,1979:1.83,1980:1.82,1981:2.26,1982:2.43,1983:2.55,1984:2.85,1985:2.94,1986:2.17,1987:1.80,1988:1.76,1989:1.88,1990:1.62};
+const EVENTS=[[1969,'Revaluation'],[1971,'Float / Smithsonian'],[1973,'VW loss DM 807m'],[1977,'USD Eurobond'],[1978,'Westmoreland opens'],[1985,'Plaza Accord'],[1988,'Westmoreland closed']];
+const YRS=Object.keys(HIST).map(Number);
+function fwd(y,h,d){const iDM=0.06,iUS=0.06+d/100;const y0=y-h;if(HIST[y0]===undefined)return NaN;return HIST[y0]*Math.pow((1+iDM)/(1+iUS),h);}
+function hedgeRender(){
+  const h=val('hh'),d=val('idf'),hy=val('hy');
+  $('hho').textContent=h===0?'unhedged':h+(h===1?' year':' years');$('idfo').textContent=sg(d,1)+' pp';$('hyo').textContent=hy;$('hy1').textContent=hy;
+  const spot=YRS.map(y=>[y,HIST[y]]),hed=YRS.map(y=>[y,h?fwd(y,h,d):HIST[y]]);
+  const F=h?fwd(hy,h,d):HIST[hy];
+  $('hk1').textContent=HIST[hy].toFixed(2);$('hk2').textContent=F.toFixed(2);$('hk2s').textContent=h?`forward agreed in ${hy-h}`:'no hedge: spot';
+  $('hk3').textContent=spc(F/3.94-1);$('hk3').className='v '+cls(F-3.94,0.001);
+  let cs=0,ch=0;for(let y=1970;y<=1980;y++){cs+=HIST[y];ch+=h?fwd(y,h,d):HIST[y];}
+  $('hk4').textContent=sg(ch-cs,2)+' DM';$('hk4').className='v '+cls(ch-cs,0.001);
+  const svg=$('hchart');
+  const sc=lineChart(svg,{W:820,H:360,m:{l:58,r:20,t:24,b:44},x:{lo:1967,hi:1990,ticks:[1967,1969,1971,1973,1975,1977,1979,1981,1983,1985,1987,1989],fmt:v=>String(v),label:'Year'},y:{lo:1.2,hi:4.3,fixed:true,fmt:v=>v.toFixed(1),label:'DM per USD'},zero:false,
+    bands:[{x0:1969,x1:1975,fill:'#fbf6ec'}],
+    series:[{pts:[[1967,3.94],[1990,3.94]],color:'var(--faint)',width:1,dash:'2 4'},{pts:spot,color:'var(--c2)',width:2.4,dots:3},{pts:h?hed:[],color:'var(--c1)',width:2.4,dash:'6 4',dots:3}],
+    over:(X,Y)=>{let s=`<text x="${X(1990)-4}" y="${Y(3.94)-5}" text-anchor="end" font-size="10.5">1969 budget rate 3.94</text>`;
+      EVENTS.forEach(([y,t],i)=>{const ly=Y(1.2)-10-(i%2)*14;s+=`<line x1="${X(y)}" x2="${X(y)}" y1="${Y(HIST[y])+5}" y2="${ly+3}" stroke="var(--rule-strong)" stroke-dasharray="2 2"/><text x="${X(y)}" y="${ly}" text-anchor="${y>1986?'end':'middle'}" font-size="10" style="fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px">${t}</text>`;});
+      if(h&&HIST[hy-h]!==undefined){s+=`<line x1="${X(hy-h)}" x2="${X(hy)}" y1="${Y(HIST[hy-h])}" y2="${Y(F)}" stroke="var(--c1)" stroke-width="1" stroke-dasharray="1 3"/><text x="${(X(hy-h)+X(hy))/2}" y="${Y(F)-10}" text-anchor="middle" font-size="10" style="fill:var(--c1);font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">locked ${hy-h} → paid ${hy}</text>`;}
+      s+=`<line x1="${X(hy)}" x2="${X(hy)}" y1="24" y2="316" stroke="var(--ink)" stroke-width="1.2" opacity=".6"/><circle cx="${X(hy)}" cy="${Y(HIST[hy])}" r="6" fill="var(--c2)" stroke="#fff" stroke-width="2"/>`;
+      if(h)s+=`<circle cx="${X(hy)}" cy="${Y(F)}" r="6" fill="var(--c1)" stroke="#fff" stroke-width="2"/>`;
+      return s;}});
+  hover(svg,sc,$('tip3'),x=>{const y=clamp(Math.round(x),1967,1990);const f=h?fwd(y,h,d):NaN;
+    return {svg:`<line x1="${sc.X(y)}" x2="${sc.X(y)}" y1="24" y2="316" stroke="var(--muted)" stroke-dasharray="3 3"/>`,tip:`<b>${y}</b><div class="row"><span>Spot</span><span>${HIST[y].toFixed(2)}</span></div>`+(h?`<div class="row"><span>Hedged (${h}y)</span><span>${isFinite(f)?f.toFixed(2):'–'}</span></div>`:'')};},x=>{setVal('hy',clamp(Math.round(x),1970,1980));});
+  legend($('hlegend'),[{c:'var(--c2)',t:'Spot rate (unhedged)',h:3},{c:'var(--c1)',t:`Rolling ${h||'–'}-year forward hedge`,dash:1}]);
+  const lag=h?`With a ${h}-year rolling hedge VW receives in ${hy} the rate set in ${hy-h}: <b>${F.toFixed(2)}</b> instead of ${HIST[hy].toFixed(2)}. `:'Without hedging VW receives the spot rate each year. ';
+  $('hwords').innerHTML=`<p>${lag}Either way, the 1969 budget rate of 3.94 is gone for good: in ${hy} the hedged rate is ${spc(F/3.94-1)} below it.</p><p>A rolling hedge shifts the spot curve to the right by the hedge horizon. It buys time to restructure (cost shifting, new plants, new products) but it cannot lock in yesterday's exchange rate forever. ${d>0?'Because USD interest rates are higher here, the D-Mark trades at a forward premium and the hedge locks in an even lower rate.':d<0?'With lower USD rates the D-Mark trades at a forward discount, a small subsidy that does not change the trend.':''}</p>`;
+}
+['hh','idf','hy'].forEach(i=>$(i).addEventListener('input',hedgeRender));
+hedgeRender();
+})();
+
+/* ---------- limits of short-term hedging (stylised micro-hedging programme) ---------- */
+(function(){
+const S0=0.25, T0=1969, YRS=10, STEP=1/52, N=Math.round(YRS/STEP);
+let H=1, seed=42;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+let shocks=null;function getShocks(){if(!shocks){const r=rng(seed);shocks=[];for(let i=0;i<=N;i++)shocks.push(gauss(r));}return shocks;}
+function par(){return {mu:val('lmMu'),vol:$('lmVol').checked,sig:val('lmSig'),d0:val('lmD0'),d1:val('lmD1'),c:val('lmC')};}
+const dAt=(p,t)=>p.d0+(p.d1-p.d0)*t/YRS;
+// average (harmonic) rate of a forward strip covering (0,h]: 1/F = mean over tau of 1/(S e^{d tau})
+function stripRate(S,d,h){if(h<=0)return S;const n=Math.max(1,Math.round(h/STEP));let inv=0;for(let j=0;j<n;j++)inv+=1/(S*Math.exp(d*j*STEP));return n/inv;}
+function sim(p,h){
+  const z=getShocks(),S=[S0];
+  for(let i=1;i<=N;i++){const dl=p.vol?(p.mu-0.5*p.sig*p.sig)*STEP+p.sig*Math.sqrt(STEP)*z[i]:p.mu*STEP;S.push(S[i-1]*Math.exp(dl));}
+  const t=S.map((_,i)=>i*STEP), F=S.map((s,i)=>stripRate(s,dAt(p,t[i]),h||1));
+  const hed=[],locks=[];let lockRate=S[0],k=-1;
+  for(let i=0;i<=N;i++){
+    if(h>0){const kk=Math.floor(t[i]/h+1e-9);if(kk!==k&&i<N){k=kk;lockRate=stripRate(S[i],dAt(p,t[i]),h);locks.push([t[i],lockRate]);}hed.push(lockRate);}
+    else hed.push(S[i]);
+  }
+  // proceeds in DM per USD of revenue (flow STEP per week)
+  let gain=0,loss=0,cost=0;const cum=[0];let cc=0;
+  for(let i=0;i<N;i++){
+    const un=STEP/S[i],he=h>0?STEP/hed[i]:un,co=h>0?he*p.c:0,diff=he-un;
+    if(diff>=0)gain+=diff;else loss-=diff;cost+=co;cc+=diff-co;cum.push(cc);
+  }
+  const unT=S.slice(0,N).reduce((a,s)=>a+STEP/s,0);
+  return {t,S,F,hed,locks,gain,loss,cost,net:gain-loss-cost,cum,unT};
+}
+function avgLast(arr){const n=Math.round(1/STEP);const a=arr.slice(N-n,N);return a.reduce((x,y)=>x+y,0)/a.length;}
+function render(){
+  const p=par(),o=sim(p,H),Y=x=>T0+x;
+  $('lmMuo').textContent=spc(p.mu,1)+' p.a.';$('lmSigo').textContent=pc(p.sig,0);$('lmSig').disabled=!p.vol;
+  $('lmD0o').textContent=spc(p.d0,1);$('lmD1o').textContent=spc(p.d1,1);$('lmCo').textContent=pc(p.c,2);
+  document.querySelectorAll('#lmH .chip').forEach(b=>b.setAttribute('aria-pressed',Math.abs(parseFloat(b.dataset.h)-H)<1e-9));
+  const hName=H===0?'no hedge':H===0.25?'quarterly':H===0.5?'half-yearly':H===1?'annual':'two-year';
+  // chart 1
+  let lo=Math.min(...o.S,...o.hed,...(H?o.F:[])),hi=Math.max(...o.S,...o.hed,...(H?o.F:[]));const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
+  const sc=lineChart($('lmChart'),{W:820,H:420,m:{l:70,r:24,t:20,b:46},x:{lo:T0,hi:T0+YRS,ticks:[1969,1970,1971,1972,1973,1974,1975,1976,1977,1978,1979],fmt:v=>String(v),label:'Year (stylised path)'},
+    y:{lo,hi,fixed:true,fmt:v=>v.toFixed(2),label:'USD per DM (DEM/USD)'},zero:false,
+    series:[{pts:o.t.map((x,i)=>[Y(x),o.S[i]]),color:'var(--c2)',width:2.4},...(H?[{pts:o.t.map((x,i)=>[Y(x),o.F[i]]),color:'var(--c1)',width:1.4,dash:'6 4'},{pts:o.t.map((x,i)=>[Y(x),o.hed[i]]),color:'var(--c1)',width:3}]:[])],
+    under:(X,Yp)=>{if(!H)return '';let s='';
+      for(let i=0;i<N;i++){const g=(o.S[i]+o.S[i+1])/2>o.hed[i];
+        s+=`<path d="M${X(Y(o.t[i])).toFixed(1)} ${Yp(o.hed[i]).toFixed(1)} L${X(Y(o.t[i+1])).toFixed(1)} ${Yp(o.hed[i]).toFixed(1)} L${X(Y(o.t[i+1])).toFixed(1)} ${Yp(o.S[i+1]).toFixed(1)} L${X(Y(o.t[i])).toFixed(1)} ${Yp(o.S[i]).toFixed(1)} Z" fill="${g?'var(--gain)':'var(--loss)'}" fill-opacity=".28" stroke="none"/>`;}
+      return s;},
+    over:(X,Yp)=>H?o.locks.map(([x,r],j)=>`<circle cx="${X(Y(x))}" cy="${Yp(r)}" r="4.5" fill="var(--c1)" stroke="#fff" stroke-width="1.5"/>`+(o.locks.length<=12?`<text x="${X(Y(x))+5}" y="${Yp(r)-8}" font-size="10" style="fill:var(--c1);font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">hedge ${j+1}</text>`:'')).join(''):''});
+  legend($('lmLeg'),[{c:'var(--c2)',t:'Spot (non-hedger)'},...(H?[{c:'var(--c1)',t:'Forward',dash:1},{c:'var(--c1)',t:'Locked forward (micro-hedger)',h:3},{c:'rgba(31,122,77,.35)',t:'Hedging gain',box:1},{c:'rgba(179,64,47,.35)',t:'Hedging loss',box:1}]:[])]);
+  hover($('lmChart'),sc,$('lmTip'),x=>{const i=clamp(Math.round((x-T0)/STEP),0,N);
+    return {svg:`<line x1="${sc.X(Y(o.t[i]))}" x2="${sc.X(Y(o.t[i]))}" y1="20" y2="374" stroke="var(--muted)" stroke-dasharray="3 3"/>`,
+      tip:`<b>${(T0+o.t[i]).toFixed(2)}</b><div class="row"><span>Spot</span><span>${o.S[i].toFixed(4)} (DM ${(1/o.S[i]).toFixed(2)})</span></div>`+(H?`<div class="row"><span>Forward</span><span>${o.F[i].toFixed(4)}</span></div><div class="row"><span>Locked rate</span><span>${o.hed[i].toFixed(4)} (DM ${(1/o.hed[i]).toFixed(2)})</span></div><div class="row"><span>Hedge vs. spot</span><span>${o.hed[i]<o.S[i]?'gain':'loss'} ${pc(Math.abs(o.S[i]/o.hed[i]-1),1)}</span></div>`:'')};});
+  $('lmSub').textContent=H?`VW hedges ${hName}: at each blue dot it locks in the forward rate for the coming period (flat blue line). Green: the locked rate is better than spot (fewer USD per DM). Red: it is worse. At the next hedge, the new forward rate has moved up with the spot rate.`:'Without hedging, VW converts every dollar at the spot rate. Select a hedging horizon to compare.';
+  // chart 2
+  const cum=o.cum,cl=Math.min(0,...cum),ch=Math.max(0,...cum);
+  const sc2=lineChart($('lmChart2'),{W:820,H:260,m:{l:70,r:24,t:16,b:40},x:{lo:T0,hi:T0+YRS,ticks:[1969,1971,1973,1975,1977,1979],fmt:v=>String(v)},y:{lo:cl-(ch-cl)*0.08-0.001,hi:ch+(ch-cl)*0.08+0.001,fixed:true,fmt:v=>sg(v,2),label:'DM per USD 1 p.a.'},
+    series:[{pts:o.t.map((x,i)=>[Y(x),cum[i]]),color:'var(--ink)',width:2.4,area:'rgba(47,111,143,.08)'}]});
+  legend($('lmLeg2'),[{c:'var(--ink)',t:H?'Hedger minus non-hedger, cumulative':'No hedge: zero by definition'}]);
+  hover($('lmChart2'),sc2,$('lmTip2'),x=>{const i=clamp(Math.round((x-T0)/STEP),0,N);return {svg:`<line x1="${sc2.X(Y(o.t[i]))}" x2="${sc2.X(Y(o.t[i]))}" y1="16" y2="220" stroke="var(--muted)" stroke-dasharray="3 3"/>`,tip:`<b>${(T0+o.t[i]).toFixed(2)}</b><div class="row"><span>Cumulative</span><span>${sg(cum[i],3)} DM</span></div>`};});
+  const pctOf=x=>pc(x/o.unT,1);
+  const cell=(t,v,s,c)=>`<div><div class="t"><i style="border-color:${c}"></i>${t}</div><div class="l"><b>DM per USD 1 p.a.</b><span>${v}</span></div><div class="l"><b>% of unhedged proceeds</b><span>${s}</span></div></div>`;
+  $('lmBar').innerHTML=cell('Hedging gains',sg(o.gain,3),pctOf(o.gain),'var(--gain)')+cell('Hedging losses',sg(-o.loss,3),pctOf(-o.loss),'var(--loss)')+cell('Costs',sg(-o.cost,3),pctOf(-o.cost),'var(--warnink)')+cell('Net result',sg(o.net,3),pctOf(o.net),'var(--ink)');
+  // KPIs
+  const sEnd=avgLast(o.S),hEnd=avgLast(o.hed);
+  $('lmk1').textContent=spc(o.S[N]/S0-1,0);$('lmk1s').textContent=`0.250 → ${o.S[N].toFixed(3)} (DM 4.00 → ${(1/o.S[N]).toFixed(2)} per USD)`;
+  $('lmk2').textContent=H?`${spc(sEnd/S0-1,0)} · ${spc(hEnd/S0-1,0)}`:spc(sEnd/S0-1,0);
+  $('lmk2s').textContent=H?'1979 average vs. 1969: both lose almost the same competitiveness':'1979 average rate vs. 1969';
+  $('lmk3').textContent=H?nf(H*6,H<0.5?1:0)+' months':'–';$('lmk3s').textContent=H?'on average: the locked rate lags the spot rate by half a hedging period':'no hedge';
+  $('lmk4').innerHTML=H?`<span class="${cls(o.net,1e-4)}">${pctOf(o.net)}</span>`:'–';$('lmk4s').textContent=H?`gains ${pctOf(o.gain)}, losses ${pctOf(-o.loss)}, costs ${pctOf(-o.cost)} of proceeds`:'no hedge';
+  // insights
+  const prem=(p.d0+p.d1)/2,li=[];
+  if(!H)li.push('The non-hedger feels every move of the D-Mark immediately. Choose a hedging horizon to see what a micro-hedging programme changes and what it does not.');
+  else{
+    li.push(`Each hedge fixes the rate for one ${hName} period only. The next hedge is struck at the <b>new</b> forward rate, which has risen with the spot rate. The hedged rate climbs in steps, ${H>=1?'roughly':'very nearly'} parallel to the spot rate: a gradual loss of competitiveness becomes a <b>stepwise</b> loss.`);
+    li.push(`By 1979 the non-hedger converts at ${spc(sEnd/S0-1,0)} and the hedger at ${spc(hEnd/S0-1,0)} against 1969. Hedging changes the timing of the loss, not its size: VW's dollar prices must still rise or its margins fall.`);
+    if(Math.abs(prem-p.mu)<0.0051&&!p.vol)li.push(`The forward premium (${pc(prem,1)}) equals the D-Mark's trend (${pc(p.mu,1)}): interest parity prices in the appreciation. Gains and losses within each period cancel, and the hedger ends up ${pc(o.cost/o.unT,2)} <b>worse</b> off because of the hedging costs.`);
+    else if(p.mu>prem+0.005)li.push(`The D-Mark rises faster (${pc(p.mu,1)} p.a.) than the forward premium predicts (${pc(prem,1)}). Each hedge produces a temporary saving, but the next hedge resets at a higher rate: the relief is "at best temporary".`);
+    else if(p.mu<prem-0.005)li.push(`The D-Mark rises more slowly (${pc(p.mu,1)} p.a.) than the forward premium (${pc(prem,1)}): the forward rates were too high, and hedging loses money on top of the lost competitiveness.`);
+    if(p.vol)li.push('With random fluctuations, hedging smooths the rate within each period (transaction risk), but the long-term trend still passes through to VW at every reset (economic risk).');
+  }
+  $('lmIns').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
+}
+['lmMu','lmSig','lmD0','lmD1','lmC'].forEach(i=>bindRange(i,v=>'',render));
+$('lmVol').addEventListener('change',render);
+$('lmSeed').addEventListener('click',()=>{seed=Math.floor(Math.random()*1e9);shocks=null;if(!$('lmVol').checked)$('lmVol').checked=true;render();});
+document.querySelectorAll('#lmH .chip').forEach(b=>b.addEventListener('click',()=>{H=parseFloat(b.dataset.h);render();}));
+const PRE={parity:{lmMu:0.06,lmD0:0.06,lmD1:0.06},surprise:{lmMu:0.08,lmD0:0.03,lmD1:0.03},slower:{lmMu:0.03,lmD0:0.06,lmD1:0.06},shift:{lmMu:0.06,lmD0:0.08,lmD1:0.02}};
+document.querySelectorAll('#lmPre .chip').forEach(b=>b.addEventListener('click',()=>{const q=PRE[b.dataset.p];for(const k in q)$(k).value=q[k];render();}));
+render();
+})();
+
+</script>
+<!-- OPTIONAL-SECTIONS:START -->
+<style>
+  .opt-banner{margin-top:44px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed var(--rule-strong);border-radius:14px;background:var(--panel)}
+  .opt-banner .ob-t{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .opt-banner .ob-d{color:var(--muted);font-size:14px;flex:1 1 320px}
+  .opt-banner button,.opt-toggle{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;border:1px solid var(--rule-strong);border-radius:999px;padding:5px 12px;background:var(--paper);color:var(--ink);cursor:pointer}
+  .opt-banner button:hover,.opt-toggle:hover{border-color:var(--accent);color:var(--accent)}
+  section.block.opt{margin-top:18px;border:1px solid var(--rule);border-radius:14px;padding:16px 18px;background:var(--paper)}
+  section.block.opt.collapsed{background:var(--panel)}
+  section.block.opt > h2.sec{cursor:pointer;user-select:none}
+  section.block.opt > h2.sec .opt-pill{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 8px}
+  section.block.opt > h2.sec .opt-toggle{margin-left:auto;flex:0 0 auto}
+  section.block.opt.collapsed > p.lead{margin-bottom:0}
+  section.block.opt.collapsed > .opt-body{display:none}
+  section.block.opt > .opt-body{padding-top:4px}
+  nav.jump a.opt-link{border-style:dashed}
+  @media print{section.block.opt.collapsed > .opt-body{display:block}.opt-toggle,.opt-banner button{display:none}}
+</style>
+<script>
+(function(){
+  var FROM = 4;
+  var secs = [].slice.call(document.querySelectorAll('section.block')).filter(function(s){
+    var n = s.querySelector(':scope > h2.sec .n'); return n && parseInt(n.textContent,10) >= FROM;
+  });
+  if (!secs.length) return;
+  function setOpen(s, open){
+    s.classList.toggle('collapsed', !open);
+    var b = s.querySelector(':scope > h2.sec .opt-toggle');
+    if (b){ b.textContent = open ? 'Hide ▴' : 'Show ▾'; b.setAttribute('aria-expanded', open); }
+    if (open) window.dispatchEvent(new Event('resize'));
+  }
+  secs.forEach(function(s){
+    var h = s.querySelector(':scope > h2.sec');
+    var body = document.createElement('div'); body.className = 'opt-body';
+    var keep = h.nextElementSibling && h.nextElementSibling.matches('p.lead') ? h.nextElementSibling : h;
+    while (keep.nextSibling) body.appendChild(keep.nextSibling);
+    s.appendChild(body);
+    body.id = (s.id || 'opt') + '-body';
+    var pill = document.createElement('span'); pill.className = 'opt-pill'; pill.textContent = 'Optional';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'opt-toggle';
+    btn.setAttribute('aria-controls', body.id);
+    h.appendChild(pill); h.appendChild(btn);
+    s.classList.add('opt');
+    h.addEventListener('click', function(e){ setOpen(s, s.classList.contains('collapsed')); });
+    setOpen(s, false);
+  });
+  var banner = document.createElement('div'); banner.className = 'opt-banner';
+  banner.innerHTML = '<span class="ob-t">Optional extensions</span><span class="ob-d">The sections below go deeper into the case. They are collapsed: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  secs[0].parentNode.insertBefore(banner, secs[0]);
+  var allBtn = banner.querySelector('.ob-all');
+  allBtn.addEventListener('click', function(){
+    var open = secs.some(function(s){ return s.classList.contains('collapsed'); });
+    secs.forEach(function(s){ setOpen(s, open); });
+    allBtn.textContent = open ? 'Collapse all' : 'Expand all';
+  });
+  function openFor(id){
+    var t = id && document.getElementById(id); if (!t) return;
+    var s = t.closest('section.block.opt'); if (s && s.classList.contains('collapsed')) setOpen(s, true);
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    var id = a.getAttribute('href').slice(1), t = id && document.getElementById(id);
+    if (t && t.closest('section.block.opt')){
+      if (a.closest('nav.jump')) a.classList.add('opt-link');
+      a.addEventListener('click', function(){ openFor(id); });
+    }
+  });
+  if (location.hash) { openFor(decodeURIComponent(location.hash.slice(1))); }
+})();
+</script>
+<!-- OPTIONAL-SECTIONS:END -->
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Starting point</td><td>DEM/USD in t0 and a US list price from the case; constant price elasticity of demand.</td></tr><tr><td>Pass-through</td><td>VW, its US rivals and European competitors adjust prices by the pass-through shares set by the sliders.</td></tr><tr><td>Costs</td><td>Production costs are in DEM except the share set as USD costs; capacity and delivery lags ignored.</td></tr><tr><td>Scope</td><td>One-period comparison; no financial hedges.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

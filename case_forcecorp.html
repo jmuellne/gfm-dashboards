@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Force Corp — Real Options in Argentina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --c1:#2f6f8f;   /* primary series / hedge instrument */
+    --c2:#c2731f;   /* base exposure / second series */
+    --c3:#1f7a4d;   /* overall / positive */
+    --c4:#7a4f9a;   /* fourth series */
+    --c5:#3457a6;   /* fifth series */
+    --loss:#b3402f; --gain:#1f7a4d;
+    --accent:#2f6f8f;
+    --warnbg:#fbf6ec; --warnline:#ecdcc0; --warnink:#9a6a16;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+  @media(max-width:600px){.wrap{padding:22px 16px 60px}}
+
+  /* Header */
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:8px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+  @media(max-width:600px){h1{font-size:24px}}
+  .sub{color:var(--muted);max-width:78ch;margin:0}
+  nav.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  nav.jump a{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;text-decoration:none;color:var(--muted);border:1px solid var(--rule-strong);border-radius:999px;padding:4px 11px;background:var(--panel)}
+  nav.jump a:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* Sections */
+  section.block{margin-top:40px;scroll-margin-top:12px}
+  h2.sec{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.2;margin:0 0 6px;font-weight:700;letter-spacing:-.005em}
+  h2.sec .n{font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:var(--ink);border-radius:6px;padding:3px 7px;letter-spacing:.04em}
+  p.lead{color:var(--muted);max-width:80ch;margin:0 0 18px}
+  h3.sub3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:28px 0 14px}
+  .prose p{margin:0 0 12px;max-width:80ch}
+  .prose ul{margin:0 0 12px;padding-left:20px;max-width:80ch}
+  .prose li{margin-bottom:4px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:860px){.two,.three{grid-template-columns:1fr}}
+
+  /* Cards */
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);min-width:0;position:relative}
+  .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  .card .hd h2,.card .hd h4{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .card .bd{padding:18px}
+  .card .bd.flush{padding:0}
+  .stack{display:flex;flex-direction:column;gap:22px;min-width:0}
+
+  /* Facts */
+  .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden;margin:0 0 18px}
+  @media(max-width:860px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .fact{background:var(--paper);padding:12px 14px;min-width:0}
+  .fact .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .fact .v{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:-.01em}
+  .fact .u{font-size:11.5px;color:var(--faint)}
+
+  /* Timeline */
+  .timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--rule-strong)}
+  .timeline li{position:relative;margin:0 0 12px;padding-left:6px;font-size:14px}
+  .timeline li:before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  .timeline b{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:6px}
+
+  /* Lab layout */
+  .lab{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start}
+  @media(max-width:920px){.lab{grid-template-columns:minmax(0,1fr)}}
+  .rail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  @media(max-width:920px){.rail{position:static;max-height:none}}
+  fieldset{border:0;margin:0 0 18px;padding:0;display:grid;gap:12px}
+  fieldset:last-child{margin-bottom:0}
+  legend{font-family:var(--mono);font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;padding:0}
+  .ctl{display:grid;gap:2px}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .ctl output{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ctl small{color:var(--muted);font-size:12px;line-height:1.4}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:3px 0;height:22px}
+  input[type=number]{width:100%;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--rule-strong);border-radius:8px;padding:7px 10px;background:#fff}
+  select{font-family:var(--sans);font-size:14px;border:1px solid var(--rule-strong);border-radius:8px;padding:6px 8px;background:#fff;color:var(--ink);width:100%}
+  input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  button.chip{font:inherit;font-size:12.5px;border:1px solid var(--rule-strong);background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;line-height:1.3}
+  button.chip:hover{border-color:var(--accent);color:var(--accent)}
+  button.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .segmented{display:flex;border:1px solid var(--rule-strong);border-radius:8px;overflow:hidden}
+  .segmented button{flex:1;appearance:none;border:0;background:#fff;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--muted);padding:8px 6px;transition:.15s;line-height:1.25}
+  .segmented button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .segmented button+button{border-left:1px solid var(--rule-strong)}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .switch input{width:16px;height:16px;accent-color:var(--accent)}
+
+  /* KPI readouts */
+  .readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .readout.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .readout.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(max-width:700px){.readout,.readout.r3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .ro{background:var(--paper);padding:12px 14px;min-width:0}
+  .ro .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .ro .v{font-family:var(--mono);font-size:19px;font-weight:500;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .ro .s{font-size:11.5px;color:var(--faint);font-family:var(--mono);margin-top:1px}
+  .ro.flag{background:var(--warnbg)} .ro.flag .v{color:var(--warnink)}
+  .pos{color:var(--gain)!important} .neg{color:var(--loss)!important}
+
+  /* Charts */
+  .chartwrap{position:relative}
+  svg.chart{display:block;width:100%;height:auto;font-family:var(--sans);overflow:visible}
+  svg.chart text{fill:var(--muted);font-size:11px}
+  svg.chart .mono{font-family:var(--mono)}
+  .chartscroll{overflow-x:auto}
+  .chartscroll svg{min-width:620px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;padding:12px 18px 0;font-size:13px;color:var(--ink)}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+  .legend i{width:22px;height:3px;border-radius:2px;display:inline-block}
+  .legend i.box{width:12px;height:12px;border-radius:3px}
+  .legend i.dash{height:0;border-top:3px dashed;background:none!important}
+  .readbar{display:flex;flex-wrap:wrap;gap:18px;padding:11px 18px;border-top:1px solid var(--rule);background:var(--panel);font-family:var(--mono);font-size:12.5px}
+  .readbar b{color:var(--muted);font-weight:500}
+  .readbar .val{font-weight:700}
+  .s1ctl{padding:4px 18px 14px}
+  .s1ctl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;font-weight:600}
+  .s1ctl .row .v{font-family:var(--mono);font-size:15px}
+  .s1ctl input[type=range]{accent-color:var(--ink)}
+  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:170px;z-index:5;line-height:1.5}
+  .tip .row{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px}
+  .riskbar{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border-top:1px solid var(--rule)}
+  .riskbar>div{background:#fff;padding:10px 18px;font-size:12.5px}
+  .riskbar .t{font-weight:700;font-size:13px;margin-bottom:3px;display:flex;align-items:center;gap:7px}
+  .riskbar .t i{width:18px;height:0;border-top:3px solid;display:inline-block}
+  .riskbar .l{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono)}
+  .riskbar .l b{color:var(--muted);font-weight:500;font-family:var(--sans)}
+  .riskwords{padding:12px 18px 16px;font-size:13.5px;color:var(--ink);border-top:1px solid var(--rule)}
+  .riskwords p{margin:0 0 6px}
+  @media(max-width:600px){.riskbar{grid-template-columns:1fr}}
+  .insights{display:grid;gap:6px;margin:0;padding:14px 18px 16px 36px;color:var(--ink);font-size:14px;border-top:1px solid var(--rule)}
+
+  /* Tables */
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:7px 11px;text-align:right;font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+  th{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--rule-strong);background:var(--panel)}
+  th:first-child,td:first-child{text-align:left}
+  td:first-child{font-family:var(--sans);font-size:13.5px}
+  tbody tr+tr td{border-top:1px solid var(--rule)}
+  td.pos{color:var(--gain)} td.neg{color:var(--loss)}
+  tr.hl td{background:#f4f8fb;font-weight:700}
+  tr.tot td{font-weight:700;border-top:2px solid var(--rule-strong)}
+  tr.grp td{background:var(--panel);font-family:var(--sans);font-weight:700;color:var(--accent);font-size:12.5px}
+  td.paper{color:var(--faint)}
+  .heat td,.heat th{text-align:center}
+  .heat td{cursor:pointer;font-size:12px;padding:6px 6px;border:1px solid #fff}
+  .heat td small{display:block;font-size:10px;opacity:.8}
+  .heat td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+  .heat th.rowh{text-align:left}
+
+  /* Formula boxes, notes */
+  .fbox{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;margin:0 0 14px;font-size:14px}
+  .fbox .lbl{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:6px}
+  .fbox p{margin:0 0 8px}
+  .fbox p:last-child{margin-bottom:0}
+  code,.formula{font-family:var(--mono);font-size:12.5px;background:var(--panel2);padding:2px 6px;border-radius:5px;color:#243d4d}
+  .formula.block{display:block;padding:10px 12px;margin:8px 0;line-height:1.7;white-space:pre-wrap;background:#fff;border:1px solid var(--rule)}
+  .note{display:flex;gap:12px;align-items:flex-start;background:var(--warnbg);border:1px solid var(--warnline);border-radius:10px;padding:12px 16px;margin:14px 0 0}
+  .note .mk{font-family:var(--mono);font-weight:700;color:var(--warnink);font-size:12.5px;flex:none;padding-top:1px}
+  .note p{margin:0;font-size:13.5px;color:#5b4a2c}
+  blockquote{margin:0 0 14px;padding:10px 14px;border-left:3px solid var(--accent);background:var(--panel2);font-size:14.5px;color:var(--ink);border-radius:0 8px 8px 0}
+  blockquote cite{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  /* Questions, takeaways, readings */
+  ol.qs{margin:0;padding-left:22px;display:grid;gap:8px;max-width:84ch}
+  ol.qs li{padding-left:4px}
+  details.ans{margin-top:4px;font-size:14px;color:var(--muted)}
+  details.ans summary{cursor:pointer;font-size:12.5px;font-family:var(--mono);color:var(--accent)}
+  details.ans p{margin:6px 0 0}
+  .takeaways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;counter-reset:tk}
+  @media(max-width:760px){.takeaways{grid-template-columns:1fr}}
+  .tk{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;counter-increment:tk}
+  .tk h4{margin:0 0 4px;font-size:15px}
+  .tk h4:before{content:counter(tk) ". ";font-family:var(--mono);color:var(--accent)}
+  .tk p{margin:0;font-size:14px;color:var(--ink)}
+  ul.reading{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  ul.reading li{padding:10px 14px;border:1px solid var(--rule);border-radius:10px;font-size:14px}
+  ul.reading .tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);margin-right:6px;vertical-align:1px}
+  ul.reading .why{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  abbr{text-decoration:none;border-bottom:1px dotted var(--faint);cursor:help}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  .two>*,.three>*{min-width:0}
+  .formula.block{overflow-x:auto}
+  .riskbar.r4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:700px){.riskbar.r4{grid-template-columns:1fr 1fr}}
+
+
+
+  /* step intros / outros */
+  .step-in,.step-out{border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .step-in{background:#f3f8fb;border-left:4px solid var(--accent);margin:0 0 22px}
+  .step-out{background:#f4f9f5;border-left:4px solid #1f7a4d;margin:26px 0 0}
+  .step-hd{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:10px 16px 0;color:var(--accent)}
+  .step-out .step-hd{color:#1f7a4d}
+  .step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 16px 14px}
+  @media(max-width:860px){.step-grid{grid-template-columns:1fr;gap:10px}}
+  .step-grid .t{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:2px}
+  .step-grid p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);max-width:none}
+  .step-out .cav .t{color:var(--warnink)}
+  @media print{.step-in,.step-out{break-inside:avoid}}
+
+  /* formula legends */
+  dl.flegend{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:2px 0 14px;padding:9px 14px 10px;background:#fff;border:1px dashed var(--rule-strong);border-radius:8px;font-size:12.5px;line-height:1.45;color:var(--ink)}
+  dl.flegend::before{content:"Legend";grid-column:1/-1;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:2px}
+  dl.flegend dt{font-family:var(--mono);font-size:12px;font-weight:500;color:#243d4d;white-space:nowrap}
+  dl.flegend dd{margin:0;color:var(--muted)}
+  @media(max-width:600px){dl.flegend{grid-template-columns:1fr}dl.flegend dt{margin-top:4px}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#FCEBD9;--gfm-pastel2:#FEF6EC;--gfm-ink:#A85F10;--gfm-bar:rgba(168,95,16,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Case study dashboards"><a class="gfm-pill" href="index.html" title="Case study dashboards">Case Study</a><span class="gfm-pos">8 / 10</span><a class="gfm-lk" href="case_aes.html">‹ Prev</a><a class="gfm-lk" href="case_airline_covid.html">Next ›</a><a class="gfm-lk" href="index.html">All cases</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap" id="root">
+  <header class="top">
+    <p class="eyebrow">Global Financial Management · Case study 8 · S8 Strategic finance</p>
+    <h1>Force Corporation: real options in Argentine cinemas</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+    <p class="sub">In 1996 the New Zealand developer Force Corporation entered Argentina's multiplex market with its partner Village Roadshow, in two phases. A conventional DCF at a 20.21% discount rate gives Phase 1 a negative NPV and the whole programme barely positive. Naylor, Chen &amp; Boardman (2015) show that the right to expand later (a call) and a partner's 80% buy-back guarantee (a put) make Phase 1 worth about USD 2.3m. The dashboard rebuilds the course replication workbook and lets you change every input.</p>
+    <nav class="jump" aria-label="On this page"><a href="#case">1 · The case</a><a href="#concepts">2 · Concepts</a><a href="#dcf">3 · Static DCF</a><a href="#options">4 · Real options</a><a href="#vol">5 · Volatility &amp; option space</a><a href="#questions">6 · Questions</a><a href="#takeaways">7 · Takeaways</a><a href="#further">8 · Further reading</a></nav>
+  </header>
+
+  <section class="block" id="case">
+    <h2 class="sec"><span class="n">1</span>The case</h2>
+    <p class="lead">A staged foreign direct investment in a volatile emerging market, valued in US dollars from a New Zealand perspective.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We read the Force Corp case: the facts panel, the four background paragraphs and the timeline from the 1991 convertibility plan to the 2002 devaluation. We note the two investment phases, the 20.21% discount rate and the 80% partner guarantee.</p></div><div class="c"><div class="t">Why this step</div><p>Every input in the later labs comes from this setting. We need to know what was staged, what the partner promised and which risks drove the discount rate before we can judge a DCF or an option value.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to see a staged FDI in a volatile emerging market as a sequence of decisions rather than one commitment, and to identify where flexibility and downside protection sit in the deal structure.</p></div></div></div>
+    <div class="facts">
+      <div class="fact"><div class="k">Investor</div><div class="v">Force Corp.</div><div class="u">NZ, JV with Village Roadshow (AUS)</div></div>
+      <div class="fact"><div class="k">Vehicle</div><div class="v">VSA</div><div class="u">Village South America, multiplexes</div></div>
+      <div class="fact"><div class="k">Phase 1 (1996–98)</div><div class="v">USD 17.9m</div><div class="u">capex; NPV −1.13</div></div>
+      <div class="fact"><div class="k">Phase 2 (from 1999)</div><div class="v">USD 24.7m</div><div class="u">capex; NPV +1.29</div></div>
+      <div class="fact"><div class="k">Discount rate</div><div class="v">20.21%</div><div class="u">CAPM 14.33% + CRP 5.88%</div></div>
+      <div class="fact"><div class="k">Volatility</div><div class="v">40%</div><div class="u">"conservative"; market 61.6%</div></div>
+      <div class="fact"><div class="k">Partner guarantee</div><div class="v">80%</div><div class="u">of Phase 1 investment</div></div>
+      <div class="fact"><div class="k">Expanded NPV</div><div class="v">≈ +2.3</div><div class="u">vs. static +0.16</div></div>
+    </div>
+    <div class="two">
+      <div class="prose">
+        <p><b>The opportunity.</b> In the mid-1990s Argentina had stabilised under the convertibility plan (peso pegged 1:1 to the dollar). Cinema attendance was low by international standards and modern multiplexes were scarce. VSA could be a first mover against Hoyts, Cinemark and National Amusements.</p>
+        <p><b>The risks.</b> Exchange-rate risk (would the peg hold?), inflation, political and economic risk. These were reflected in a high discount rate: CAPM for cinema construction (β = 1.6) plus a country risk premium from the spread of Argentine Brady bonds over US Treasuries.</p>
+        <p><b>The structure.</b> Phase 1 built the first multiplexes; Phase 2 would follow only if Phase 1 succeeded. Village Roadshow guaranteed that 80% of Force's Phase 1 investment could be taken out if conditions turned bad.</p>
+        <p><b>What happened.</b> Both phases were built. Phase 2 was financed with 100% dollar debt. When Argentina abandoned the peg in January 2002 the peso lost about three quarters of its value; VSA's value collapsed, and the guarantee was never enforced after Force was taken over.</p>
+      </div>
+      <div>
+        <h3 class="sub3" style="margin-top:0">Timeline</h3>
+        <ul class="timeline">
+          <li><b>1991</b>Argentine convertibility plan: peso pegged 1:1 to the USD.</li>
+          <li><b>1996</b>Force and Village Roadshow form VSA; Phase 1 investment starts (valuation date end-1996).</li>
+          <li><b>1997–98</b>Phase 1 multiplexes built; decision on Phase 2 at end-1998.</li>
+          <li><b>1999–2000</b>Phase 2 investment, financed with USD debt.</li>
+          <li><b>2001–02</b>Recession, bank run, default; peg abandoned in January 2002.</li>
+          <li><b>2002</b>End of the explicit forecast horizon; terminal values dominate the DCF.</li>
+        </ul>
+        <blockquote>"Standard discounted cash flow analysis handles high levels of volatility poorly and fails to incorporate the value of choices management may have in the future."<cite>Naylor, Chen &amp; Boardman (2015)</cite></blockquote>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We mapped the case: a USD 17.9m Phase 1 with negative static NPV, a contingent USD 24.7m Phase 2, a high CAPM-plus-country-risk discount rate and Village Roadshow's 80% buy-back guarantee.</p></div><div class="c"><div class="t">What we learned</div><p>The case hinges on a gap: static DCF says the programme is barely positive (+0.16), while the paper values Phase 1 at about +2.3 once the expansion right and the guarantee are counted.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The facts come from one published case study written with hindsight. The ex-post outcome (peg abandoned, guarantee never enforced) should not be used to judge the 1996 ex-ante decision, and the paper's figures contain rounding and printing errors.</p></div></div></div>
+  </section>
+
+  <section class="block" id="concepts">
+    <h2 class="sec"><span class="n">2</span>Course concepts</h2>
+    <p class="lead">Expanded NPV = static NPV + value of managerial flexibility (Trigeorgis 1996).</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We work through the concept boxes: the expansion option as a call (S = 14.78, X = 23.42, T = 2), the guarantee as a put (S = 13.69, E = 14.22, T = 6), the CRR binomial formulas and the Black–Scholes cross-check.</p></div><div class="c"><div class="t">Why this step</div><p>The labs that follow apply these mappings directly. Without knowing which DCF quantity becomes S, X or T, the lattice and the expanded NPV are just numbers we cannot interpret.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to understand expanded NPV = static NPV + value of flexibility, and why volatility raises option value through the asymmetric payoff while it only lowers value in a DCF.</p></div></div></div>
+    <div class="three">
+      <div class="fbox"><div class="lbl">Expansion option = call</div><p>Phase 1 buys the right, not the obligation, to invest in Phase 2. Underlying S = PV of Phase 2 inflows (14.78), exercise price X = Phase 2 investment (23.42), maturity T = 2 years (decision at end-1998). Payoff max(S<sub>T</sub> − X, 0).</p></div>
+      <div class="fbox"><div class="lbl">Guarantee = put</div><p>Village Roadshow's promise to buy back 80% of Phase 1 is a put on the Phase 1 assets. S = PV of Phase 1 capital (13.69), exercise price E = 0.8 × 17.78 = 14.22, T = 6 years. Payoff max(E − S<sub>T</sub>, 0).</p></div>
+      <div class="fbox"><div class="lbl">Why volatility adds value</div><p>In a DCF, more risk only raises the discount rate. An option's payoff is asymmetric: bad outcomes are cut off by not exercising. Higher σ widens the good tail without worsening the bad one, so option value rises with volatility.</p></div>
+    </div>
+    <div class="two">
+      <div class="fbox"><div class="lbl">Binomial model (Cox, Ross &amp; Rubinstein 1979)</div>
+        <span class="formula block">u = e^(σ√Δt)    d = 1/u    R = (1 + r_f)^Δt
+p = (R − d) / (u − d)          risk-neutral probability
+V = [p · V_up + (1 − p) · V_down] / R</span><dl class="flegend"><dt>u, d</dt><dd>up and down factors of the project value per step</dd><dt>σ</dt><dd>annual volatility of the project value</dd><dt>Δt</dt><dd>length of one step in years</dd><dt>e</dt><dd>Euler&#x27;s number (≈ 2.718)</dd><dt>R</dt><dd>risk-free growth factor per step</dd><dt>r_f</dt><dd>annual risk-free rate (12.66%, Argentine dollar Brady bond)</dd><dt>p</dt><dd>risk-neutral probability of an up move</dd><dt>V, V_up, V_down</dt><dd>option value at a node and at the two following nodes</dd></dl>
+        <p>r_f = 12.66% (Argentine dollar Brady bond yield), as in the paper. With annual steps, p = 55.5%. Values are rolled back from maturity; with American exercise, each node also compares with immediate exercise.</p></div>
+      <div class="fbox"><div class="lbl">Black–Scholes cross-check</div>
+        <span class="formula block">d₁ = [ln(S/X) + (r_c + σ²/2)·T] / (σ√T),   d₂ = d₁ − σ√T
+C = S·N(d₁) − X·e^(−r_c·T)·N(d₂)
+P = X·e^(−r_c·T)·N(−d₂) − S·N(−d₁),      r_c = ln(1.1266) = 11.92%</span><dl class="flegend"><dt>S</dt><dd>present value of the underlying project (Phase 2)</dd><dt>X</dt><dd>exercise price: the investment needed to exercise</dd><dt>r_c</dt><dd>continuously compounded risk-free rate</dd><dt>σ</dt><dd>annual volatility of the project value</dd><dt>T</dt><dd>time to expiry in years</dd><dt>N(·)</dt><dd>cumulative standard normal distribution</dd><dt>d₁, d₂</dt><dd>helper terms of the formula</dd><dt>C, P</dt><dd>value of the call (expansion option) and of the put (guarantee)</dd><dt>ln</dt><dd>natural logarithm</dd></dl>
+        <p>The lattice converges to Black–Scholes as the number of steps grows. Increase "steps per year" in the lab to see it.</p></div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We translated the case into option language, matched each contract feature to a call or put with its underlying, exercise price and maturity, and reviewed the binomial and Black–Scholes pricing tools.</p></div><div class="c"><div class="t">What we learned</div><p>Phase 1 buys a call on Phase 2 and comes with a put from the partner. With r<sub>f</sub> = 12.66% and σ = 40%, the annual risk-neutral probability is 55.5%, and the lattice converges to Black–Scholes with more steps.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>Both models assume a lognormal underlying, constant σ and r<sub>f</sub>, and frictionless replication. Using the Argentine Brady yield as the risk-free rate is a pragmatic choice from the paper, not a theoretically clean one.</p></div></div></div>
+  </section>
+
+  <section class="block" id="dcf">
+    <h2 class="sec"><span class="n">3</span>Static DCF (Tables 1–3)</h2>
+    <p class="lead">USD million, valuation date end-1996, year-end cash flows. All inputs are adjustable; the paper's values are shown in grey.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We rebuild Tables 1–3: the discount rate from CAPM plus country risk premium, and year-by-year PVs for both phases. We move the beta, Brady yield, terminal values, cash-flow and Phase 2 investment sliders and compare with the paper's grey values.</p></div><div class="c"><div class="t">Why this step</div><p>The static NPV is the benchmark the real options analysis must beat, and the DCF also supplies the option inputs: PV of Phase 2 inflows, Phase 2 investment and PV of Phase 1 capital.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to see how strongly a high country-risk discount rate and a large 2002 terminal value drive the verdict, and why a conventional DCF rejects Phase 1 on its own.</p></div></div></div>
+    <div class="lab">
+      <div class="card rail"><div class="hd"><h2>Inputs</h2><p>Table 1 market data and cash-flow assumptions.</p></div><div class="bd">
+        <fieldset><legend>Discount rate (CAPM + country risk)</legend>
+          <div class="ctl"><label for="rm">Market return (NZ) <output id="rmo"></output></label><input type="range" id="rm" min="0.06" max="0.18" step="0.0005" value="0.115"></div>
+          <div class="ctl"><label for="beta">Beta, cinema construction <output id="betao"></output></label><input type="range" id="beta" min="0.5" max="2.5" step="0.05" value="1.6"></div>
+          <div class="ctl"><label for="rnz">NZ risk-free rate <output id="rnzo"></output></label><input type="range" id="rnz" min="0.02" max="0.12" step="0.0001" value="0.0678"></div>
+          <div class="ctl"><label for="rus">US Treasury yield <output id="ruso"></output></label><input type="range" id="rus" min="0.02" max="0.10" step="0.0001" value="0.0548"></div>
+          <div class="ctl"><label for="rbr">Argentine Brady bond yield <output id="rbro"></output></label><input type="range" id="rbr" min="0.05" max="0.25" step="0.0001" value="0.1266"><small>Also the risk-free rate in the option models.</small></div>
+          <div class="ctl"><label for="nzs">NZ credit spread (deducted) <output id="nzso"></output></label><input type="range" id="nzs" min="0" max="0.04" step="0.0005" value="0.013"></div>
+        </fieldset>
+        <fieldset><legend>Cash-flow sensitivities</legend>
+          <div class="ctl"><label for="tv1">Phase 1 terminal value <output id="tv1o"></output></label><input type="range" id="tv1" min="0" max="40" step="0.01" value="17.78"></div>
+          <div class="ctl"><label for="tv2">Phase 2 terminal value <output id="tv2o"></output></label><input type="range" id="tv2" min="0" max="50" step="0.01" value="24.65"></div>
+          <div class="ctl"><label for="cfm">Operating cash flows, both phases <output id="cfmo"></output></label><input type="range" id="cfm" min="0.5" max="1.5" step="0.05" value="1"></div>
+          <div class="ctl"><label for="i2m">Phase 2 investment <output id="i2mo"></output></label><input type="range" id="i2m" min="0.5" max="1.5" step="0.05" value="1"></div>
+        </fieldset>
+        <div class="chips"><button class="chip" id="reset">Reset to paper</button></div>
+      </div></div>
+      <div class="stack">
+        <div class="readout">
+          <div class="ro"><div class="k">Discount rate</div><div class="v" id="fk1"></div><div class="s" id="fk1s"></div></div>
+          <div class="ro"><div class="k">NPV Phase 1</div><div class="v" id="fk2"></div><div class="s">paper −1.12</div></div>
+          <div class="ro"><div class="k">NPV Phase 2 (as of 1996)</div><div class="v" id="fk3"></div><div class="s">paper 1.30</div></div>
+          <div class="ro flag"><div class="k">Static NPV, both phases</div><div class="v" id="fk4"></div><div class="s">paper 0.18</div></div>
+        </div>
+        <div class="card"><div class="hd"><h2>Present values by year</h2><p>Bars: present value of each year's net cash flow (Phase 1 blue, Phase 2 orange). The 2002 bar is mostly terminal value.</p></div>
+          <div class="chartwrap"><div class="legend" id="dlegend"></div><div class="chartscroll"><svg class="chart" id="dchart" viewBox="0 0 820 300"></svg></div><div class="tip" id="dtip" hidden></div></div>
+          <div class="bd flush"><div class="tablewrap"><table id="dtbl"></table></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We replicated the static valuation at 20.21% (CAPM 14.33% + CRP 5.88%) and tested how sensitive each phase's NPV is to the discount-rate and cash-flow inputs.</p></div><div class="c"><div class="t">What we learned</div><p>Phase 1 alone is negative (about −1.1), Phase 2 positive (about +1.3), and the combined static NPV is close to zero. The 2002 bar, mostly terminal value, carries a large share of each phase's value.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>Cash flows are the paper's point forecasts, the terminal value is a single assumed number, and one constant rate is applied to all years. The DCF also treats Phase 2 as already committed in 1996, which is exactly the assumption the next step relaxes.</p></div></div></div>
+  </section>
+
+  <section class="block" id="options">
+    <h2 class="sec"><span class="n">4</span>Real options: the expansion call and the guarantee put</h2>
+    <p class="lead">Option inputs are derived from the DCF above (Marketed Asset Disclaimer): the PV of Phase 2 inflows is the call's underlying, the Phase 2 investment its exercise price; the PV of Phase 1 capital is the put's underlying. Lattice nodes show the asset value (top) and the option value (bottom); filled nodes are where the option is exercised.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We value the expansion call and the guarantee put on binomial lattices, read the waterfall from static to expanded NPV and check the replication table. We vary σ, steps per year, the guaranteed share and base, and switch on the American put.</p></div><div class="c"><div class="t">Why this step</div><p>This is the core of the case argument: it tests whether the right to expand only in good states and the partner's downside protection are worth enough to justify a negative-NPV Phase 1.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to see why the call replaces, rather than adds to, the static Phase 2 NPV, how exercise decisions appear at lattice nodes, and how much value flexibility adds.</p></div></div></div>
+    <div class="lab">
+      <div class="card rail"><div class="hd"><h2>Option inputs</h2><p>σ and lattice settings.</p></div><div class="bd">
+        <fieldset>
+          <div class="ctl"><label for="sig">Volatility σ <output id="sigo"></output></label><input type="range" id="sig" min="0.05" max="0.9" step="0.01" value="0.4"></div>
+          <div class="ctl"><label for="spy">Lattice steps per year <output id="spyo"></output></label><input type="range" id="spy" min="1" max="24" step="1" value="1"><small>1 = paper (2-step call, 6-step put). More steps converge to Black–Scholes; trees are drawn up to 12 steps.</small></div>
+          <div class="ctl"><label for="gsh">Guaranteed share <output id="gsho"></output></label><input type="range" id="gsh" min="0" max="1" step="0.05" value="0.8"></div>
+          <div class="ctl"><label for="gb">Guarantee base <output id="gbo"></output></label><input type="range" id="gb" min="10" max="25" step="0.01" value="17.78"><small>Paper: 17.78 "total investment capital".</small></div>
+          <label class="switch"><input type="checkbox" id="amer"> American put (early exercise allowed)</label>
+          <label class="switch"><input type="checkbox" id="paperIn"> Use the paper's rounded inputs (S, X)</label>
+        </fieldset>
+      </div></div>
+      <div class="stack">
+        <div class="readout">
+          <div class="ro"><div class="k">Expansion call (Phase 2)</div><div class="v" id="ok1"></div><div class="s" id="ok1s"></div></div>
+          <div class="ro"><div class="k">Guarantee put</div><div class="v" id="ok2"></div><div class="s" id="ok2s"></div></div>
+          <div class="ro"><div class="k">Value of flexibility</div><div class="v" id="ok3"></div><div class="s">call − static Phase 2 NPV + put</div></div>
+          <div class="ro flag"><div class="k">Expanded NPV of Phase 1</div><div class="v" id="ok4"></div><div class="s" id="ok4s"></div></div>
+        </div>
+        <div class="card"><div class="hd"><h2>From static to expanded NPV (Figure 5)</h2><p>The call replaces the Phase 2 NPV, because it already contains the value of investing in the good states.</p></div>
+          <div class="chartwrap"><div class="chartscroll"><svg class="chart" id="wchart" viewBox="0 0 820 280"></svg></div></div></div>
+        <div class="card"><div class="hd"><h2 id="ctitle">Call lattice</h2><p id="csub"></p></div><div class="chartwrap"><div class="chartscroll"><svg class="chart" id="ctree" viewBox="0 0 820 300"></svg></div></div></div>
+        <div class="card"><div class="hd"><h2 id="ptitle">Put lattice</h2><p id="psub"></p></div><div class="chartwrap"><div class="chartscroll"><svg class="chart" id="ptree" viewBox="0 0 820 420"></svg></div></div></div>
+        <div class="card"><div class="hd"><h2>Replication check</h2><p>Model vs. values printed in the paper (Table 4, Figures 1–5, Appendix Tables 7–8).</p></div><div class="bd flush"><div class="tablewrap"><table id="rtbl"></table></div></div></div>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We priced both options with the paper's 2-step call and 6-step put, compared them with Black–Scholes, and combined them with the Phase 1 NPV into an expanded NPV.</p></div><div class="c"><div class="t">What we learned</div><p>At paper settings the call is worth about 2.30 and the put about 1.17, so Phase 1's expanded NPV is roughly +2.3 against a static −1.1. Staging plus the guarantee turns a rejected project into an attractive one.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The underlyings are not traded (Marketed Asset Disclaimer), σ is assumed, and the two options are valued separately although they interact. The put ignores counterparty and enforcement risk, and a coarse 1-step-per-year lattice differs noticeably from Black–Scholes.</p></div></div></div>
+  </section>
+
+  <section class="block" id="vol">
+    <h2 class="sec"><span class="n">5</span>Volatility and the option space</h2>
+    <p class="lead">Left: how the call, the put and the expanded NPV react to σ (Black–Scholes) while the static NPV does not. Right: Luehrman's option space for the Phase 2 decision.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We use the left chart to trace the call, put, expanded NPV and static NPV across σ from 5% to 90%, clicking to set σ. On the right we locate Phase 2 in Luehrman's option space by NPVq and cumulative volatility σ√T.</p></div><div class="c"><div class="t">Why this step</div><p>σ is the least observable input and the paper's 40% is labelled "conservative" against a market figure of 61.6%. We must know how much the conclusion depends on it and what it implies for timing Phase 2.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to see that volatility increases option value while leaving the static NPV unchanged, and to read the Luehrman map as a guide to invest now, wait, or abandon.</p></div></div></div>
+    <div class="two">
+      <div class="card"><div class="hd"><h2>Option values vs. σ</h2><p>Hover to read; click to set σ.</p></div><div class="chartwrap"><div class="legend" id="vlegend"></div><svg class="chart" id="vchart" viewBox="0 0 520 340"></svg><div class="tip" id="vtip" hidden></div></div></div>
+      <div class="card"><div class="hd"><h2>Luehrman option space</h2><p>NPVq = S / PV(X) at r_f; cumulative volatility σ√T.</p></div><div class="chartwrap"><svg class="chart" id="lchart" viewBox="0 0 520 340"></svg></div><div class="riskwords" id="lwords"></div></div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We tested the expanded NPV against volatility and placed the Phase 2 decision in option space to judge whether waiting until end-1998 is sensible.</p></div><div class="c"><div class="t">What we learned</div><p>The expanded NPV rises steadily with σ and stays flat for the static NPV; it turns positive from about σ = 24%. Phase 2 sits at NPVq below 1 with high cumulative volatility, the classic zone for keeping the option alive.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The σ curve uses Black–Scholes with all other inputs fixed, and the Luehrman regions are heuristics with stylised boundaries. Neither accounts for competitors pre-empting the market or for a sudden regime break such as a currency devaluation.</p></div></div></div>
+  </section>
+
+  <section class="block" id="questions">
+    <h2 class="sec"><span class="n">6</span>Working tasks</h2>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We answer five working tasks using the labs: the DCF table and terminal-value slider for task 1, the call and put lattices and American switch for tasks 2–3, the σ chart for task 4, and the case narrative for task 5.</p></div><div class="c"><div class="t">Why this step</div><p>The tasks force us to connect the numbers to a decision: whether Force should enter with a negative-NPV Phase 1 and how far the real options logic can be trusted in a foreign investment.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to practise defending a valuation with explicit inputs, and to separate what the models show from what requires judgment about competition, enforceability and financing.</p></div></div></div>
+    <ol class="qs">
+      <li>Examine the DCF for Phase 1. Why might it undervalue or overvalue the project given market volatility? How much of the value comes from the terminal value?
+        <details class="ans"><summary>Hint from the lab</summary><p>Set the Phase 1 terminal value to 13.8: the NPV turns from −1.1 to about −2.4. The 2002 terminal value alone contributes 5.9 of PV, almost as much as all Phase 1 operating cash flows together (6.7).</p></details></li>
+      <li>Use the lattice to value the option to invest in Phase 2. Compare it with the static Phase 2 NPV and explain the difference.</li>
+      <li>Value the guarantee as a put. Would an American put be worth more? Why might the guarantee be worth less in reality?</li>
+      <li>Given the negative NPV of Phase 1, under which conditions does it still make sense to invest? Find the σ at which the expanded NPV turns positive.
+        <details class="ans"><summary>Hint from the lab</summary><p>Use the σ chart: with Black–Scholes, the expanded NPV crosses zero between σ = 20% and 30% (about 24%).</p></details></li>
+      <li>Is the real options approach always superior to DCF in foreign investments? Discuss competition (pre-emption), tradeability, the 2002 devaluation and the dollar financing of Phase 2.</li>
+    </ol>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We applied the static DCF, the option lattices and the volatility analysis to evaluate the entry decision and to discuss the limits of real options in this case.</p></div><div class="c"><div class="t">What we learned</div><p>Good answers show that terminal value dominates the DCF, that the call is worth more than the static Phase 2 NPV because bad states are avoided, and that the entry is justified only if σ and the guarantee are credible.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The hints give lab values, not model answers; task 5 has no single correct answer. Pre-emption, tradeability, the 2002 devaluation and dollar debt for Phase 2 must be argued qualitatively, since the dashboard does not model them.</p></div></div></div>
+  </section>
+
+  <section class="block" id="takeaways">
+    <h2 class="sec"><span class="n">7</span>Key takeaways</h2>
+    <div class="takeaways">
+      <div class="tk"><h4>DCF assumes commitment</h4><p>It treats Phase 2 as decided in 1996 and counts the bad outcomes management would avoid. Staging creates value that a static NPV cannot see.</p></div>
+      <div class="tk"><h4>Volatility is a cost in DCF, a source of value in options</h4><p>High country risk raises the discount rate, but it also raises the value of the right to expand only if things go well.</p></div>
+      <div class="tk"><h4>A negative-NPV entry can be a good buy</h4><p>Phase 1 is the price of a platform: an option to expand plus contractual downside protection. Expanded NPV ≈ +2.3 vs. static −1.1.</p></div>
+      <div class="tk"><h4>Contracts are options too</h4><p>The partner's 80% guarantee is a put worth about USD 1.2–1.3m, if it is enforceable. Counterparty and enforcement risk matter.</p></div>
+      <div class="tk"><h4>Numbers are orders of magnitude</h4><p>σ is an assumption, the underlying is not traded, and the options interact. Use real options to structure decisions, not to price them to the cent.</p></div>
+      <div class="tk"><h4>Flexibility must be real</h4><p>Financing Phase 2 with dollar debt and committing early removed flexibility. When the peg broke in 2002, the option logic no longer protected the investor.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="further">
+    <h2 class="sec"><span class="n">8</span>Extended materials</h2>
+    <ul class="reading">
+      <li><span class="tag">Case</span>Naylor, M.J., Chen, J. &amp; Boardman, J. (2015). Real options in foreign investment: A South American case study. <i>Journal of Applied Corporate Finance</i>, 27(1), 110–120.<span class="why">Source of all inputs; the course workbook Naylor_2015_Real_Options_Replication.xlsx documents several printing errors in the article.</span></li>
+      <li><span class="tag">Classic</span>Luehrman, T.A. (1998). Investment opportunities as real options: Getting started on the numbers; Strategy as a portfolio of real options. <i>Harvard Business Review</i>, 76(4), 51–67 and 76(5), 89–99.</li>
+      <li><span class="tag">Theory</span>Trigeorgis, L. (1996). <i>Real Options: Managerial Flexibility and Strategy in Resource Allocation</i>. MIT Press.<span class="why">Expanded NPV and option interactions.</span></li>
+      <li><span class="tag">IB</span>Kogut, B. &amp; Kulatilaka, N. (1994). Operating flexibility, global manufacturing, and the option value of a multinational network. <i>Management Science</i>, 40(1), 123–139.</li>
+      <li><span class="tag">Method</span>Cox, J.C., Ross, S.A. &amp; Rubinstein, M. (1979). Option pricing: A simplified approach. <i>Journal of Financial Economics</i>, 7(3), 229–263.</li>
+      <li><span class="tag">Strategy</span>Smit, H.T.J. &amp; Trigeorgis, L. (2004). <i>Strategic Investment: Real Options and Games</i>. Princeton University Press.<span class="why">When competitors can pre-empt, waiting loses value.</span></li>
+      <li><span class="tag">Dashboard</span>Black–Scholes pricing (GFM interactive dashboards).<span class="why">The same formula used in section 4 for financial options.</span></li>
+    </ul>
+  </section>
+
+  <div class="footer"><span>Replication of Naylor, Chen &amp; Boardman (2015) following the course workbook; USD million, valuation date end-1996.</span><span>Case study dashboard · Assoc. Prof. PD Dr. Jakob Müllner · own calculation.</span></div>
+
+</div>
+
+<script>
+/* ===== shared helpers (identical in every case dashboard) ===== */
+const $=id=>document.getElementById(id);
+const nf=(x,d=0)=>(Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(x,d=0)=>{const r=Math.abs(x)<0.5*Math.pow(10,-d);return (r?'':x>0?'+':'−')+nf(Math.abs(x),d);};
+const mn=(x,d=0)=>(x<0&&Math.abs(x)>=0.5*Math.pow(10,-d)?'−':'')+nf(Math.abs(x),d);   // minus sign, no plus
+const pc=(x,d=1)=>nf(x*100,d)+'%';
+const spc=(x,d=1)=>sg(x*100,d)+'%';
+const cls=(x,t=1e-9)=>x<-t?'neg':x>t?'pos':'';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function niceStep(span,n){const s0=span/n,mag=Math.pow(10,Math.floor(Math.log10(s0)));return [1,2,2.5,5,10].map(f=>f*mag).find(s=>s>=s0)||10*mag;}
+function niceTicks(lo,hi,n=6){if(!(hi>lo)){hi=lo+1;}const st=niceStep(hi-lo,n);const t=[];for(let v=Math.floor(lo/st+1e-9)*st;v<=hi+st*1e-6;v+=st)t.push(+v.toFixed(10));if(t[t.length-1]<hi-1e-9)t.push(+(t[t.length-1]+st).toFixed(10));return t;}
+function bindRange(id,fmt,cb){const el=$(id),o=$(id+'o');const f=()=>{if(o)o.textContent=fmt(parseFloat(el.value));};el.addEventListener('input',()=>{f();cb();});f();return el;}
+function val(id){return parseFloat($(id).value);}
+function setVal(id,v){const el=$(id);el.value=v;el.dispatchEvent(new Event('input'));}
+function press(groupSel,btn){document.querySelectorAll(groupSel).forEach(b=>b.setAttribute('aria-pressed',b===btn));}
+function tipAt(tip,host,ev,html){tip.innerHTML=html;tip.hidden=false;const b=host.getBoundingClientRect();let lx=ev.clientX-b.left+14;if(lx>b.width-220)lx=ev.clientX-b.left-230;tip.style.left=Math.max(4,lx)+'px';tip.style.top=(ev.clientY-b.top+12)+'px';}
+function svgPt(svg,ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* Generic line chart. o = {W,H,m:{l,r,t,b}, x:{lo,hi,ticks,fmt,label}, y:{lo,hi,fmt,label,pad}, series:[{pts,color,width,dash,opacity,area}], vlines:[{x,label,color,dy}], bands:[{x0,x1,fill,label}], zero:true}
+   Returns scales {X,Y,lo,hi,svgStr}. Writes into svg element unless o.noWrite. */
+function lineChart(svg,o){
+  const W=o.W||820,H=o.H||380,m=Object.assign({l:64,r:24,t:22,b:44},o.m||{});
+  let ylo=o.y&&o.y.lo!==undefined?o.y.lo:Infinity, yhi=o.y&&o.y.hi!==undefined?o.y.hi:-Infinity;
+  if(!(o.y&&o.y.lo!==undefined&&o.y.hi!==undefined)){
+    o.series.forEach(s=>s.pts.forEach(p=>{if(isFinite(p[1])){if(!(o.y&&o.y.lo!==undefined))ylo=Math.min(ylo,p[1]);if(!(o.y&&o.y.hi!==undefined))yhi=Math.max(yhi,p[1]);}}));
+    if(o.zero!==false){ylo=Math.min(ylo,0);yhi=Math.max(yhi,0);}
+    const pad=(yhi-ylo)*((o.y&&o.y.pad)!==undefined?o.y.pad:0.06)||1;if(!(o.y&&o.y.lo!==undefined))ylo-=pad;if(!(o.y&&o.y.hi!==undefined))yhi+=pad;
+  }
+  const yt=niceTicks(ylo,yhi,o.y&&o.y.n||6);if(!(o.y&&o.y.fixed)){ylo=Math.min(ylo,yt[0]);yhi=Math.max(yhi,yt[yt.length-1]);}
+  const X=x=>m.l+(x-o.x.lo)/(o.x.hi-o.x.lo)*(W-m.l-m.r), Y=y=>m.t+(yhi-y)/(yhi-ylo)*(H-m.t-m.b);
+  const yf=(o.y&&o.y.fmt)||(v=>nf(v)), xf=o.x.fmt||(v=>nf(v,2));
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
+  (o.bands||[]).forEach(b=>{s+=`<rect x="${X(b.x0)}" y="${m.t}" width="${X(b.x1)-X(b.x0)}" height="${H-m.t-m.b}" fill="${b.fill||'var(--panel)'}"/>`;if(b.label)s+=`<text x="${X(b.x0)+6}" y="${m.t+13}" font-size="10.5">${b.label}</text>`;});
+  yt.forEach(t=>{if(t<ylo-1e-9||t>yhi+1e-9)return;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text class="mono" x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" font-size="10.5">${yf(t)}</text>`;});
+  (o.x.ticks||niceTicks(o.x.lo,o.x.hi,8)).forEach(t=>{if(t<o.x.lo-1e-9||t>o.x.hi+1e-9)return;s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)" stroke-dasharray="${o.x.grid===false?'0':'2 3'}" opacity="${o.x.grid===false?0:1}"/><text class="mono" x="${X(t)}" y="${H-m.b+17}" text-anchor="middle" font-size="10.5">${xf(t)}</text>`;});
+  if(ylo<0&&yhi>0)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  (o.vlines||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${m.t}" y2="${H-m.b}" stroke="${v.color||'var(--muted)'}" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>`;if(v.label)s+=`<text x="${X(v.x)+5}" y="${m.t+13+(v.dy||0)}" font-size="10.5" style="fill:${v.color||'var(--muted)'};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">${v.label}</text>`;});
+  if(o.under)s+=o.under(X,Y);
+  o.series.forEach(se=>{const pts=se.pts.filter(p=>isFinite(p[1]));if(!pts.length)return;const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+    if(se.area)s+=`<path d="${d} L${X(pts[pts.length-1][0]).toFixed(1)} ${Y(se.areaBase||0)} L${X(pts[0][0]).toFixed(1)} ${Y(se.areaBase||0)} Z" fill="${se.area}" stroke="none"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.width||2}" ${se.dash?`stroke-dasharray="${se.dash}"`:''} opacity="${se.opacity||1}" stroke-linejoin="round"/>`;
+    if(se.dots)pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${se.dots}" fill="${se.color}" stroke="#fff" stroke-width="1.5"/>`);});
+  if(o.over)s+=o.over(X,Y);
+  if(o.y&&o.y.label)s+=`<text x="${m.l-48}" y="${m.t}" font-size="10.5" transform="rotate(-90 ${m.l-48} ${m.t})" text-anchor="end" style="dominant-baseline:hanging">${o.y.label}</text>`;
+  if(o.x.label)s+=`<text x="${(W+m.l-m.r)/2}" y="${H-6}" font-size="10.5" text-anchor="middle">${o.x.label}</text>`;
+  s+=`<rect class="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" style="cursor:crosshair"/><g class="dyn" style="pointer-events:none"></g>`;
+  if(!o.noWrite)svg.innerHTML=s;
+  return {X,Y,lo:ylo,hi:yhi,W,H,m,inv:px=>o.x.lo+(px-m.l)/(W-m.l-m.r)*(o.x.hi-o.x.lo)};
+}
+/* crosshair hover on a lineChart: fn(xValue) returns {svg:string, tip:html} */
+function hover(svg,sc,tip,fn,onClick){
+  const hit=svg.querySelector('.hit'),dyn=svg.querySelector('.dyn'),host=svg.closest('.chartwrap')||svg.parentNode;
+  if(!hit)return;
+  hit.addEventListener('mousemove',ev=>{const p=svgPt(svg,ev);const x=sc.inv(p.x);const r=fn(x);dyn.innerHTML=r.svg||'';if(tip&&r.tip)tipAt(tip,host,ev,r.tip);});
+  hit.addEventListener('mouseleave',()=>{dyn.innerHTML='';if(tip)tip.hidden=true;if(fn.leave)fn.leave();});
+  if(onClick)hit.addEventListener('click',ev=>{const p=svgPt(svg,ev);onClick(sc.inv(p.x));});
+}
+function legend(el,items){el.innerHTML=items.map(it=>`<span><i class="${it.box?'box':it.dash?'dash':''}" style="${it.dash?'border-color':'background'}:${it.c};${it.h?'height:'+it.h+'px':''}"></i>${it.t}</span>`).join('');}
+function normCdf(x){const t=1/(1+0.2316419*Math.abs(x)),d=0.3989422804014327*Math.exp(-x*x/2);let p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>0?1-p:p;}
+
+/* RiskDist (identical to the Option Hedge dashboard): sideways outcome distribution sharing the P/L chart's y-axis.
+   S_t1 = S0 · exp(σ·z + μ), μ = σ²/2 by default (centres 1/S; linear exposures pass μ = −σ²/2 so that E[S_t1] = S0), z ~ N(0,1) on a fixed quantile grid (deterministic, no random numbers). */
+const RiskDist=(function(){
+  function normInv(p){
+    const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],
+          b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+          c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+          d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+    const pl=0.02425;let q,r;
+    if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  }
+  const N=3000;let zs=null;
+  function rates(S0,sig,drift){if(!zs){zs=[];for(let i=0;i<N;i++)zs.push(normInv((i+0.5)/N));}
+    const mu=drift===undefined?sig*sig/2:drift;return zs.map(z=>S0*Math.exp(sig*z+mu));}
+  function analyse(vals,yLo,yHi){
+    const R=(yHi-yLo)||1, n=vals.length, v=vals.slice().sort((a,b)=>a-b);
+    let mean=0;v.forEach(x=>mean+=x);mean/=n;let vr=0;v.forEach(x=>vr+=(x-mean)*(x-mean));const sd=Math.sqrt(vr/n);
+    if(Math.abs(mean)<=1e-4*Math.max(sd,1))mean=0;
+    const eps=0.0015*R, atoms=[], cont=[];let i=0;
+    while(i<n){let j=i;while(j+1<n&&v[j+1]-v[i]<=eps)j++;const cnt=j-i+1;
+      if(cnt/n>=0.03){let s=0;for(let k=i;k<=j;k++)s+=v[k];atoms.push({y:s/cnt,p:cnt/n});}else for(let k=i;k<=j;k++)cont.push(v[k]);
+      i=j+1;}
+    const h=0.014*R, G=220, grid=[];
+    const lo=yLo-0.02*R, hi=yHi+0.02*R;
+    for(let g=0;g<=G;g++){const y=lo+(hi-lo)*g/G;let f=0;
+      for(const x of cont){const u=(y-x)/h;if(u>-4&&u<4)f+=Math.exp(-0.5*u*u);}
+      grid.push({y,f:f/(n*h*Math.sqrt(2*Math.PI))});}
+    return {v,mean,sd,atoms,grid,contMass:cont.length/n};
+  }
+  function fAt(an,y){const g=an.grid;if(y<=g[0].y||y>=g[g.length-1].y)return 0;
+    const t=(y-g[0].y)/(g[g.length-1].y-g[0].y)*(g.length-1),i=Math.floor(t),w=t-i;return g[i].f*(1-w)+g[Math.min(i+1,g.length-1)].f*w;}
+  function atomAt(an,y,R){return an.atoms.find(a=>Math.abs(a.y-y)<=0.004*R);}
+  function pWorse(an,y,R){const tol=0.0015*R;let lo=0,hi=an.v.length;while(lo<hi){const m=(lo+hi)>>1;if(an.v[m]<y-tol)lo=m+1;else hi=m;}return lo/an.v.length;}
+  function peak(an){let p=0;an.grid.forEach(g=>{if(g.f>p)p=g.f;});return p;}
+  function draw(o){
+    const R=o.yHi-o.yLo, wA=(o.X1-o.X0)*0.9, top=o.Y(o.yHi), bot=o.Y(o.yLo);
+    const pU=peak(o.U), pH=peak(o.H);
+    const maxP=pU>0?Math.max(pU,Math.min(pH,3*pU)):(pH||1);
+    const xOf=f=>o.X1-Math.min(f/maxP,1.06)*wA;
+    let s=`<clipPath id="${o.id}-cp"><rect x="${o.X0-4}" y="${top}" width="${o.X1-o.X0+40}" height="${bot-top}"/></clipPath><g clip-path="url(#${o.id}-cp)">`;
+    s+=`<line x1="${o.X1}" x2="${o.X1}" y1="${top}" y2="${bot}" stroke="#9aa4b1" stroke-width="1.2"/>`;
+    const area=(an,col,dash,fill)=>{if(an.contMass<0.002)return '';const pts=an.grid.map(g=>`${xOf(g.f).toFixed(1)} ${o.Y(g.y).toFixed(1)}`);
+      return `<path d="M${o.X1} ${o.Y(an.grid[0].y)} L${pts.join(' L')} L${o.X1} ${o.Y(an.grid[an.grid.length-1].y)} Z" fill="${fill}" stroke="none"/>`+
+             `<path d="M${pts.join(' L')}" fill="none" stroke="${col}" stroke-width="2.2" ${dash?'stroke-dasharray="6 4"':''}/>`;};
+    s+=area(o.U,o.colU,true,o.fillU||'rgba(31,111,139,.08)');
+    s+=area(o.H,o.colH,false,o.fillH||'rgba(26,36,51,.08)');
+    const atomsSvg=(an,col)=>an.atoms.map(a=>{const xe=o.X1-a.p*wA,y=o.Y(a.y);
+      return `<line x1="${o.X1}" x2="${xe}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="6" stroke-linecap="round" opacity=".85"/>`+
+             `<text x="${xe}" y="${y-9}" font-size="12" style="fill:${col};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px">${a.p>0.995?'100% · certain':Math.round(a.p*100)+'%'}</text>`;}).join('');
+    s+=atomsSvg(o.U,o.colU)+atomsSvg(o.H,o.colH);
+    if(pH>3*pU&&pU>0)s+=`<text x="${o.X0}" y="${top+14}" font-size="11">◄ hedged peak off scale</text>`;
+    const br=(an,col,dx)=>{const a=o.Y(an.mean+an.sd),b=o.Y(an.mean-an.sd),m=o.Y(an.mean),x=o.X1+dx;
+      if(an.sd<R*0.002)return `<circle cx="${x}" cy="${m}" r="3" fill="${col}"/>`;
+      return `<line x1="${x}" x2="${x}" y1="${a}" y2="${b}" stroke="${col}" stroke-width="2.5"/><line x1="${x-4}" x2="${x+4}" y1="${a}" y2="${a}" stroke="${col}" stroke-width="2"/><line x1="${x-4}" x2="${x+4}" y1="${b}" y2="${b}" stroke="${col}" stroke-width="2"/><circle cx="${x}" cy="${m}" r="3.5" fill="#fff" stroke="${col}" stroke-width="2"/>`;};
+    s+=br(o.U,o.colU,9)+br(o.H,o.colH,19);
+    s+='</g>';
+    const pos=(an,y)=>{const at=atomAt(an,y,R);return at?[o.X1-at.p*wA,o.Y(at.y)]:[xOf(fAt(an,y)),o.Y(y)];};
+    const inR=y=>y>=o.yLo&&y<=o.yHi;
+    [[o.U,o.curU,o.colU],[o.H,o.curH,o.colH]].forEach(([an,y,col])=>{if(!inR(y))return;const [x,yy]=pos(an,y);
+      s+=`<line x1="${o.chartX}" x2="${x}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="1.3" stroke-dasharray="2 4" opacity=".9"/>`;});
+    [[o.U,o.curU,o.colU],[o.H,o.curH,o.colH]].forEach(([an,y,col])=>{if(!inR(y))return;const [x,yy]=pos(an,y);
+      s+=`<circle cx="${x}" cy="${yy}" r="7" fill="${col}" stroke="#fff" stroke-width="2.5"/>`;});
+    s+=`<text x="${(o.X0+o.X1)/2}" y="${top-4}" text-anchor="middle" font-size="12.5" style="font-weight:600">Distribution of outcomes</text>`;
+    s+=`<text x="${(o.X0+o.X1)/2}" y="${bot+20}" text-anchor="middle" font-size="12">◄ more likely</text>`;
+    return s;
+  }
+  const cache={};
+  function get(key,fn){if(!cache[key]){const ks=Object.keys(cache);if(ks.length>40)ks.forEach(k=>delete cache[k]);cache[key]=fn();}return cache[key];}
+  return {rates,analyse,draw,pWorse,get};
+})();
+
+/* ===== Case 5: Force Corp – real options ===== */
+(function(){
+const Y=[1996,1997,1998,1999,2000,2001,2002];
+const CF1=[0,0.03,1.13,2.03,2.98,4.34,4.67],I1=[2.73,3.43,11.73,0,0,0,0];
+const CF2=[0,0,0,2.12,3.64,4.87,5.14],I2=[0,0,0,17.33,7.33,0,0];
+const DEF={rm:0.115,beta:1.6,rnz:0.0678,rus:0.0548,rbr:0.1266,nzs:0.013,tv1:17.78,tv2:24.65,cfm:1,i2m:1};
+const IDS=Object.keys(DEF).concat(['sig','spy','gsh','gb']);
+function P(){const p={};IDS.forEach(k=>p[k]=val(k));p.amer=$('amer').checked;p.paper=$('paperIn').checked;return p;}
+function dcf(p){
+  const capm=p.rnz+p.beta*(p.rm-p.rnz),crp=(p.rbr-p.rus)-p.nzs,k=capm+crp,df=t=>Math.pow(1+k,t);
+  const n1=Y.map((_,t)=>CF1[t]*p.cfm+(t===6?p.tv1:0)-I1[t]),n2=Y.map((_,t)=>CF2[t]*p.cfm+(t===6?p.tv2:0)-I2[t]*p.i2m);
+  const pv1=n1.map((v,t)=>v/df(t)),pv2=n2.map((v,t)=>v/df(t));
+  const npv1=pv1.reduce((a,b)=>a+b,0),npv2=pv2.reduce((a,b)=>a+b,0);
+  const Sc=Y.reduce((a,_,t)=>a+(CF2[t]*p.cfm+(t===6?p.tv2:0))/df(t),0),Xc=I2[3]*p.i2m+I2[4]*p.i2m/(1+k),Sp=Y.reduce((a,_,t)=>a+I1[t]/df(t),0);
+  return {capm,crp,k,n1,n2,pv1,pv2,npv1,npv2,Sc,Xc,Sp,df};
+}
+function lattice(S,X,T,spy,rf,sig,type,amer){
+  const n=Math.round(T*spy),dt=1/spy,u=Math.exp(sig*Math.sqrt(dt)),d=1/u,R=Math.pow(1+rf,dt),p=(R-d)/(u-d);
+  const pay=s=>type==='call'?Math.max(s-X,0):Math.max(X-s,0);
+  const A=[],V=[],EX=[];for(let i=0;i<=n;i++){A.push([]);V.push([]);EX.push([]);for(let j=0;j<=i;j++)A[i].push(S*Math.pow(u,j)*Math.pow(d,i-j));}
+  for(let j=0;j<=n;j++){V[n][j]=pay(A[n][j]);EX[n][j]=V[n][j]>0;}
+  for(let i=n-1;i>=0;i--)for(let j=0;j<=i;j++){const c=(p*V[i+1][j+1]+(1-p)*V[i+1][j])/R;const e=amer?pay(A[i][j]):0;V[i][j]=Math.max(c,e);EX[i][j]=amer&&e>c&&e>0;}
+  return {n,u,d,p,R,A,V,EX,val:V[0][0]};
+}
+function bs(S,X,T,rc,sig,type){const d1=(Math.log(S/X)+(rc+sig*sig/2)*T)/(sig*Math.sqrt(T)),d2=d1-sig*Math.sqrt(T);
+  return type==='call'?S*normCdf(d1)-X*Math.exp(-rc*T)*normCdf(d2):X*Math.exp(-rc*T)*normCdf(-d2)-S*normCdf(-d1);}
+function calc(p){const D=dcf(p);const Sc=p.paper?14.78:D.Sc,Xc=p.paper?23.42:D.Xc,Sp=p.paper?13.69:D.Sp,E=p.gsh*p.gb,rf=p.rbr,rc=Math.log(1+rf);
+  const C=lattice(Sc,Xc,2,p.spy,rf,p.sig,'call',false),Pt=lattice(Sp,E,6,p.spy,rf,p.sig,'put',p.amer);
+  const cB=bs(Sc,Xc,2,rc,p.sig,'call'),pB=bs(Sp,E,6,rc,p.sig,'put');
+  return {D,Sc,Xc,Sp,E,rf,rc,C,Pt,cB,pB,exp:D.npv1+C.val+Pt.val,expBS:D.npv1+cB+pB};}
+function tree(svg,L,lab,unit){
+  const n=L.n,W=820,H=+svg.getAttribute('viewBox').split(' ')[3];
+  if(n>12){svg.innerHTML=`<rect width="${W}" height="${H}" fill="#fff"/><text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13">${n} steps: tree too large to draw. Value = ${L.val.toFixed(3)} (reduce steps per year to see the lattice).</text>`;return;}
+  const x=i=>60+i*(W-140)/Math.max(n,1),yy=(i,j)=>(H-22)/2-(2*j-i)*(H-80)/(2*Math.max(n,1));
+  let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+  for(let i=0;i<n;i++)for(let j=0;j<=i;j++){s+=`<line x1="${x(i)}" y1="${yy(i,j)}" x2="${x(i+1)}" y2="${yy(i+1,j+1)}" stroke="var(--rule-strong)"/><line x1="${x(i)}" y1="${yy(i,j)}" x2="${x(i+1)}" y2="${yy(i+1,j)}" stroke="var(--rule-strong)"/>`;}
+  const big=n<=6;
+  for(let i=0;i<=n;i++)for(let j=0;j<=i;j++){const ex=L.EX[i][j],w=big?64:44,h=big?34:26;
+    s+=`<rect x="${x(i)-w/2}" y="${yy(i,j)-h/2}" width="${w}" height="${h}" rx="6" fill="${ex?'var(--c3)':'#fff'}" stroke="${ex?'var(--c3)':'var(--rule-strong)'}"/>`;
+    s+=`<text class="mono" x="${x(i)}" y="${yy(i,j)-(big?3:2)}" text-anchor="middle" font-size="${big?10.5:8.5}" style="fill:${ex?'#fff':'var(--muted)'}">${L.A[i][j].toFixed(2)}</text><text class="mono" x="${x(i)}" y="${yy(i,j)+(big?11:9)}" text-anchor="middle" font-size="${big?11.5:9}" style="fill:${ex?'#fff':'var(--ink)'};font-weight:700">${L.V[i][j].toFixed(2)}</text>`;}
+  if(big||n<=12){const spy=n/(lab==='call'?2:6);for(let i=0;i<=n;i++)if(i%spy===0)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10.5">${1996+i/spy}</text>`;}
+  svg.innerHTML=s;
+}
+let P0=null;
+function render(){
+  const p=P(),c=calc(p),D=c.D;P0=p;
+  $('rmo').textContent=pc(p.rm,2);$('betao').textContent=p.beta.toFixed(2);$('rnzo').textContent=pc(p.rnz,2);$('ruso').textContent=pc(p.rus,2);$('rbro').textContent=pc(p.rbr,2);$('nzso').textContent=pc(p.nzs,2);
+  $('tv1o').textContent=p.tv1.toFixed(2);$('tv2o').textContent=p.tv2.toFixed(2);$('cfmo').textContent=pc(p.cfm,0);$('i2mo').textContent=pc(p.i2m,0);
+  $('sigo').textContent=pc(p.sig,0);$('spyo').textContent=p.spy+(p.spy===1?' (paper)':'');$('gsho').textContent=pc(p.gsh,0);$('gbo').textContent=p.gb.toFixed(2);
+  $('fk1').textContent=pc(D.k,2);$('fk1s').textContent=`CAPM ${pc(D.capm,2)} + CRP ${pc(D.crp,2)}`;
+  [['fk2',D.npv1],['fk3',D.npv2],['fk4',D.npv1+D.npv2]].forEach(([id,v])=>{$(id).textContent=sg(v,2);$(id).className='v '+cls(v,0.005);});
+  // PV chart
+  {const W=820,H=300,L=56,R=16,T=20,B=40;let lo=0,hi=0;Y.forEach((_,t)=>{const a=D.pv1[t],b=D.pv2[t];lo=Math.min(lo,a,b,a+b);hi=Math.max(hi,a,b,a+b);});
+   const tk=niceTicks(lo,hi,6);lo=tk[0];hi=tk[tk.length-1];const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),bw=(W-L-R)/7;
+   let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;tk.forEach(t=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text class="mono" x="${L-8}" y="${y(t)+4}" text-anchor="end" font-size="10.5">${nf(t)}</text>`);
+   Y.forEach((yr,t)=>{const x=L+bw*t;[[D.pv1[t],'var(--c1)',0.14],[D.pv2[t],'var(--c2)',0.52]].forEach(([v,c,o])=>{if(Math.abs(v)<1e-9)return;s+=`<rect x="${x+bw*o}" y="${y(Math.max(v,0))}" width="${bw*0.34}" height="${Math.abs(y(v)-y(0))}" fill="${c}"/><text class="mono" x="${x+bw*(o+0.17)}" y="${v>=0?y(v)-4:y(v)+12}" text-anchor="middle" font-size="10" style="fill:var(--ink)">${v.toFixed(2)}</text>`;});
+     s+=`<text x="${x+bw/2}" y="${H-B+17}" text-anchor="middle" style="fill:var(--ink);font-size:11.5px;font-weight:600">${yr}</text>`;});
+   s+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/>`;$('dchart').innerHTML=s;
+   legend($('dlegend'),[{c:'var(--c1)',t:'Phase 1 PV',box:1},{c:'var(--c2)',t:'Phase 2 PV',box:1}]);}
+  const P1p=[-2.73,-2.82,-7.33,1.17,1.42,1.73,7.44],P2p=[0,0,0,-8.75,-1.76,1.94,9.87];
+  let t='<thead><tr><th></th>'+Y.map(y=>`<th>${y}</th>`).join('')+'<th>NPV</th></tr></thead><tbody>';
+  const r=(lab,arr,f,c='')=>`<tr class="${c}"><td>${lab}</td>${arr.map(v=>`<td class="${f?cls(v,0.005):''}">${Math.abs(v)<1e-9?'–':v.toFixed(2)}</td>`).join('')}<td></td></tr>`;
+  t+=`<tr class="grp"><td colspan="9">Phase 1 (Table 2)</td></tr>`+r('Cash flow',CF1.map(v=>v*p.cfm))+r('Terminal value',Y.map((_,i)=>i===6?p.tv1:0))+r('Invested capital',I1.map(v=>-v))+r('Net cash flow',D.n1,1)+r('Discount factor',Y.map((_,i)=>D.df(i)))+`<tr class="tot"><td>Present value</td>${D.pv1.map(v=>`<td class="${cls(v,0.005)}">${v.toFixed(2)}</td>`).join('')}<td class="${cls(D.npv1)}">${D.npv1.toFixed(2)}</td></tr>`+r('Paper PV',P1p,0,'paper').replace('<td></td></tr>','<td class="paper">−1.12</td></tr>');
+  t+=`<tr class="grp"><td colspan="9">Phase 2 (Table 3)</td></tr>`+r('Cash flow',CF2.map(v=>v*p.cfm))+r('Terminal value',Y.map((_,i)=>i===6?p.tv2:0))+r('Invested capital',I2.map(v=>-v*p.i2m))+r('Net cash flow',D.n2,1)+`<tr class="tot"><td>Present value</td>${D.pv2.map(v=>`<td class="${cls(v,0.005)}">${Math.abs(v)<1e-9?'–':v.toFixed(2)}</td>`).join('')}<td class="${cls(D.npv2)}">${D.npv2.toFixed(2)}</td></tr>`+r('Paper PV',P2p,0,'paper').replace('<td></td></tr>','<td class="paper">1.30</td></tr>');
+  $('dtbl').innerHTML=t.replace(/<tr class="paper">/g,'<tr style="color:var(--faint)">')+'</tbody>';
+  // options
+  $('ok1').textContent=c.C.val.toFixed(2);$('ok1s').textContent=`S ${c.Sc.toFixed(2)}, X ${c.Xc.toFixed(2)} · BS ${c.cB.toFixed(2)}`;
+  $('ok2').textContent=c.Pt.val.toFixed(2);$('ok2s').textContent=`S ${c.Sp.toFixed(2)}, E ${c.E.toFixed(2)} · BS ${c.pB.toFixed(2)}`;
+  const flex=c.C.val-D.npv2+c.Pt.val;$('ok3').textContent=sg(flex,2);$('ok3').className='v '+cls(flex);
+  $('ok4').textContent=sg(c.exp,2);$('ok4').className='v '+cls(c.exp);$('ok4s').textContent=`Black–Scholes: ${sg(c.expBS,2)} · static: ${sg(D.npv1+D.npv2,2)}`;
+  // waterfall
+  {const st=[{l:'Phase 1 NPV',a:0,b:D.npv1},{l:'+ Phase 2 NPV',a:D.npv1,b:D.npv1+D.npv2},{l:'Static NPV',a:0,b:D.npv1+D.npv2,tot:1},{gap:1},{l:'Phase 1 NPV',a:0,b:D.npv1},{l:'+ Phase 2 call',a:D.npv1,b:D.npv1+c.C.val},{l:'+ Guarantee put',a:D.npv1+c.C.val,b:c.exp},{l:'Expanded NPV',a:0,b:c.exp,tot:1}];
+   const W=820,H=280,L=50,R=16,T=24,B=40;let lo=0,hi=0;st.forEach(s=>{if(s.gap)return;lo=Math.min(lo,s.a,s.b);hi=Math.max(hi,s.a,s.b);});const tk=niceTicks(lo,hi,5);lo=tk[0];hi=tk[tk.length-1];
+   const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),bw=(W-L-R)/st.length;let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;tk.forEach(t=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/><text class="mono" x="${L-8}" y="${y(t)+4}" text-anchor="end" font-size="10.5">${nf(t,1)}</text>`);
+   st.forEach((d,k)=>{if(d.gap){s+=`<line x1="${L+bw*(k+.5)}" x2="${L+bw*(k+.5)}" y1="${T}" y2="${H-B}" stroke="var(--rule-strong)" stroke-dasharray="3 3"/>`;return;}const x=L+bw*k+bw*0.15,w=bw*0.7,v=d.b-d.a;
+     const col=d.tot?'var(--ink)':d.l.includes('call')?'var(--c3)':d.l.includes('put')?'var(--c4)':v<0?'var(--loss)':'var(--c2)';
+     s+=`<rect x="${x}" y="${y(Math.max(d.a,d.b))}" width="${w}" height="${Math.max(0.5,Math.abs(y(d.a)-y(d.b)))}" rx="3" fill="${col}"/><text class="mono" x="${x+w/2}" y="${y(Math.max(d.a,d.b))-5}" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:11px">${d.tot?'':v>=0?'+':''}${(d.tot?d.b:v).toFixed(2)}</text><text x="${x+w/2}" y="${H-B+17}" text-anchor="middle" style="fill:var(--ink);font-size:11.5px;font-weight:600">${d.l}</text>`;});
+   s+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/><text x="${L+bw*1.5}" y="${T-8}" text-anchor="middle" font-size="11.5" style="font-weight:700;fill:var(--muted)">Conventional DCF</text><text x="${L+bw*6}" y="${T-8}" text-anchor="middle" font-size="11.5" style="font-weight:700;fill:var(--muted)">With real options</text>`;
+   $('wchart').innerHTML=s;}
+  $('ctitle').textContent=`Expansion call on Phase 2 · ${c.C.n} steps · value ${c.C.val.toFixed(3)}`;
+  $('csub').textContent=`u = ${c.C.u.toFixed(4)}, d = ${c.C.d.toFixed(4)}, p = ${pc(c.C.p,2)}, per-step growth ${c.C.R.toFixed(4)}. Payoff at end-1998: max(S − ${c.Xc.toFixed(2)}, 0). Green = invest in Phase 2.`;
+  tree($('ctree'),c.C,'call');
+  $('ptitle').textContent=`Guarantee put on Phase 1 · ${c.Pt.n} steps · ${p.amer?'American':'European'} · value ${c.Pt.val.toFixed(3)}`;
+  $('psub').textContent=`Payoff in 2002: max(${c.E.toFixed(2)} − S, 0). Green = exercise the guarantee${p.amer?' (incl. early exercise)':''}.`;
+  tree($('ptree'),c.Pt,'put');
+  // replication table
+  const rows=[['Discount rate',pc(D.k,2),'20.21%'],['Risk-neutral probability p (annual)',pc(lattice(1,1,1,1,p.rbr,p.sig,'call').p,2),'55.54%'],['Phase 1 NPV',D.npv1.toFixed(2),'−1.12'],['Phase 2 NPV',D.npv2.toFixed(2),'1.30'],['Combined static NPV',(D.npv1+D.npv2).toFixed(2),'0.18'],['Call: underlying S',c.Sc.toFixed(2),'14.78'],['Call: exercise X',c.Xc.toFixed(2),'23.42'],['Put: underlying S',c.Sp.toFixed(2),'13.69'],['Put: exercise E',c.E.toFixed(2),'14.22'],['Binomial call',c.C.val.toFixed(2),'2.30'],['Binomial put',c.Pt.val.toFixed(2),'1.17'],['Black–Scholes call',c.cB.toFixed(2),'2.14'],['Black–Scholes put',c.pB.toFixed(2),'1.30'],['Project value (binomial)',c.exp.toFixed(2),'2.35'],['Project value (Black–Scholes)',c.expBS.toFixed(2),'2.32']];
+  $('rtbl').innerHTML='<thead><tr><th>Quantity</th><th>Model</th><th>Paper</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1].replace('-','−')}</td><td class="paper">${r[2]}</td></tr>`).join('')+'</tbody>';
+  volChart(p,c);luehrman(p,c);
+}
+function volChart(p,c){
+  const sg2=[];for(let s=0.05;s<=0.9001;s+=0.01)sg2.push(+s.toFixed(2));
+  const call=sg2.map(s=>[s,bs(c.Sc,c.Xc,2,c.rc,s,'call')]),put=sg2.map(s=>[s,bs(c.Sp,c.E,6,c.rc,s,'put')]),ex=sg2.map((s,i)=>[s,c.D.npv1+call[i][1]+put[i][1]]),st=sg2.map(s=>[s,c.D.npv1+c.D.npv2]);
+  const sc=lineChart($('vchart'),{W:520,H:340,m:{l:46,r:14,t:16,b:40},x:{lo:0.05,hi:0.9,ticks:[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9],fmt:v=>pc(v,0),label:'Volatility σ'},y:{fmt:v=>nf(v,0)},
+    series:[{pts:st,color:'var(--faint)',width:2,dash:'6 4'},{pts:call,color:'var(--c3)',width:2},{pts:put,color:'var(--c4)',width:2},{pts:ex,color:'var(--ink)',width:3}],
+    vlines:[{x:p.sig,label:'σ '+pc(p.sig,0),color:'var(--accent)'}]});
+  hover($('vchart'),sc,$('vtip'),x=>{const s=clamp(Math.round(x*100)/100,0.05,0.9),i=Math.round((s-0.05)*100);return {svg:`<line x1="${sc.X(s)}" x2="${sc.X(s)}" y1="16" y2="300" stroke="var(--muted)" stroke-dasharray="3 3"/>`,tip:`<b>σ = ${pc(s,0)}</b><div class="row"><span>Call</span><span>${call[i][1].toFixed(2)}</span></div><div class="row"><span>Put</span><span>${put[i][1].toFixed(2)}</span></div><div class="row"><span>Expanded NPV</span><span>${sg(ex[i][1],2)}</span></div><div class="row"><span>Static NPV</span><span>${sg(st[i][1],2)}</span></div>`};},x=>setVal('sig',clamp(Math.round(x*100)/100,0.05,0.9)));
+  legend($('vlegend'),[{c:'var(--ink)',t:'Expanded NPV',h:3},{c:'var(--c3)',t:'Call'},{c:'var(--c4)',t:'Put'},{c:'var(--faint)',t:'Static NPV',dash:1}]);
+}
+function luehrman(p,c){
+  const q=c.Sc/(c.Xc/Math.pow(1+c.rf,2)),v=p.sig*Math.sqrt(2);
+  const W=520,H=340,L=50,R=16,T=16,B=40,X=x=>L+x/2*(W-L-R),Yv=y=>T+(1.4-y)/1.4*(H-T-B);
+  let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+  s+=`<rect x="${X(1)}" y="${T}" width="${X(2)-X(1)}" height="${Yv(0)-T}" fill="#e7f1ea"/><rect x="${X(0)}" y="${T}" width="${X(1)-X(0)}" height="${Yv(0.4)-T}" fill="#fbf6ec"/><rect x="${X(0)}" y="${Yv(0.4)}" width="${X(1)-X(0)}" height="${Yv(0)-Yv(0.4)}" fill="#f6dedb"/>`;
+  [0,0.5,1,1.5,2].forEach(t=>s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H-B}" stroke="var(--rule)"/><text class="mono" x="${X(t)}" y="${H-B+16}" text-anchor="middle" font-size="10.5">${t.toFixed(1)}</text>`);
+  [0,0.2,0.4,0.6,0.8,1,1.2,1.4].forEach(t=>s+=`<text class="mono" x="${L-6}" y="${Yv(t)+4}" text-anchor="end" font-size="10.5">${t.toFixed(1)}</text>`);
+  s+=`<text x="${X(1.5)}" y="${Yv(1.2)}" text-anchor="middle" font-size="12" style="fill:var(--gain);font-weight:700">invest now / soon</text><text x="${X(0.5)}" y="${Yv(1.2)}" text-anchor="middle" font-size="12" style="fill:#9a6a16;font-weight:700">maybe later: keep option alive</text><text x="${X(0.5)}" y="${Yv(0.2)+4}" text-anchor="middle" font-size="12" style="fill:var(--loss);font-weight:700">probably never</text>`;
+  s+=`<line x1="${X(1)}" x2="${X(1)}" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+  const qx=clamp(q,0,2),vy=clamp(v,0,1.4);s+=`<circle cx="${X(qx)}" cy="${Yv(vy)}" r="8" fill="var(--c1)" stroke="#fff" stroke-width="2.5"/><text x="${X(qx)+12}" y="${Yv(vy)+4}" font-size="12" style="fill:var(--ink);font-weight:700">Phase 2 (NPVq ${q.toFixed(2)}, σ√T ${v.toFixed(2)})</text>`;
+  s+=`<text x="${(W+L-R)/2}" y="${H-6}" text-anchor="middle" font-size="10.5">Value-to-cost NPVq = S / PV(X)</text><text x="12" y="${T}" font-size="10.5" transform="rotate(-90 12 ${T})" text-anchor="end" style="dominant-baseline:hanging">Cumulative volatility σ√T</text>`;
+  $('lchart').innerHTML=s;
+  $('lwords').innerHTML=`<p>NPVq = ${q.toFixed(2)} ${q<1?'< 1: investing in Phase 2 today would destroy value':'≥ 1: investing today would already create value'}; σ√T = ${v.toFixed(2)} ${v>=0.4?'is high, so waiting and learning is valuable':'is low, so there is little to learn by waiting'}. ${q<1&&v>=0.4?'Classic case for staging: keep the option alive and decide at end-1998.':''}</p>`;
+}
+IDS.forEach(k=>$(k).addEventListener('input',render));['amer','paperIn'].forEach(k=>$(k).addEventListener('change',render));
+$('reset').onclick=()=>{for(const k in DEF)$(k).value=DEF[k];render();};
+render();
+})();
+
+</script>
+<!-- OPTIONAL-SECTIONS:START -->
+<style>
+  .opt-banner{margin-top:44px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed var(--rule-strong);border-radius:14px;background:var(--panel)}
+  .opt-banner .ob-t{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .opt-banner .ob-d{color:var(--muted);font-size:14px;flex:1 1 320px}
+  .opt-banner button,.opt-toggle{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;border:1px solid var(--rule-strong);border-radius:999px;padding:5px 12px;background:var(--paper);color:var(--ink);cursor:pointer}
+  .opt-banner button:hover,.opt-toggle:hover{border-color:var(--accent);color:var(--accent)}
+  section.block.opt{margin-top:18px;border:1px solid var(--rule);border-radius:14px;padding:16px 18px;background:var(--paper)}
+  section.block.opt.collapsed{background:var(--panel)}
+  section.block.opt > h2.sec{cursor:pointer;user-select:none}
+  section.block.opt > h2.sec .opt-pill{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 8px}
+  section.block.opt > h2.sec .opt-toggle{margin-left:auto;flex:0 0 auto}
+  section.block.opt.collapsed > p.lead{margin-bottom:0}
+  section.block.opt.collapsed > .opt-body{display:none}
+  section.block.opt > .opt-body{padding-top:4px}
+  nav.jump a.opt-link{border-style:dashed}
+  @media print{section.block.opt.collapsed > .opt-body{display:block}.opt-toggle,.opt-banner button{display:none}}
+</style>
+<script>
+(function(){
+  var FROM = 5;
+  var secs = [].slice.call(document.querySelectorAll('section.block')).filter(function(s){
+    var n = s.querySelector(':scope > h2.sec .n'); return n && parseInt(n.textContent,10) >= FROM;
+  });
+  if (!secs.length) return;
+  function setOpen(s, open){
+    s.classList.toggle('collapsed', !open);
+    var b = s.querySelector(':scope > h2.sec .opt-toggle');
+    if (b){ b.textContent = open ? 'Hide ▴' : 'Show ▾'; b.setAttribute('aria-expanded', open); }
+    if (open) window.dispatchEvent(new Event('resize'));
+  }
+  secs.forEach(function(s){
+    var h = s.querySelector(':scope > h2.sec');
+    var body = document.createElement('div'); body.className = 'opt-body';
+    var keep = h.nextElementSibling && h.nextElementSibling.matches('p.lead') ? h.nextElementSibling : h;
+    while (keep.nextSibling) body.appendChild(keep.nextSibling);
+    s.appendChild(body);
+    body.id = (s.id || 'opt') + '-body';
+    var pill = document.createElement('span'); pill.className = 'opt-pill'; pill.textContent = 'Optional';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'opt-toggle';
+    btn.setAttribute('aria-controls', body.id);
+    h.appendChild(pill); h.appendChild(btn);
+    s.classList.add('opt');
+    h.addEventListener('click', function(e){ setOpen(s, s.classList.contains('collapsed')); });
+    setOpen(s, false);
+  });
+  var banner = document.createElement('div'); banner.className = 'opt-banner';
+  banner.innerHTML = '<span class="ob-t">Optional extensions</span><span class="ob-d">The sections below go deeper into the case. They are collapsed: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  secs[0].parentNode.insertBefore(banner, secs[0]);
+  var allBtn = banner.querySelector('.ob-all');
+  allBtn.addEventListener('click', function(){
+    var open = secs.some(function(s){ return s.classList.contains('collapsed'); });
+    secs.forEach(function(s){ setOpen(s, open); });
+    allBtn.textContent = open ? 'Collapse all' : 'Expand all';
+  });
+  function openFor(id){
+    var t = id && document.getElementById(id); if (!t) return;
+    var s = t.closest('section.block.opt'); if (s && s.classList.contains('collapsed')) setOpen(s, true);
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    var id = a.getAttribute('href').slice(1), t = id && document.getElementById(id);
+    if (t && t.closest('section.block.opt')){
+      if (a.closest('nav.jump')) a.classList.add('opt-link');
+      a.addEventListener('click', function(){ openFor(id); });
+    }
+  });
+  if (location.hash) { openFor(decodeURIComponent(location.hash.slice(1))); }
+})();
+</script>
+<!-- OPTIONAL-SECTIONS:END -->
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Cash flows</td><td>Project cash flows, investments and terminal values in USD million are taken from the case.</td></tr><tr><td>Discount rate</td><td>CAPM in NZ plus a country-risk premium = Argentine Brady bond yield − US Treasury yield − NZ spread.</td></tr><tr><td>Real options</td><td>The expansion option is a call and the exit/guarantee is a put on the PV of cash flows; valued with a binomial lattice (u = e<sup>σ√Δt</sup>) and with Black–Scholes; constant volatility and risk-free rate (the Brady yield).</td></tr><tr><td>Simplifications</td><td>The option underlying is treated as a traded asset; no dividends during the option life unless set.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Airline Fuel Hedging & COVID</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --c1:#2f6f8f;   /* primary series / hedge instrument */
+    --c2:#c2731f;   /* base exposure / second series */
+    --c3:#1f7a4d;   /* overall / positive */
+    --c4:#7a4f9a;   /* fourth series */
+    --c5:#3457a6;   /* fifth series */
+    --loss:#b3402f; --gain:#1f7a4d;
+    --accent:#2f6f8f;
+    --warnbg:#fbf6ec; --warnline:#ecdcc0; --warnink:#9a6a16;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+  @media(max-width:600px){.wrap{padding:22px 16px 60px}}
+
+  /* Header */
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:8px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+  @media(max-width:600px){h1{font-size:24px}}
+  .sub{color:var(--muted);max-width:78ch;margin:0}
+  nav.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  nav.jump a{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;text-decoration:none;color:var(--muted);border:1px solid var(--rule-strong);border-radius:999px;padding:4px 11px;background:var(--panel)}
+  nav.jump a:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* Sections */
+  section.block{margin-top:40px;scroll-margin-top:12px}
+  h2.sec{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.2;margin:0 0 6px;font-weight:700;letter-spacing:-.005em}
+  h2.sec .n{font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:var(--ink);border-radius:6px;padding:3px 7px;letter-spacing:.04em}
+  p.lead{color:var(--muted);max-width:80ch;margin:0 0 18px}
+  h3.sub3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:28px 0 14px}
+  .prose p{margin:0 0 12px;max-width:80ch}
+  .prose ul{margin:0 0 12px;padding-left:20px;max-width:80ch}
+  .prose li{margin-bottom:4px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:860px){.two,.three{grid-template-columns:1fr}}
+
+  /* Cards */
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);min-width:0;position:relative}
+  .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  .card .hd h2,.card .hd h4{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .card .bd{padding:18px}
+  .card .bd.flush{padding:0}
+  .stack{display:flex;flex-direction:column;gap:22px;min-width:0}
+
+  /* Facts */
+  .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden;margin:0 0 18px}
+  @media(max-width:860px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .fact{background:var(--paper);padding:12px 14px;min-width:0}
+  .fact .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .fact .v{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:-.01em}
+  .fact .u{font-size:11.5px;color:var(--faint)}
+
+  /* Timeline */
+  .timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--rule-strong)}
+  .timeline li{position:relative;margin:0 0 12px;padding-left:6px;font-size:14px}
+  .timeline li:before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  .timeline b{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:6px}
+
+  /* Lab layout */
+  .lab{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start}
+  @media(max-width:920px){.lab{grid-template-columns:minmax(0,1fr)}}
+  .rail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  @media(max-width:920px){.rail{position:static;max-height:none}}
+  fieldset{border:0;margin:0 0 18px;padding:0;display:grid;gap:12px}
+  fieldset:last-child{margin-bottom:0}
+  legend{font-family:var(--mono);font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;padding:0}
+  .ctl{display:grid;gap:2px}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .ctl output{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ctl small{color:var(--muted);font-size:12px;line-height:1.4}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:3px 0;height:22px}
+  input[type=number]{width:100%;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--rule-strong);border-radius:8px;padding:7px 10px;background:#fff}
+  select{font-family:var(--sans);font-size:14px;border:1px solid var(--rule-strong);border-radius:8px;padding:6px 8px;background:#fff;color:var(--ink);width:100%}
+  input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  button.chip{font:inherit;font-size:12.5px;border:1px solid var(--rule-strong);background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;line-height:1.3}
+  button.chip:hover{border-color:var(--accent);color:var(--accent)}
+  button.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .segmented{display:flex;border:1px solid var(--rule-strong);border-radius:8px;overflow:hidden}
+  .segmented button{flex:1;appearance:none;border:0;background:#fff;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--muted);padding:8px 6px;transition:.15s;line-height:1.25}
+  .segmented button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .segmented button+button{border-left:1px solid var(--rule-strong)}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .switch input{width:16px;height:16px;accent-color:var(--accent)}
+
+  /* KPI readouts */
+  .readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .readout.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .readout.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(max-width:700px){.readout,.readout.r3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .ro{background:var(--paper);padding:12px 14px;min-width:0}
+  .ro .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .ro .v{font-family:var(--mono);font-size:19px;font-weight:500;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .ro .s{font-size:11.5px;color:var(--faint);font-family:var(--mono);margin-top:1px}
+  .ro.flag{background:var(--warnbg)} .ro.flag .v{color:var(--warnink)}
+  .pos{color:var(--gain)!important} .neg{color:var(--loss)!important}
+
+  /* Charts */
+  .chartwrap{position:relative}
+  svg.chart{display:block;width:100%;height:auto;font-family:var(--sans);overflow:visible}
+  svg.chart text{fill:var(--muted);font-size:11px}
+  svg.chart .mono{font-family:var(--mono)}
+  .chartscroll{overflow-x:auto}
+  .chartscroll svg{min-width:620px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;padding:12px 18px 0;font-size:13px;color:var(--ink)}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+  .legend i{width:22px;height:3px;border-radius:2px;display:inline-block}
+  .legend i.box{width:12px;height:12px;border-radius:3px}
+  .legend i.dash{height:0;border-top:3px dashed;background:none!important}
+  .readbar{display:flex;flex-wrap:wrap;gap:18px;padding:11px 18px;border-top:1px solid var(--rule);background:var(--panel);font-family:var(--mono);font-size:12.5px}
+  .readbar b{color:var(--muted);font-weight:500}
+  .readbar .val{font-weight:700}
+  .s1ctl{padding:4px 18px 14px}
+  .s1ctl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;font-weight:600}
+  .s1ctl .row .v{font-family:var(--mono);font-size:15px}
+  .s1ctl input[type=range]{accent-color:var(--ink)}
+  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:170px;z-index:5;line-height:1.5}
+  .tip .row{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px}
+  .riskbar{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border-top:1px solid var(--rule)}
+  .riskbar>div{background:#fff;padding:10px 18px;font-size:12.5px}
+  .riskbar .t{font-weight:700;font-size:13px;margin-bottom:3px;display:flex;align-items:center;gap:7px}
+  .riskbar .t i{width:18px;height:0;border-top:3px solid;display:inline-block}
+  .riskbar .l{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono)}
+  .riskbar .l b{color:var(--muted);font-weight:500;font-family:var(--sans)}
+  .riskwords{padding:12px 18px 16px;font-size:13.5px;color:var(--ink);border-top:1px solid var(--rule)}
+  .riskwords p{margin:0 0 6px}
+  @media(max-width:600px){.riskbar{grid-template-columns:1fr}}
+  .insights{display:grid;gap:6px;margin:0;padding:14px 18px 16px 36px;color:var(--ink);font-size:14px;border-top:1px solid var(--rule)}
+
+  /* Tables */
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:7px 11px;text-align:right;font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+  th{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--rule-strong);background:var(--panel)}
+  th:first-child,td:first-child{text-align:left}
+  td:first-child{font-family:var(--sans);font-size:13.5px}
+  tbody tr+tr td{border-top:1px solid var(--rule)}
+  td.pos{color:var(--gain)} td.neg{color:var(--loss)}
+  tr.hl td{background:#f4f8fb;font-weight:700}
+  tr.tot td{font-weight:700;border-top:2px solid var(--rule-strong)}
+  tr.grp td{background:var(--panel);font-family:var(--sans);font-weight:700;color:var(--accent);font-size:12.5px}
+  td.paper{color:var(--faint)}
+  .heat td,.heat th{text-align:center}
+  .heat td{cursor:pointer;font-size:12px;padding:6px 6px;border:1px solid #fff}
+  .heat td small{display:block;font-size:10px;opacity:.8}
+  .heat td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+  .heat th.rowh{text-align:left}
+
+  /* Formula boxes, notes */
+  .fbox{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;margin:0 0 14px;font-size:14px}
+  .fbox .lbl{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:6px}
+  .fbox p{margin:0 0 8px}
+  .fbox p:last-child{margin-bottom:0}
+  code,.formula{font-family:var(--mono);font-size:12.5px;background:var(--panel2);padding:2px 6px;border-radius:5px;color:#243d4d}
+  .formula.block{display:block;padding:10px 12px;margin:8px 0;line-height:1.7;white-space:pre-wrap;background:#fff;border:1px solid var(--rule)}
+  .note{display:flex;gap:12px;align-items:flex-start;background:var(--warnbg);border:1px solid var(--warnline);border-radius:10px;padding:12px 16px;margin:14px 0 0}
+  .note .mk{font-family:var(--mono);font-weight:700;color:var(--warnink);font-size:12.5px;flex:none;padding-top:1px}
+  .note p{margin:0;font-size:13.5px;color:#5b4a2c}
+  blockquote{margin:0 0 14px;padding:10px 14px;border-left:3px solid var(--accent);background:var(--panel2);font-size:14.5px;color:var(--ink);border-radius:0 8px 8px 0}
+  blockquote cite{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  /* Questions, takeaways, readings */
+  ol.qs{margin:0;padding-left:22px;display:grid;gap:8px;max-width:84ch}
+  ol.qs li{padding-left:4px}
+  details.ans{margin-top:4px;font-size:14px;color:var(--muted)}
+  details.ans summary{cursor:pointer;font-size:12.5px;font-family:var(--mono);color:var(--accent)}
+  details.ans p{margin:6px 0 0}
+  .takeaways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;counter-reset:tk}
+  @media(max-width:760px){.takeaways{grid-template-columns:1fr}}
+  .tk{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;counter-increment:tk}
+  .tk h4{margin:0 0 4px;font-size:15px}
+  .tk h4:before{content:counter(tk) ". ";font-family:var(--mono);color:var(--accent)}
+  .tk p{margin:0;font-size:14px;color:var(--ink)}
+  ul.reading{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  ul.reading li{padding:10px 14px;border:1px solid var(--rule);border-radius:10px;font-size:14px}
+  ul.reading .tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);margin-right:6px;vertical-align:1px}
+  ul.reading .why{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  abbr{text-decoration:none;border-bottom:1px dotted var(--faint);cursor:help}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  .two>*,.three>*{min-width:0}
+  .formula.block{overflow-x:auto}
+  .riskbar.r4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:700px){.riskbar.r4{grid-template-columns:1fr 1fr}}
+
+
+
+  /* step intros / outros */
+  .step-in,.step-out{border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .step-in{background:#f3f8fb;border-left:4px solid var(--accent);margin:0 0 22px}
+  .step-out{background:#f4f9f5;border-left:4px solid #1f7a4d;margin:26px 0 0}
+  .step-hd{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:10px 16px 0;color:var(--accent)}
+  .step-out .step-hd{color:#1f7a4d}
+  .step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 16px 14px}
+  @media(max-width:860px){.step-grid{grid-template-columns:1fr;gap:10px}}
+  .step-grid .t{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:2px}
+  .step-grid p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);max-width:none}
+  .step-out .cav .t{color:var(--warnink)}
+  @media print{.step-in,.step-out{break-inside:avoid}}
+
+  /* formula legends */
+  dl.flegend{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:2px 0 14px;padding:9px 14px 10px;background:#fff;border:1px dashed var(--rule-strong);border-radius:8px;font-size:12.5px;line-height:1.45;color:var(--ink)}
+  dl.flegend::before{content:"Legend";grid-column:1/-1;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:2px}
+  dl.flegend dt{font-family:var(--mono);font-size:12px;font-weight:500;color:#243d4d;white-space:nowrap}
+  dl.flegend dd{margin:0;color:var(--muted)}
+  @media(max-width:600px){dl.flegend{grid-template-columns:1fr}dl.flegend dt{margin-top:4px}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#FCEBD9;--gfm-pastel2:#FEF6EC;--gfm-ink:#A85F10;--gfm-bar:rgba(168,95,16,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Case study dashboards"><a class="gfm-pill" href="index.html" title="Case study dashboards">Case Study</a><span class="gfm-pos">9 / 10</span><a class="gfm-lk" href="case_forcecorp.html">‹ Prev</a><a class="gfm-lk" href="case_ladym.html">Next ›</a><a class="gfm-lk" href="index.html">All cases</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap" id="root">
+  <header class="top">
+    <p class="eyebrow">Global Financial Management · Case study 9 · S5 Hedging II</p>
+    <h1>Airline fuel hedging and COVID-19: when the exposure disappears</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+    <p class="sub">Airlines buy kerosene in dollars, sell tickets in fiercely competitive markets and therefore hedge their fuel bill months in advance. In spring 2020 the oil price collapsed while fleets were grounded. The hedges stayed, the fuel purchases did not. European and Asia-Pacific airlines lost almost USD 8bn on fuel hedges. This case explains how airlines hedge and lets you replay the pandemic for four identical airlines with different hedging strategies.</p>
+    <nav class="jump" aria-label="On this page"><a href="#stage">1 · Setting the stage</a><a href="#approaches">2 · Hedging approaches</a><a href="#lufthansa">3 · Lufthansa</a><a href="#covid">4 · COVID lab</a><a href="#questions">5 · Questions</a><a href="#takeaways">6 · Takeaways</a><a href="#further">7 · Further reading</a></nav>
+  </header>
+
+  <section class="block" id="stage">
+    <h2 class="sec"><span class="n">1</span>Setting the stage: fuel, dollars and price competition</h2>
+    <p class="lead">Why airlines worry about kerosene more than almost any other cost, and why they cannot simply pass it on to passengers.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We read the key facts on airline fuel costs (fuel ≈ 32% of operating expenses, net margin ≈ 3% in 2019) and the three sources of risk: kerosene prices, the US dollar and price competition.</p></div><div class="c"><div class="t">Why this step</div><p>Before judging any hedging strategy we need to know why airlines hedge at all. This step establishes the exposure that the hedges in the later labs are meant to offset.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to understand why fuel price risk threatens airline profits, why non-US carriers face a <b>double exposure</b> to oil and the dollar, and which assumption every fuel hedge silently relies on.</p></div></div></div>
+    <div class="facts">
+      <div class="fact"><div class="k">Fuel share of costs (IATA, 2023)</div><div class="v">≈ 32%</div><div class="u">of operating expenses</div></div>
+      <div class="fact"><div class="k">Industry fuel bill 2019</div><div class="v">USD 190bn</div><div class="u">23% of revenues of USD 838bn</div></div>
+      <div class="fact"><div class="k">Net margin 2019</div><div class="v">≈ 3%</div><div class="u">USD 26bn profit on USD 838bn</div></div>
+      <div class="fact"><div class="k">+USD 1 per barrel</div><div class="v">USD 2.2bn</div><div class="u">extra cost for IATA airlines</div></div>
+      <div class="fact"><div class="k">Jet fuel volatility</div><div class="v">≈ 27% p.a.</div><div class="u">vs. ≈ 10% for major currencies</div></div>
+      <div class="fact"><div class="k">Brent, early 2020 → Q1 low</div><div class="v">66 → &lt;25</div><div class="u">USD per barrel</div></div>
+      <div class="fact"><div class="k">Fuel hedge losses 2020</div><div class="v">≈ USD 8bn</div><div class="u">Europe ≈ 4.7bn, Asia-Pacific ≈ 3.2bn</div></div>
+      <div class="fact"><div class="k">Hedging premium (US, 1992–2003)</div><div class="v">≈ 5–10%</div><div class="u">of firm value (Carter et al.)</div></div>
+    </div>
+    <div class="three">
+      <div class="fbox"><div class="lbl">Commodity risk: kerosene</div><p>Jet fuel is refined from crude oil. Its price follows Brent plus a refining margin (the "crack spread"), and both move a lot. Fuel is the largest or second-largest cost item of every airline. A 10% price move can wipe out a year's profit in an industry with net margins of 2–4%.</p></div>
+      <div class="fbox"><div class="lbl">Currency risk: the dollar</div><p>Fuel, aircraft and leases are priced in USD. Lufthansa, Qantas or Emirates earn mostly in EUR, AUD or AED. Non-US carriers carry a <b>double exposure</b>: a higher oil price <em>and</em> a stronger dollar raise the fuel bill in home currency. Most of them hedge fuel and USD together.</p></div>
+      <div class="fbox"><div class="lbl">Price competition</div><p>Fares are set months ahead and compete with low-cost carriers on every route. Fuel surcharges are only partly accepted by customers. Carter et al. (2006): "fuel-price increases cannot be easily passed through to customers because of competitive pressures". A cost shock therefore hits margins directly.</p></div>
+    </div>
+    <div class="two">
+      <div class="prose">
+        <p><b>Why hedge at all?</b> Under perfect markets hedging would not create value. Airlines are far from that world: thin margins, high fixed costs, heavy leverage and expensive financial distress. Investment needs (new aircraft, delivery payments) are largest exactly when fuel prices are high. Hedging smooths cash flows so that the airline can keep investing (Froot, Scharfstein &amp; Stein 1993). For US airlines, Carter, Rogers &amp; Simkins (2006) find a hedging premium of roughly 5–10% of firm value, most of it linked to capital expenditure.</p>
+        <p><b>The hidden assumption.</b> Every fuel hedge is sized on a <em>forecast</em> of how many barrels the airline will burn. Normally that forecast is reliable: schedules are fixed, aircraft fly. The hedge is only a hedge as long as the underlying purchase actually happens.</p>
+      </div>
+      <blockquote style="align-self:start">"If we don't do anything, we are speculating. It is our fiduciary duty to hedge fuel price risk."<cite>Scott Topping, Vice President &amp; Treasurer, Southwest Airlines (quoted in Carter et al. 2006)</cite></blockquote>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We mapped the airline's fuel exposure and the arguments for hedging it, from thin margins and limited pass-through to financial distress costs and investment needs (Froot, Scharfstein &amp; Stein).</p></div><div class="c"><div class="t">What we learned</div><p>With jet fuel volatility of ≈ 27% p.a. and margins of 2–4%, an unhedged airline can lose a year's profit on a fuel price move. Hedging adds value only if the forecast fuel purchase actually happens.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The figures are industry aggregates from different years and sources, and the 5–10% hedging premium comes from US airlines in 1992–2003. They show why hedging can create value, not that it does so for every airline.</p></div></div></div>
+  </section>
+
+  <section class="block" id="approaches">
+    <h2 class="sec"><span class="n">2</span>Hedging approaches in the airline industry</h2>
+    <p class="lead">Airlines choose an instrument, a hedge ratio and a horizon. The same instruments you know from currency hedging are used on oil.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We compare the instruments airlines use (forwards and swaps, futures, call options, collars, 3-way and 4-way collars, natural hedges) and look at the May 2024 survey chart of hedge ratios across airlines.</p></div><div class="c"><div class="t">Why this step</div><p>The COVID lab later contrasts airlines that differ only in instrument choice and hedge ratio. We need the payoff logic of each instrument, and the range of real policies, to interpret those results.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to see that a hedging policy consists of three design choices (hedge ratio, horizon and layering, instrument mix) and how forwards and options trade off protection, upside and cost.</p></div></div></div>
+    <div class="card"><div class="bd flush"><div class="tablewrap"><table>
+      <thead><tr><th>Instrument</th><th style="text-align:left">How it works for a fuel buyer</th><th style="text-align:left">Protection</th><th style="text-align:left">Cost / risk</th></tr></thead>
+      <tbody>
+        <tr><td><b>Forward / swap</b> (OTC)</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Fixes the price of a future fuel purchase (long position). Swaps are a series of forwards, settled in cash monthly.</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Full against rising prices</td><td style="text-align:left;font-family:var(--sans);white-space:normal">No premium; gives up the benefit of falling prices; losses and collateral calls if prices fall</td></tr>
+        <tr><td><b>Futures</b> (exchange)</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Standardised forwards on crude oil, heating oil or gas oil (NYMEX, ICE).</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Full, but on crude, not jet fuel</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Daily margining; <b>basis risk</b> between crude and jet fuel</td></tr>
+        <tr><td><b>Call option</b> (cap)</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Right to buy at the strike. Caps the fuel price; keeps the benefit if prices fall.</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Full above the strike</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Premium paid up front; worst case = premium</td></tr>
+        <tr><td><b>Collar</b> (range option)</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Buy a call, sell a put. The put premium finances the call ("zero-cost collar").</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Between floor and cap</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Below the floor the airline pays more than the market, like a forward</td></tr>
+        <tr><td><b>3-way / 4-way collars</b></td><td style="text-align:left;font-family:var(--sans);white-space:normal">Collars with extra sold or bought options to cut the premium.</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Partial</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Complex; protection can disappear in extreme moves</td></tr>
+        <tr><td><b>No hedge</b> / natural hedges</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Fuel surcharges, fleet efficiency, own refinery (Delta bought the Trainer refinery in 2012), or simply accepting the risk.</td><td style="text-align:left;font-family:var(--sans);white-space:normal">None / partial</td><td style="text-align:left;font-family:var(--sans);white-space:normal">Full exposure to price spikes; full benefit when prices fall</td></tr>
+      </tbody></table></div></div></div>
+    <div class="two" style="margin-top:22px">
+      <div>
+        <h3 class="sub3" style="margin-top:0">Hedge ratios differ widely (survey, May 2024)</h3>
+        <svg class="chart" id="survey" viewBox="0 0 520 330" role="img" aria-label="Fuel hedge ratios of selected airlines"></svg>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">Share of next fiscal year's fuel hedged. Source: AirTrav Inc. (2024), compiled from investor relations. Most US carriers, Emirates and the Gulf carriers do not hedge.</p>
+      </div>
+      <div class="prose">
+        <h3 class="sub3" style="margin-top:0">Three design choices</h3>
+        <ul>
+          <li><b>Hedge ratio:</b> share of expected consumption covered. European network carriers typically 60–90% for the next 12 months; US majors (American, United, Delta) and Gulf carriers often 0%.</li>
+          <li><b>Horizon and layering:</b> hedges are built up month by month for up to 24 months. Near months are covered most, distant months least ("rolling ladder").</li>
+          <li><b>Instrument mix:</b> forwards and swaps lock in the price; options and collars cap it. Options cost a premium but leave the airline free to buy cheap fuel if prices fall, and they cannot lose more than the premium.</li>
+        </ul>
+        <div class="fbox"><div class="lbl">Basis risk</div><p>Liquid hedge markets exist for crude oil, not for jet fuel at every airport. Airlines hedge Brent and add crack-spread hedges for the refining margin. When the crack spread moves (e.g. 2022), even a "perfect" crude hedge leaves a gap.</p></div>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We transferred the forward and option logic from currency hedging to fuel and saw how widely hedge ratios vary, from 60–90% at European network carriers to 0% at most US majors and Gulf carriers.</p></div><div class="c"><div class="t">What we learned</div><p>Forwards lock in the price but give up the benefit of falling prices and trigger collateral calls; options and collars cap the price at the cost of a premium. Crude-based hedges leave <b>basis risk</b> through the crack spread.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The table compares instruments only qualitatively, and the survey is a single snapshot compiled from investor relations. Hedge ratios alone hide maturity, instrument mix and strike levels, so they do not reveal how risky a programme is.</p></div></div></div>
+  </section>
+
+  <section class="block" id="lufthansa">
+    <h2 class="sec"><span class="n">3</span>Lufthansa's kerosene hedging strategy</h2>
+    <p class="lead">A rule-based programme: hedge every month, up to 24 months ahead, mostly with options on crude oil, and add crack-spread hedges for the near months.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We study Lufthansa's rule-based programme in a hedging ladder: we set the next-month hedge ratio and horizon, then cut consumption after a shock (try the chip "COVID: 20% for 12 months") and watch red over-hedged bars appear.</p></div><div class="c"><div class="t">Why this step</div><p>Lufthansa is the real-world example of a disciplined, option-based hedger that still lost EUR 764m on over-hedging in Q3 2020. It shows that a sound policy can fail when the volume forecast breaks.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to understand how a rolling 24-month ladder layers hedges, why the near months are both the most hedged and the first hit by a shock, and when a hedge turns into a speculative position.</p></div></div></div>
+    <div class="facts">
+      <div class="fact"><div class="k">Horizon</div><div class="v">24 months</div><div class="u">rolling, monthly tranches</div></div>
+      <div class="fact"><div class="k">Target hedge ratio</div><div class="v">≈ 85%</div><div class="u">of near-term requirement (IR, 2025)</div></div>
+      <div class="fact"><div class="k">Instruments</div><div class="v">Options</div><div class="u">crude collars / spread options + crack hedges</div></div>
+      <div class="fact"><div class="k">Hedge price 2020</div><div class="v">USD 63.32</div><div class="u">per barrel, lowest of majors</div></div>
+      <div class="fact"><div class="k">Volume hedged (Dec 2019)</div><div class="v">6.2m t</div><div class="u">MtM +EUR 80m at the time</div></div>
+      <div class="fact"><div class="k">Over-hedging loss, Q3 2020</div><div class="v">EUR 764m</div><div class="u">more expected in Q4</div></div>
+      <div class="fact"><div class="k">Hedging suspended</div><div class="v">Mar 2020</div><div class="u">effect fades in Q1 2021</div></div>
+      <div class="fact"><div class="k">State aid</div><div class="v">EUR 9bn</div><div class="u">German stabilisation package</div></div>
+    </div>
+    <div class="lab">
+      <div class="card rail"><div class="hd"><h2>Hedging ladder</h2><p>Stylised from Lufthansa's published policy.</p></div><div class="bd">
+        <fieldset>
+          <div class="ctl"><label for="lt">Hedge ratio, next month <output id="lto"></output></label><input type="range" id="lt" min="0.2" max="1" step="0.05" value="0.85"></div>
+          <div class="ctl"><label for="lh">Hedge horizon <output id="lho"></output></label><input type="range" id="lh" min="6" max="24" step="1" value="24"></div>
+          <div class="ctl"><label for="lg">Consumption after a shock <output id="lgo"></output></label><input type="range" id="lg" min="0" max="1.2" step="0.05" value="1"><small>Share of the planned fuel actually needed. 100% = plan; COVID spring 2020 ≈ 10–30%.</small></div>
+          <div class="ctl"><label for="lm">… for how many months <output id="lmo"></output></label><input type="range" id="lm" min="0" max="24" step="1" value="12"></div>
+          <div class="chips"><button class="chip" id="lCovid">COVID: 20% for 12 months</button><button class="chip" id="lPlan">Back to plan</button></div>
+        </fieldset>
+      </div></div>
+      <div class="stack">
+        <div class="card"><div class="hd"><h2>Hedge ratio by month ahead</h2><p>Bars: share of each month's <em>planned</em> fuel that is already hedged. Line: fuel actually needed. Red: hedges without an underlying purchase, i.e. speculative positions.</p></div>
+          <div class="chartwrap"><div class="legend" id="llegend"></div><div class="chartscroll"><svg class="chart" id="ladder" viewBox="0 0 820 320"></svg></div><div class="tip" id="ltip" hidden></div></div>
+          <div class="riskwords" id="lwords"></div>
+        </div>
+        <div class="prose">
+          <p><b>Why options?</b> Lufthansa's programme relies mostly on option structures on crude oil (collars and spread options), with forward hedges on the crack spread. CFO Ulrik Svensson, 18 March 2020: <i>"There is no commitment to buy any fuel."</i> With options, the loss on unneeded hedges is limited to the premium and to the sold leg of a collar, unlike forwards, which lose one dollar for each dollar the oil price falls.</p>
+          <p><b>Why it still hurt.</b> Even option-based programmes became over-hedged when 90% of flights were cancelled. Lufthansa reported over-hedging losses of EUR 764m in Q3 2020 alone, stopped new hedges and needed EUR 9bn of state aid. Under IFRS 9, hedges whose fuel purchase is no longer expected must be moved from equity to profit and loss immediately.</p>
+        </div>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We rebuilt a stylised version of Lufthansa's rolling ladder and stress-tested it with a collapse in fuel consumption, separating hedges with an underlying purchase from hedges without one.</p></div><div class="c"><div class="t">What we learned</div><p>At plan, every hedge is matched by fuel purchases; once consumption drops, the heavily hedged near months become over-hedged first. Layering protects distant months, and options limit the loss on unneeded hedges to the premium and the sold collar leg.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The ladder is stylised: a linear decline of hedge ratios, one consumption shock of fixed length and no prices or payoffs. It shows over-hedged volume, not the euro loss, and ignores IFRS 9 effects, the crack spread and the EUR/USD exposure.</p></div></div></div>
+  </section>
+
+  <section class="block" id="covid">
+    <h2 class="sec"><span class="n">4</span>The COVID lab: four identical airlines, four hedging strategies</h2>
+    <p class="lead">Four hypothetical airlines with the same fuel budget of USD 400m at a planned oil price of USD 60 per barrel. They differ only in how they hedge. The names stand for the strategies in this exercise, not for the airlines' actual books (see the note below). Change each airline's strategy, the market inputs, and the severity of the pandemic.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We replay the pandemic for four identical airlines (USD 400m fuel budget, planned price USD 60) that hedge differently. A first chart shows the actual Brent and jet fuel prices 2019–2022; Plot 1 shows business as usual, Plot 2 grounds flights; we vary severity, oil price, forward price, strike and premium.</p></div><div class="c"><div class="t">Why this step</div><p>This lab tests the central claim of the case: a hedge works only while the underlying purchase exists. It lets us measure what happens to each strategy when volume and price shocks arrive together.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to learn how the hedge-to-exposure ratio determines whether a position is a hedge or a bet, and why options act as insurance against quantity risk while forwards do not.</p></div></div></div>
+    <div class="card" id="pricepath" style="margin:0 0 24px">
+      <div class="hd"><h2>What actually happened to the price: Brent and jet fuel, 2019–2022</h2><p>Monthly averages in USD per barrel. Jet fuel (US Gulf Coast, kerosene-type) is converted from USD per gallon (× 42 gallons per barrel); the gap between the two lines is the crack spread. Hover to read values; click a month to use its Brent price as the oil price at t₁ in Plot 2 below.</p></div>
+      <div class="bd" style="padding-bottom:0">
+        <div class="readout" id="ppk"></div>
+        <div class="chips" id="ppchips" style="margin-top:12px">
+          <button class="chip" data-m="2020-01">Jan 2020 · before</button>
+          <button class="chip" data-m="2020-04">Apr 2020 · trough</button>
+          <button class="chip" data-m="2020-12">Dec 2020 · vaccine</button>
+          <button class="chip" data-m="2021-06">Jun 2021 · recovery</button>
+          <button class="chip" data-m="2022-06">Jun 2022 · Ukraine war peak</button>
+          <label class="switch" style="margin-left:auto"><input type="checkbox" id="ppjet" checked> show jet fuel</label>
+        </div>
+      </div>
+      <div class="chartwrap">
+        <div class="legend" id="pplegend"></div>
+        <div class="chartscroll"><svg class="chart" id="ppchart" viewBox="0 0 820 360" role="img" aria-label="Monthly Brent and jet fuel prices 2019 to 2022"></svg></div>
+        <div class="tip" id="pptip" hidden></div>
+      </div>
+      <div class="riskwords" id="ppwords"></div>
+      <div class="bd" style="padding-top:0"><p style="font-size:12.5px;color:var(--muted);margin:0">Sources: U.S. Energy Information Administration via FRED, series MCOILBRENTEU (Brent – Europe) and MJFUELUSGULF (Kerosene-Type Jet Fuel, U.S. Gulf Coast), monthly averages of daily spot prices. Air traffic: IATA, April 2020 revenue passenger kilometres −94% year on year.</p></div>
+    </div>
+    <div class="lab">
+      <div class="card rail"><div class="hd"><h2>Strategies</h2><p>Share of the planned fuel volume hedged with each instrument.</p></div><div class="bd">
+        <div id="alines"></div>
+        <fieldset><legend>Market (common to all four)</legend>
+          <div class="ctl"><label for="E">Fuel budget <output id="Eo"></output></label><input type="range" id="E" min="100" max="1000" step="50" value="400"></div>
+          <div class="ctl"><label for="P0">Planned price P₀ <output id="P0o"></output></label><input type="range" id="P0" min="30" max="100" step="1" value="60"><small>USD per barrel (Brent equivalent). Volume = budget ÷ P₀.</small></div>
+          <div class="ctl"><label for="F">Forward price F <output id="Fo"></output></label><input type="range" id="F" min="30" max="100" step="0.5" value="60"></div>
+          <div class="ctl"><label for="K">Call strike K <output id="Ko"></output></label><input type="range" id="K" min="30" max="100" step="0.5" value="60"></div>
+          <div class="ctl"><label for="pr">Call premium <output id="pro"></output></label><input type="range" id="pr" min="0" max="15" step="0.25" value="4"><small>USD per barrel, paid at t₀ (ask).</small></div>
+          <div class="ctl"><label for="sig">Oil price risk σ until t₁ <output id="sigo"></output></label><input type="range" id="sig" min="5" max="80" step="1" value="30"><small>For the distribution only.</small></div>
+        </fieldset>
+        <div class="chips"><button class="chip" id="reset">Reset to case settings</button></div>
+      </div></div>
+      <div class="stack">
+        <div class="card"><div class="hd"><h2>Hedge construction</h2><p>Volumes in million barrels; premium in USD m.</p></div><div class="bd flush"><div class="tablewrap"><table id="ctbl"></table></div></div></div>
+
+        <div class="card"><div class="hd"><h2>Plot 1 · Business as usual: nobody is grounded</h2><p>Result against the fuel budget (USD m) for every oil price at t₁. All flights operate, so every hedge has an underlying purchase. Move the slider (or the cursor) to choose a price.</p></div>
+          <div class="chartwrap">
+            <div class="legend" id="leg1"></div>
+            <div class="chartscroll"><svg class="chart" id="c1" viewBox="0 0 820 440"></svg></div>
+            <div class="s1ctl"><div class="row"><label for="p1">Scenario: oil price at t₁</label><span class="v" id="p1v">–</span></div><input type="range" id="p1" min="15" max="105" step="0.5" value="60"></div>
+            <div class="readbar" id="rb1"></div>
+            <div class="riskbar" id="risk1"></div>
+          </div>
+        </div>
+
+        <div class="card" style="border-color:var(--loss)"><div class="hd"><h2>Plot 2 · COVID: flights grounded, hedges stay</h2><p>A share of flights is cancelled. The fuel that is not needed is not bought, so the exposure shrinks. The hedges were contracted on the planned volume and remain in place.</p></div>
+          <div class="bd" style="padding-bottom:4px">
+            <div class="ctl"><label for="g" style="font-size:15px">Severity: share of flights grounded <output id="go" style="font-size:15px"></output></label><input type="range" id="g" min="0" max="1" step="0.01" value="0.7"></div>
+            <div class="chips" id="gchips" style="margin-top:6px"><button class="chip" data-g="0">0% · no pandemic</button><button class="chip" data-g="0.3">30%</button><button class="chip" data-g="0.7">70%</button><button class="chip" data-g="0.9">90% · April 2020</button><button class="chip" data-g="1">100% · full grounding</button><button class="chip" id="crash">Oil crash: USD 25</button></div>
+          </div>
+          <div class="chartwrap">
+            <div class="legend" id="leg2"></div>
+            <div class="chartscroll"><svg class="chart" id="c2" viewBox="0 0 820 440"></svg></div>
+            <div class="s1ctl"><div class="row"><label for="p2">Scenario: oil price at t₁</label><span class="v" id="p2v">–</span></div><input type="range" id="p2" min="15" max="105" step="0.01" value="25"></div>
+            <div class="readbar" id="rb2"></div>
+            <div class="riskbar" id="risk2"></div>
+            <div class="riskwords" id="words2"></div>
+          </div>
+        </div>
+
+        <div class="readout" id="kpis"></div>
+
+        <div class="card"><div class="hd"><h2>Where the result comes from</h2><p id="decsub"></p></div>
+          <div class="chartwrap"><div class="legend" id="decleg"></div><div class="chartscroll"><svg class="chart" id="dec" viewBox="0 0 820 300"></svg></div><div class="tip" id="dtip" hidden></div></div></div>
+
+        <div class="card"><div class="hd"><h2>Result vs. severity of the pandemic</h2><p id="sevsub"></p></div>
+          <div class="chartwrap"><div class="legend" id="sevleg"></div><div class="chartscroll"><svg class="chart" id="sev" viewBox="0 0 820 330"></svg></div><div class="tip" id="stip" hidden></div></div></div>
+
+        <div class="card"><div class="hd"><h2>Scenario table</h2><p id="tsub"></p></div><div class="bd flush"><div class="tablewrap"><table id="stbl"></table></div></div></div>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:26px">
+      <div>
+        <h3 class="sub3" style="margin-top:0">Formulae (as in the forward and option hedge dashboards)</h3>
+        <div class="fbox"><div class="lbl">Notation</div>
+          <span class="formula block">Q  = budget ÷ P₀           planned volume (barrels)
+g  = share of flights grounded
+f, o = share of Q hedged with forwards / calls</span><dl class="flegend"><dt>Q</dt><dd>planned fuel volume (barrels)</dd><dt>budget</dt><dd>fuel budget in USD</dd><dt>P₀</dt><dd>budget (planned) price per barrel</dd><dt>g</dt><dd>share of flights grounded</dd><dt>f</dt><dd>share of Q hedged with forwards (swaps)</dd><dt>o</dt><dd>share of Q hedged with call options (caps)</dd></dl></div>
+        <div class="fbox"><div class="lbl">Base transaction: fuel actually bought</div>
+          <span class="formula block">(1 − g) · Q · (P₀ − P₁)</span><dl class="flegend"><dt>g</dt><dd>share of flights grounded</dd><dt>Q</dt><dd>planned fuel volume (barrels)</dd><dt>P₀</dt><dd>budget price per barrel</dd><dt>P₁</dt><dd>market price per barrel when the fuel is bought</dd></dl><p>Gain when the price falls, loss when it rises (the airline is short fuel, like the importer with a payable).</p></div>
+        <div class="fbox"><div class="lbl">Forward (FRA / swap), long fuel</div>
+          <span class="formula block">f · Q · (P₁ − F)</span><dl class="flegend"><dt>f</dt><dd>share of Q hedged with forwards</dd><dt>Q</dt><dd>planned fuel volume (barrels)</dd><dt>P₁</dt><dd>market price per barrel at maturity</dd><dt>F</dt><dd>forward (swap) price per barrel</dd></dl></div>
+        <div class="fbox"><div class="lbl">Long call (cap)</div>
+          <span class="formula block">if P₁ &gt; K:  o · Q · (P₁ − K) − o · Q · premium
+otherwise:  − o · Q · premium</span><dl class="flegend"><dt>o</dt><dd>share of Q hedged with call options</dd><dt>Q</dt><dd>planned fuel volume (barrels)</dd><dt>P₁</dt><dd>market price per barrel at maturity</dd><dt>K</dt><dd>strike (cap) price per barrel</dd><dt>premium</dt><dd>option premium per barrel</dd></dl><p>Overall result = base + forward + call. Note the volumes: the base uses (1 − g)·Q, the hedges use the planned Q.</p></div>
+      </div>
+      <div>
+        <h3 class="sub3" style="margin-top:0">From currency hedges to fuel hedges</h3>
+        <div class="card"><div class="bd flush tablewrap"><table>
+          <thead><tr><th>Option / forward dashboards</th><th style="text-align:left">Fuel case</th></tr></thead>
+          <tbody>
+            <tr><td>Spot S (USD per EUR)</td><td style="text-align:left;font-family:var(--sans)">Oil price P (USD per barrel)</td></tr>
+            <tr><td>Forward rate F, strike K</td><td style="text-align:left;font-family:var(--sans)">Forward price F, strike K</td></tr>
+            <tr><td>USD volume ÷ K → EUR notional</td><td style="text-align:left;font-family:var(--sans)">Barrels Q = budget ÷ P₀</td></tr>
+            <tr><td>Premium in USD pips × notional</td><td style="text-align:left;font-family:var(--sans)">Premium in USD per barrel × barrels</td></tr>
+            <tr><td>÷ S₁ to convert into EUR</td><td style="text-align:left;font-family:var(--sans)">Not needed: results stay in USD</td></tr>
+            <tr><td>Importer: long EUR call</td><td style="text-align:left;font-family:var(--sans)">Airline (short fuel): long fuel call</td></tr>
+          </tbody></table></div></div>
+        <div class="note"><span class="mk">Note</span><p><b>Simplifications.</b> The time value of money is ignored (premium at t₀ and payoff at t₁ are simply added); no basis risk between crude and jet fuel; no currency translation; one hedge maturity. Revenues lost through grounding are not shown. The plots isolate what the <em>fuel hedge</em> does.</p></div>
+        <div class="note"><span class="mk">Reality</span><p>The labels follow the classroom exercise. In 2020 Lufthansa mainly used option structures, Qantas was largely hedged and moved to options in April, Emirates had stopped hedging in 2009 but its parent ICD still reported an AED 2.2bn hedging loss for H1 2020, and Delta, like American and United, had largely abandoned fuel hedging before the pandemic.</p></div>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We compared 100% forwards (Delta), 60% forwards (Qantas), 30% forwards plus 70% calls (Lufthansa) and no hedge (Emirates) with and without grounding, and split each result into fuel bought, effective hedge and over-hedge.</p></div><div class="c"><div class="t">What we learned</div><p>With no grounding, Delta's full forward hedge removes all risk. At the default 70% grounded and oil at USD 25, Delta does worst and unhedged Emirates best: forwards lose on the full planned volume while the fuel saving shrinks with each grounded flight.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The model ignores the time value of money, basis risk, currency translation and lost ticket revenues, and uses one hedge maturity. The airline labels describe classroom strategies, not the carriers' actual 2020 books, and the risk figures assume a lognormal oil price.</p></div></div></div>
+  </section>
+
+  <section class="block" id="questions">
+    <h2 class="sec"><span class="n">5</span>Working tasks</h2>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We answer six tasks that run from the exposure (step 1) through instruments and Lufthansa's ladder (steps 2–3) to concrete lab settings, such as 90% grounded at USD 25 oil, and policy questions on unwinding and IFRS 9.</p></div><div class="c"><div class="t">Why this step</div><p>The tasks force us to combine the facts, the instrument logic and the lab results into an argument a treasurer could defend, which is what an exam or a board discussion will demand.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want to practise reading the hedge-to-exposure ratio, ranking strategies under joint price and volume shocks, and deriving policy conclusions on hedging after 2020.</p></div></div></div>
+    <ol class="qs">
+      <li>Why is fuel price risk so important for airlines, and why can airlines not simply pass higher fuel costs on to passengers? Why are non-US airlines doubly exposed?</li>
+      <li>Compare forwards, call options and collars for a fuel buyer. Which airline in the lab has the lowest risk in Plot 1, and what does it give up?
+        <details class="ans"><summary>Hint from the lab</summary><p>With 0% grounded, Delta (100% forwards) is flat at zero: no risk, no upside. Lufthansa keeps most of the gain from falling prices but pays the premium.</p></details></li>
+      <li>Describe Lufthansa's hedging strategy. Why might a rolling 24-month ladder and options be a sensible choice?</li>
+      <li>Set the severity to 90% and the oil price to USD 25. Rank the four airlines. Which one is now "speculating"? Explain with the hedge-to-exposure ratio.
+        <details class="ans"><summary>Hint from the lab</summary><p>Delta holds forwards on 10× the fuel it still needs; it loses roughly USD 230m on the hedge with almost no offsetting fuel saving. Emirates loses nothing on hedges. Lufthansa's loss is capped by the option premium.</p></details></li>
+      <li>At which severity does each strategy turn from a hedge into a speculative position? What should a treasurer do once that happens (unwind, reverse, keep)? What does IFRS 9 require?</li>
+      <li>Use the price chart in section 4: by how much did Brent and jet fuel fall between January and April 2020? Load the April 2020 price into Plot 2 at 90% grounded and compare the airlines. What happened to airlines that stopped hedging when prices doubled in 2022?</li>
+      <li>After 2020 several airlines cut or stopped hedging. Is that the right lesson? What conditions must hold for hedging to work?</li>
+    </ol>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We applied the lab and the case material to explain fuel risk, compare instruments, rank the four airlines under a severe pandemic and assess what treasurers should change after 2020.</p></div><div class="c"><div class="t">What we learned</div><p>Good answers show that over-hedging turns a hedge into speculation, that forward losses peak exactly when volume and price fall together, and that options and layering limit the damage without removing it.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The lab hints give one model answer under stylised assumptions. Questions 5 and 6 need judgment: whether to unwind, reverse or keep positions, and whether to stop hedging, depend on liquidity, accounting and the airline's investment plans.</p></div></div></div>
+  </section>
+
+  <section class="block" id="takeaways">
+    <h2 class="sec"><span class="n">6</span>Key takeaways</h2>
+    <div class="takeaways">
+      <div class="tk"><h4>A hedge needs a predictable cash flow</h4><p>Hedging works only if the hedged transaction actually takes place. Forecast reliability (volume) is as important as price risk. Hedge what you are reasonably sure to buy, not your budget.</p></div>
+      <div class="tk"><h4>Over-hedging is speculation</h4><p>Once the exposure falls below the hedge volume, the excess is an open position. With forwards it loses one dollar for every dollar the oil price falls, with no fuel saving to offset it.</p></div>
+      <div class="tk"><h4>Volume shocks and price shocks are correlated</h4><p>In a pandemic or recession, fewer flights and lower oil prices arrive together. Forwards then lose exactly when the underlying disappears: the worst possible combination.</p></div>
+      <div class="tk"><h4>Options are insurance against quantity risk</h4><p>The premium buys the right to walk away. When the fuel is not needed, the loss is limited to the premium, which is why airlines with option programmes lost less than forward hedgers.</p></div>
+      <div class="tk"><h4>Layer and stay flexible</h4><p>Lower hedge ratios for distant months, rolling tranches, and limits on the hedge-to-forecast ratio reduce the damage when forecasts turn out wrong. Plan how to unwind before you need to.</p></div>
+      <div class="tk"><h4>Liquidity and accounting matter</h4><p>Forward losses trigger margin calls when cash is scarcest; IFRS 9 moves losses on hedges without an expected purchase straight into P&amp;L. Hedging policy needs a crisis playbook, not only a target ratio.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="further">
+    <h2 class="sec"><span class="n">7</span>Extended materials</h2>
+    <ul class="reading">
+      <li><span class="tag">Research</span>Carter, D.A., Rogers, D.A. &amp; Simkins, B.J. (2006). Hedging and value in the U.S. airline industry. <i>Journal of Applied Corporate Finance</i>, 18(4), 21–33.<span class="why">Jet fuel hedging and firm value; the hedging premium and how it arises.</span></li>
+      <li><span class="tag">Industry</span>IATA Treasury Working Group (2020). Over-hedging under COVID-19.<span class="why">IFRS 9 consequences of hedges without an expected purchase; unwinding vs. keeping positions.</span></li>
+      <li><span class="tag">Industry</span>Kokonis, R.J. (2024). Airline fuel hedging: hedging relevance to asset financing. AirTrav Inc., Airline Economics Growth Frontiers, Singapore.<span class="why">Instruments, hedge ratio survey (May 2024), lessons from past crises.</span></li>
+      <li><span class="tag">News</span><a href="https://www.eurofinance.com/news/covid-19-puts-airline-hedge-strategies-under-new-focus">Dunbar, N. &amp; Singh, M. (2020). Covid-19 puts airline hedge strategies under new focus. EuroFinance, 20 April.</a><span class="why">Hedge ratios and hedge prices of European airlines; Lufthansa's CFO on options.</span></li>
+      <li><span class="tag">News</span><a href="https://www.eurofinance.com/news/european-airlines-may-quit-fuel-hedging-after-4-66-billion-in-losses">Dunbar, N. &amp; Singh, M. (2020). European airlines may quit fuel hedging after $4.66 billion in losses. EuroFinance, 1 December.</a><span class="why">Over-hedging losses of IAG, Lufthansa, Air France-KLM, Ryanair, easyJet.</span></li>
+      <li><span class="tag">News</span><a href="https://www.eurofinance.com/news/asia-pacific-airlines-hit-by-3-2-billion-fuel-hedging-losses">EuroFinance (2021). Asia Pacific airlines hit by $3.2 billion fuel hedging losses. 26 January.</a><span class="why">Qantas, Singapore Airlines, Cathay Pacific, Emirates (via ICD).</span></li>
+      <li><span class="tag">Blog</span><a href="https://valuesque.com/2021/09/04/coronavirus-beware-of-the-overhedging-effect/">Valuesque (2021). Coronavirus: Beware of the over-hedging effect!</a></li>
+      <li><span class="tag">Company</span><a href="https://investor-relations.lufthansagroup.com/en/corporate-facts/financial-strategy-value-based-management/maintain-financial-stabilty/hedging-of-financial-risks.html">Lufthansa Group Investor Relations: Hedging of financial risks.</a><span class="why">Current fuel hedging policy: 24 months, monthly tranches, target ratio.</span></li>
+      <li><span class="tag">Data</span><a href="https://fred.stlouisfed.org/series/MJFUELUSGULF">U.S. EIA via FRED: Kerosene-Type Jet Fuel Prices, U.S. Gulf Coast (MJFUELUSGULF)</a> and <a href="https://fred.stlouisfed.org/series/MCOILBRENTEU">Crude Oil Prices: Brent – Europe (MCOILBRENTEU)</a>.<span class="why">Monthly price data used in the price chart of section 4.</span></li>
+      <li><span class="tag">Dashboards</span>Forward hedge, Option hedge and the AIFS case (GFM dashboards).<span class="why">The same formulas and payoff layout, applied to currencies; AIFS shows volume risk in currency hedging.</span></li>
+    </ul>
+  </section>
+
+  <div class="footer"><span>Stylised classroom model: four identical airlines, one hedge maturity, results against the fuel budget in USD. Real-world figures as reported by the sources listed.</span><span>Case study dashboard · Assoc. Prof. PD Dr. Jakob Müllner · own calculation.</span></div>
+
+</div>
+
+<script>
+/* ===== shared helpers (identical in every case dashboard) ===== */
+const $=id=>document.getElementById(id);
+const nf=(x,d=0)=>(Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(x,d=0)=>{const r=Math.abs(x)<0.5*Math.pow(10,-d);return (r?'':x>0?'+':'−')+nf(Math.abs(x),d);};
+const mn=(x,d=0)=>(x<0&&Math.abs(x)>=0.5*Math.pow(10,-d)?'−':'')+nf(Math.abs(x),d);   // minus sign, no plus
+const pc=(x,d=1)=>nf(x*100,d)+'%';
+const spc=(x,d=1)=>sg(x*100,d)+'%';
+const cls=(x,t=1e-9)=>x<-t?'neg':x>t?'pos':'';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function niceStep(span,n){const s0=span/n,mag=Math.pow(10,Math.floor(Math.log10(s0)));return [1,2,2.5,5,10].map(f=>f*mag).find(s=>s>=s0)||10*mag;}
+function niceTicks(lo,hi,n=6){if(!(hi>lo)){hi=lo+1;}const st=niceStep(hi-lo,n);const t=[];for(let v=Math.floor(lo/st+1e-9)*st;v<=hi+st*1e-6;v+=st)t.push(+v.toFixed(10));if(t[t.length-1]<hi-1e-9)t.push(+(t[t.length-1]+st).toFixed(10));return t;}
+function bindRange(id,fmt,cb){const el=$(id),o=$(id+'o');const f=()=>{if(o)o.textContent=fmt(parseFloat(el.value));};el.addEventListener('input',()=>{f();cb();});f();return el;}
+function val(id){return parseFloat($(id).value);}
+function setVal(id,v){const el=$(id);el.value=v;el.dispatchEvent(new Event('input'));}
+function press(groupSel,btn){document.querySelectorAll(groupSel).forEach(b=>b.setAttribute('aria-pressed',b===btn));}
+function tipAt(tip,host,ev,html){tip.innerHTML=html;tip.hidden=false;const b=host.getBoundingClientRect();let lx=ev.clientX-b.left+14;if(lx>b.width-220)lx=ev.clientX-b.left-230;tip.style.left=Math.max(4,lx)+'px';tip.style.top=(ev.clientY-b.top+12)+'px';}
+function svgPt(svg,ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* Generic line chart. o = {W,H,m:{l,r,t,b}, x:{lo,hi,ticks,fmt,label}, y:{lo,hi,fmt,label,pad}, series:[{pts,color,width,dash,opacity,area}], vlines:[{x,label,color,dy}], bands:[{x0,x1,fill,label}], zero:true}
+   Returns scales {X,Y,lo,hi,svgStr}. Writes into svg element unless o.noWrite. */
+function lineChart(svg,o){
+  const W=o.W||820,H=o.H||380,m=Object.assign({l:64,r:24,t:22,b:44},o.m||{});
+  let ylo=o.y&&o.y.lo!==undefined?o.y.lo:Infinity, yhi=o.y&&o.y.hi!==undefined?o.y.hi:-Infinity;
+  if(!(o.y&&o.y.lo!==undefined&&o.y.hi!==undefined)){
+    o.series.forEach(s=>s.pts.forEach(p=>{if(isFinite(p[1])){if(!(o.y&&o.y.lo!==undefined))ylo=Math.min(ylo,p[1]);if(!(o.y&&o.y.hi!==undefined))yhi=Math.max(yhi,p[1]);}}));
+    if(o.zero!==false){ylo=Math.min(ylo,0);yhi=Math.max(yhi,0);}
+    const pad=(yhi-ylo)*((o.y&&o.y.pad)!==undefined?o.y.pad:0.06)||1;if(!(o.y&&o.y.lo!==undefined))ylo-=pad;if(!(o.y&&o.y.hi!==undefined))yhi+=pad;
+  }
+  const yt=niceTicks(ylo,yhi,o.y&&o.y.n||6);if(!(o.y&&o.y.fixed)){ylo=Math.min(ylo,yt[0]);yhi=Math.max(yhi,yt[yt.length-1]);}
+  const X=x=>m.l+(x-o.x.lo)/(o.x.hi-o.x.lo)*(W-m.l-m.r), Y=y=>m.t+(yhi-y)/(yhi-ylo)*(H-m.t-m.b);
+  const yf=(o.y&&o.y.fmt)||(v=>nf(v)), xf=o.x.fmt||(v=>nf(v,2));
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
+  (o.bands||[]).forEach(b=>{s+=`<rect x="${X(b.x0)}" y="${m.t}" width="${X(b.x1)-X(b.x0)}" height="${H-m.t-m.b}" fill="${b.fill||'var(--panel)'}"/>`;if(b.label)s+=`<text x="${X(b.x0)+6}" y="${m.t+13}" font-size="10.5">${b.label}</text>`;});
+  yt.forEach(t=>{if(t<ylo-1e-9||t>yhi+1e-9)return;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text class="mono" x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" font-size="10.5">${yf(t)}</text>`;});
+  (o.x.ticks||niceTicks(o.x.lo,o.x.hi,8)).forEach(t=>{if(t<o.x.lo-1e-9||t>o.x.hi+1e-9)return;s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)" stroke-dasharray="${o.x.grid===false?'0':'2 3'}" opacity="${o.x.grid===false?0:1}"/><text class="mono" x="${X(t)}" y="${H-m.b+17}" text-anchor="middle" font-size="10.5">${xf(t)}</text>`;});
+  if(ylo<0&&yhi>0)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  (o.vlines||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${m.t}" y2="${H-m.b}" stroke="${v.color||'var(--muted)'}" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>`;if(v.label)s+=`<text x="${X(v.x)+5}" y="${m.t+13+(v.dy||0)}" font-size="10.5" style="fill:${v.color||'var(--muted)'};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">${v.label}</text>`;});
+  if(o.under)s+=o.under(X,Y);
+  o.series.forEach(se=>{const pts=se.pts.filter(p=>isFinite(p[1]));if(!pts.length)return;const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+    if(se.area)s+=`<path d="${d} L${X(pts[pts.length-1][0]).toFixed(1)} ${Y(se.areaBase||0)} L${X(pts[0][0]).toFixed(1)} ${Y(se.areaBase||0)} Z" fill="${se.area}" stroke="none"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.width||2}" ${se.dash?`stroke-dasharray="${se.dash}"`:''} opacity="${se.opacity||1}" stroke-linejoin="round"/>`;
+    if(se.dots)pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${se.dots}" fill="${se.color}" stroke="#fff" stroke-width="1.5"/>`);});
+  if(o.over)s+=o.over(X,Y);
+  if(o.y&&o.y.label)s+=`<text x="${m.l-48}" y="${m.t}" font-size="10.5" transform="rotate(-90 ${m.l-48} ${m.t})" text-anchor="end" style="dominant-baseline:hanging">${o.y.label}</text>`;
+  if(o.x.label)s+=`<text x="${(W+m.l-m.r)/2}" y="${H-6}" font-size="10.5" text-anchor="middle">${o.x.label}</text>`;
+  s+=`<rect class="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" style="cursor:crosshair"/><g class="dyn" style="pointer-events:none"></g>`;
+  if(!o.noWrite)svg.innerHTML=s;
+  return {X,Y,lo:ylo,hi:yhi,W,H,m,inv:px=>o.x.lo+(px-m.l)/(W-m.l-m.r)*(o.x.hi-o.x.lo)};
+}
+/* crosshair hover on a lineChart: fn(xValue) returns {svg:string, tip:html} */
+function hover(svg,sc,tip,fn,onClick){
+  const hit=svg.querySelector('.hit'),dyn=svg.querySelector('.dyn'),host=svg.closest('.chartwrap')||svg.parentNode;
+  if(!hit)return;
+  hit.addEventListener('mousemove',ev=>{const p=svgPt(svg,ev);const x=sc.inv(p.x);const r=fn(x);dyn.innerHTML=r.svg||'';if(tip&&r.tip)tipAt(tip,host,ev,r.tip);});
+  hit.addEventListener('mouseleave',()=>{dyn.innerHTML='';if(tip)tip.hidden=true;if(fn.leave)fn.leave();});
+  if(onClick)hit.addEventListener('click',ev=>{const p=svgPt(svg,ev);onClick(sc.inv(p.x));});
+}
+function legend(el,items){el.innerHTML=items.map(it=>`<span><i class="${it.box?'box':it.dash?'dash':''}" style="${it.dash?'border-color':'background'}:${it.c};${it.h?'height:'+it.h+'px':''}"></i>${it.t}</span>`).join('');}
+function normCdf(x){const t=1/(1+0.2316419*Math.abs(x)),d=0.3989422804014327*Math.exp(-x*x/2);let p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>0?1-p:p;}
+
+/* RiskDist (identical to the Option Hedge dashboard): sideways outcome distribution sharing the P/L chart's y-axis.
+   S_t1 = S0 · exp(σ·z + μ), μ = σ²/2 by default (centres 1/S; linear exposures pass μ = −σ²/2 so that E[S_t1] = S0), z ~ N(0,1) on a fixed quantile grid (deterministic, no random numbers). */
+const RiskDist=(function(){
+  function normInv(p){
+    const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],
+          b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+          c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+          d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+    const pl=0.02425;let q,r;
+    if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  }
+  const N=3000;let zs=null;
+  function rates(S0,sig,drift){if(!zs){zs=[];for(let i=0;i<N;i++)zs.push(normInv((i+0.5)/N));}
+    const mu=drift===undefined?sig*sig/2:drift;return zs.map(z=>S0*Math.exp(sig*z+mu));}
+  function analyse(vals,yLo,yHi){
+    const R=(yHi-yLo)||1, n=vals.length, v=vals.slice().sort((a,b)=>a-b);
+    let mean=0;v.forEach(x=>mean+=x);mean/=n;let vr=0;v.forEach(x=>vr+=(x-mean)*(x-mean));const sd=Math.sqrt(vr/n);
+    if(Math.abs(mean)<=1e-4*Math.max(sd,1))mean=0;
+    const eps=0.0015*R, atoms=[], cont=[];let i=0;
+    while(i<n){let j=i;while(j+1<n&&v[j+1]-v[i]<=eps)j++;const cnt=j-i+1;
+      if(cnt/n>=0.03){let s=0;for(let k=i;k<=j;k++)s+=v[k];atoms.push({y:s/cnt,p:cnt/n});}else for(let k=i;k<=j;k++)cont.push(v[k]);
+      i=j+1;}
+    const h=0.014*R, G=220, grid=[];
+    const lo=yLo-0.02*R, hi=yHi+0.02*R;
+    for(let g=0;g<=G;g++){const y=lo+(hi-lo)*g/G;let f=0;
+      for(const x of cont){const u=(y-x)/h;if(u>-4&&u<4)f+=Math.exp(-0.5*u*u);}
+      grid.push({y,f:f/(n*h*Math.sqrt(2*Math.PI))});}
+    return {v,mean,sd,atoms,grid,contMass:cont.length/n};
+  }
+  function fAt(an,y){const g=an.grid;if(y<=g[0].y||y>=g[g.length-1].y)return 0;
+    const t=(y-g[0].y)/(g[g.length-1].y-g[0].y)*(g.length-1),i=Math.floor(t),w=t-i;return g[i].f*(1-w)+g[Math.min(i+1,g.length-1)].f*w;}
+  function atomAt(an,y,R){return an.atoms.find(a=>Math.abs(a.y-y)<=0.004*R);}
+  function pWorse(an,y,R){const tol=0.0015*R;let lo=0,hi=an.v.length;while(lo<hi){const m=(lo+hi)>>1;if(an.v[m]<y-tol)lo=m+1;else hi=m;}return lo/an.v.length;}
+  function peak(an){let p=0;an.grid.forEach(g=>{if(g.f>p)p=g.f;});return p;}
+  function draw(o){
+    const R=o.yHi-o.yLo, wA=(o.X1-o.X0)*0.9, top=o.Y(o.yHi), bot=o.Y(o.yLo);
+    const pU=peak(o.U), pH=peak(o.H);
+    const maxP=pU>0?Math.max(pU,Math.min(pH,3*pU)):(pH||1);
+    const xOf=f=>o.X1-Math.min(f/maxP,1.06)*wA;
+    let s=`<clipPath id="${o.id}-cp"><rect x="${o.X0-4}" y="${top}" width="${o.X1-o.X0+40}" height="${bot-top}"/></clipPath><g clip-path="url(#${o.id}-cp)">`;
+    s+=`<line x1="${o.X1}" x2="${o.X1}" y1="${top}" y2="${bot}" stroke="#9aa4b1" stroke-width="1.2"/>`;
+    const area=(an,col,dash,fill)=>{if(an.contMass<0.002)return '';const pts=an.grid.map(g=>`${xOf(g.f).toFixed(1)} ${o.Y(g.y).toFixed(1)}`);
+      return `<path d="M${o.X1} ${o.Y(an.grid[0].y)} L${pts.join(' L')} L${o.X1} ${o.Y(an.grid[an.grid.length-1].y)} Z" fill="${fill}" stroke="none"/>`+
+             `<path d="M${pts.join(' L')}" fill="none" stroke="${col}" stroke-width="2.2" ${dash?'stroke-dasharray="6 4"':''}/>`;};
+    s+=area(o.U,o.colU,true,o.fillU||'rgba(31,111,139,.08)');
+    s+=area(o.H,o.colH,false,o.fillH||'rgba(26,36,51,.08)');
+    const atomsSvg=(an,col)=>an.atoms.map(a=>{const xe=o.X1-a.p*wA,y=o.Y(a.y);
+      return `<line x1="${o.X1}" x2="${xe}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="6" stroke-linecap="round" opacity=".85"/>`+
+             `<text x="${xe}" y="${y-9}" font-size="12" style="fill:${col};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px">${a.p>0.995?'100% · certain':Math.round(a.p*100)+'%'}</text>`;}).join('');
+    s+=atomsSvg(o.U,o.colU)+atomsSvg(o.H,o.colH);
+    if(pH>3*pU&&pU>0)s+=`<text x="${o.X0}" y="${top+14}" font-size="11">◄ hedged peak off scale</text>`;
+    const br=(an,col,dx)=>{const a=o.Y(an.mean+an.sd),b=o.Y(an.mean-an.sd),m=o.Y(an.mean),x=o.X1+dx;
+      if(an.sd<R*0.002)return `<circle cx="${x}" cy="${m}" r="3" fill="${col}"/>`;
+      return `<line x1="${x}" x2="${x}" y1="${a}" y2="${b}" stroke="${col}" stroke-width="2.5"/><line x1="${x-4}" x2="${x+4}" y1="${a}" y2="${a}" stroke="${col}" stroke-width="2"/><line x1="${x-4}" x2="${x+4}" y1="${b}" y2="${b}" stroke="${col}" stroke-width="2"/><circle cx="${x}" cy="${m}" r="3.5" fill="#fff" stroke="${col}" stroke-width="2"/>`;};
+    s+=br(o.U,o.colU,9)+br(o.H,o.colH,19);
+    s+='</g>';
+    const pos=(an,y)=>{const at=atomAt(an,y,R);return at?[o.X1-at.p*wA,o.Y(at.y)]:[xOf(fAt(an,y)),o.Y(y)];};
+    const inR=y=>y>=o.yLo&&y<=o.yHi;
+    [[o.U,o.curU,o.colU],[o.H,o.curH,o.colH]].forEach(([an,y,col])=>{if(!inR(y))return;const [x,yy]=pos(an,y);
+      s+=`<line x1="${o.chartX}" x2="${x}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="1.3" stroke-dasharray="2 4" opacity=".9"/>`;});
+    [[o.U,o.curU,o.colU],[o.H,o.curH,o.colH]].forEach(([an,y,col])=>{if(!inR(y))return;const [x,yy]=pos(an,y);
+      s+=`<circle cx="${x}" cy="${yy}" r="7" fill="${col}" stroke="#fff" stroke-width="2.5"/>`;});
+    s+=`<text x="${(o.X0+o.X1)/2}" y="${top-4}" text-anchor="middle" font-size="12.5" style="font-weight:600">Distribution of outcomes</text>`;
+    s+=`<text x="${(o.X0+o.X1)/2}" y="${bot+20}" text-anchor="middle" font-size="12">◄ more likely</text>`;
+    return s;
+  }
+  const cache={};
+  function get(key,fn){if(!cache[key]){const ks=Object.keys(cache);if(ks.length>40)ks.forEach(k=>delete cache[k]);cache[key]=fn();}return cache[key];}
+  return {rates,analyse,draw,pWorse,get};
+})();
+
+/* ===== Case 6: Airline fuel hedging & COVID ===== */
+(function(){
+/* ---- survey chart ---- */
+(function(){
+  const D=[['Lufthansa Group',80],['Qantas',80],['Air New Zealand',75],['easyJet',69],['Air France-KLM',67],['Ryanair',65],['Wizz Air',62],['IAG (network, up to)',60],['Southwest',58],['Cathay Pacific',38],['Japan Airlines',35],['Air Canada',30],['Turkish Airlines',20],['Air India',20],['SAS',0],['IndiGo',0],['Other US airlines',0],['Emirates',null]];
+  const W=520,H=330,L=150,R=40,T=6,bh=(H-T-20)/D.length,x=v=>L+v/100*(W-L-R);
+  let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;[0,25,50,75,100].forEach(t=>s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H-18}" stroke="var(--rule)"/><text class="mono" x="${x(t)}" y="${H-4}" text-anchor="middle" font-size="10">${t}%</text>`);
+  D.forEach(([n,v],i)=>{const y=T+i*bh;const hi=/Lufthansa|Qantas|Emirates|US airlines/.test(n);
+    s+=`<text x="${L-6}" y="${y+bh*0.7}" text-anchor="end" font-size="11" style="fill:var(--ink);font-weight:${hi?700:400}">${n}</text>`;
+    if(v)s+=`<rect x="${x(0)}" y="${y+bh*0.15}" width="${x(v)-x(0)}" height="${bh*0.7}" rx="2" fill="${hi?'var(--c5)':'var(--c1)'}" opacity="${hi?1:.65}"/>`;
+    s+=`<text class="mono" x="${x(v||0)+4}" y="${y+bh*0.7}" font-size="10" style="fill:var(--ink)">${v===null?'n/a · no hedging':v+'%'}</text>`;});
+  $('survey').innerHTML=s;
+})();
+
+/* ---- Lufthansa ladder ---- */
+function ladder(){
+  const t=val('lt'),H=val('lh'),c=val('lg'),m=val('lm');
+  $('lto').textContent=pc(t,0);$('lho').textContent=H+' months';$('lgo').textContent=pc(c,0)+' of plan';$('lmo').textContent=m+' months';
+  const M=24,W=820,Hh=320,L=50,R=16,T=18,B=40,bw=(W-L-R)/M,y=v=>T+(1.25-v)/1.25*(Hh-T-B);
+  let s=`<rect width="${W}" height="${Hh}" fill="#fff"/>`;[0,0.25,0.5,0.75,1,1.25].forEach(v=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text class="mono" x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10.5">${pc(v,0)}</text>`);
+  let over=0,plan=0,hedged=0;const rows=[];
+  for(let k=1;k<=M;k++){const r=k<=H?t*(H-k+1)/H:0,need=k<=m?c:1,x=L+bw*(k-1);plan+=1;hedged+=r;const ov=Math.max(0,r-need);over+=ov;rows.push({k,r,need,ov});
+    const eff=Math.min(r,need);
+    s+=`<rect x="${x+bw*0.14}" y="${y(eff)}" width="${bw*0.72}" height="${y(0)-y(eff)}" fill="var(--c5)" opacity=".75"/>`;
+    if(ov>0)s+=`<rect x="${x+bw*0.14}" y="${y(r)}" width="${bw*0.72}" height="${y(eff)-y(r)}" fill="var(--loss)"/>`;
+    if(k%2===1||M<=12)s+=`<text class="mono" x="${x+bw/2}" y="${Hh-B+15}" text-anchor="middle" font-size="9.5">M+${k}</text>`;
+    s+=`<rect class="hb" data-k="${k-1}" x="${x}" y="${T}" width="${bw}" height="${Hh-T-B}" fill="transparent"/>`;}
+  s+=`<path d="M${rows.map((r,i)=>`${L+bw*i} ${y(r.need)} L${L+bw*(i+1)} ${y(r.need)}`).join(' L')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  s+=`<text x="${W-R}" y="${Hh-6}" text-anchor="end" font-size="10.5">Months ahead</text>`;
+  $('ladder').innerHTML=s;
+  const tip=$('ltip'),host=$('ladder').closest('.chartwrap');
+  $('ladder').querySelectorAll('.hb').forEach(el=>{const r=rows[+el.dataset.k];el.addEventListener('mousemove',ev=>tipAt(tip,host,ev,`<b>M+${r.k}</b><div class="row"><span>Hedged (of plan)</span><span>${pc(r.r,0)}</span></div><div class="row"><span>Fuel needed</span><span>${pc(r.need,0)}</span></div><div class="row"><span>Over-hedged</span><span>${pc(r.ov,0)}</span></div>`));el.addEventListener('mouseleave',()=>tip.hidden=true);});
+  legend($('llegend'),[{c:'var(--c5)',t:'Hedge with underlying purchase',box:1},{c:'var(--loss)',t:'Hedge without purchase (over-hedge)',box:1},{c:'var(--ink)',t:'Fuel actually needed',h:3}]);
+  $('lwords').innerHTML=`<p>Over the next 24 months the ladder covers <b>${pc(hedged/plan,0)}</b> of planned consumption on average. ${over>0.0001?`With consumption at ${pc(c,0)} for ${m} months, <b>${nf(over/plan*100,1)}% of two years' planned fuel</b> is hedged but will never be bought. These positions are no longer hedges: they gain or lose with the oil price on their own.`:'All hedges are matched by planned purchases.'}</p><p>The near months, which are hedged most heavily, are exactly the months hit first by a sudden shock. Layering limits the damage in distant months, but cannot protect the near ones.</p>`;
+}
+['lt','lh','lg','lm'].forEach(k=>$(k).addEventListener('input',ladder));
+$('lCovid').onclick=()=>{$('lg').value=0.2;$('lm').value=12;ladder();};$('lPlan').onclick=()=>{$('lg').value=1;ladder();};
+ladder();
+
+/* ---- COVID lab ---- */
+const AIR=[{k:'qf',n:'Qantas',f:0.6,o:0,c:'var(--c4)',d:'60% forwards'},{k:'dl',n:'Delta',f:1,o:0,c:'var(--c1)',d:'100% forwards'},{k:'lufth',n:'Lufthansa',f:0.3,o:0.7,c:'var(--c5)',d:'30% forwards + 70% calls'},{k:'ek',n:'Emirates',f:0,o:0,c:'var(--c2)',d:'no hedge'}];
+const DEF={E:400,P0:60,F:60,K:60,pr:4,sig:30};
+$('alines').innerHTML=AIR.map(a=>`<fieldset><legend style="color:${a.c}">${a.n} <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)" id="${a.k}d"></span></legend>
+  <div class="ctl"><label for="${a.k}f">Forwards <output id="${a.k}fo"></output></label><input type="range" id="${a.k}f" min="0" max="1" step="0.05" value="${a.f}" style="accent-color:${a.c}"></div>
+  <div class="ctl"><label for="${a.k}o">Call options <output id="${a.k}oo"></output></label><input type="range" id="${a.k}o" min="0" max="1" step="0.05" value="${a.o}" style="accent-color:${a.c}"></div></fieldset>`).join('');
+let sel='lufth',p1=60,p2=25;
+function P(){const p={};Object.keys(DEF).forEach(k=>p[k]=val(k));p.sig/=100;p.Q=p.E/p.P0;p.g=val('g');p.air=AIR.map(a=>({...a,f:val(a.k+'f'),o:val(a.k+'o')}));return p;}
+function res(P1,p,a,g){const base=(1-g)*p.Q*(p.P0-P1),fwd=a.f*p.Q*(P1-p.F),opt=a.o*p.Q*(Math.max(P1-p.K,0)-p.pr);return {base,fwd,opt,hed:fwd+opt,tot:base+fwd+opt};}
+const m=v=>sg(v,1)+'m';
+function readouts(p){
+  Object.keys(DEF).forEach(k=>{});$('Eo').textContent='USD '+p.E+'m';$('P0o').textContent=p.P0.toFixed(0);$('Fo').textContent=p.F.toFixed(1);$('Ko').textContent=p.K.toFixed(1);$('pro').textContent=p.pr.toFixed(2);$('sigo').textContent=pc(p.sig,0);$('go').textContent=pc(p.g,0);
+  p.air.forEach(a=>{$(a.k+'fo').textContent=pc(a.f,0);$(a.k+'oo').textContent=pc(a.o,0);const t=a.f+a.o;$(a.k+'d').textContent=`· ${pc(t,0)} hedged${t>1.0001?' (over plan!)':''}`;});
+  document.querySelectorAll('#gchips .chip[data-g]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.g-p.g)<0.005));
+  let t='<thead><tr><th>Airline</th><th>Forwards</th><th>Calls</th><th>Hedge ratio</th><th>Premium paid</th><th>Fuel needed (COVID)</th><th>Hedge ÷ need</th></tr></thead><tbody>';
+  p.air.forEach(a=>{const h=a.f+a.o,need=(1-p.g),r=need>0?h/need:Infinity;t+=`<tr><td style="color:${a.c};font-weight:700">${a.n}</td><td>${nf(a.f*p.Q,2)}m bbl</td><td>${nf(a.o*p.Q,2)}m bbl</td><td>${pc(h,0)}</td><td>${nf(a.o*p.Q*p.pr,1)}</td><td>${nf(need*p.Q,2)}m bbl</td><td class="${r>1.0001?'neg':''}">${h===0?'–':isFinite(r)?pc(r,0):'∞'}</td></tr>`;});
+  $('ctbl').innerHTML=t+`</tbody>`;
+}
+function plot(id,p,g,state,legId,rbId,riskId,lo0=15,hi0=105){
+  const W=820,H=440,PX0=W-250+28,PX1=W-34,xs=[];for(let i=0;i<=180;i++)xs.push(lo0+(hi0-lo0)*i/180);
+  const ser=p.air.map(a=>xs.map(x=>[x,res(x,p,a,g).tot])),base=xs.map(x=>[x,(1-g)*p.Q*(p.P0-x)]);
+  let ymin=Infinity,ymax=-Infinity;ser.concat([base]).forEach(s=>s.forEach(q=>{ymin=Math.min(ymin,q[1]);ymax=Math.max(ymax,q[1]);}));const pad=(ymax-ymin)*0.08||10;ymin-=pad;ymax+=pad;
+  const svg=$(id);
+  const sc=lineChart(svg,{W,H,m:{l:84,r:250,t:24,b:46},x:{lo:lo0,hi:hi0,ticks:[15,25,35,45,55,65,75,85,95,105],fmt:v=>String(v),label:'Oil price at t₁ (USD per barrel)'},y:{lo:ymin,hi:ymax,fixed:true,fmt:v=>nf(v),label:'Result vs. fuel budget (USD m)'},
+    vlines:[{x:p.P0,label:'P₀ '+p.P0,color:'#5b6b7a'},{x:p.K,label:'K '+p.K,color:'#9a6a16',dy:15}],
+    series:[{pts:base,color:'var(--faint)',width:1.6,dash:'6 4'}].concat(p.air.map((a,i)=>({pts:ser[i],color:a.c,width:a.k===sel?3.6:2.2,opacity:a.k===sel?1:.85})))});
+  $(legId).innerHTML=p.air.map(a=>`<span style="cursor:pointer;${a.k===sel?'text-decoration:underline':''}" data-k="${a.k}" title="Show ${a.n} in the distribution"><i style="background:${a.c};height:${a.k===sel?4:3}px"></i>${a.n}</span>`).join('')+`<span><i class="dash" style="border-color:var(--faint)"></i>Fuel exposure alone (no hedge)</span><span style="color:var(--muted);font-weight:400">Click a name to show it in the distribution</span>`;
+  $(legId).querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{sel=el.dataset.k;renderLab();});
+  const key=[id,p.E,p.P0,p.F,p.K,p.pr,p.sig,g,ymin.toFixed(1),ymax.toFixed(1)].concat(p.air.map(a=>a.f+'/'+a.o)).join('|');
+  const D=RiskDist.get(key,()=>{const rs=RiskDist.rates(p.P0,p.sig,-p.sig*p.sig/2);const out={U:RiskDist.analyse(rs.map(r=>(1-g)*p.Q*(p.P0-r)),ymin,ymax)};p.air.forEach(a=>{const v=rs.map(r=>res(r,p,a,g).tot);out[a.k]=RiskDist.analyse(v,ymin,ymax);});return out;});
+  const q01=an=>an.v[Math.floor(an.v.length*0.01)];
+  $(riskId).classList.add('r4');
+  $(riskId).innerHTML=p.air.map(a=>{const an=D[a.k];return `<div><div class="t"><i style="border-color:${a.c}"></i>${a.n}</div><div class="l"><b>Expected</b><span>${m(an.mean)}</span></div><div class="l"><b>Risk σ</b><span>${nf(an.sd,1)}m</span></div><div class="l"><b>Worst 1%</b><span class="${q01(an)<-0.5?'neg':''}">${m(q01(an))}</span></div></div>`;}).join('');
+  const selA=p.air.find(a=>a.k===sel),R=ymax-ymin;
+  const dyn=svg.querySelector('.dyn'),sl=$(state.sl);
+  const show=x=>{let o=`<line x1="${sc.X(x)}" x2="${sc.X(x)}" y1="24" y2="${H-46}" stroke="var(--ink)" stroke-width="1.3" opacity=".7"/>`;
+    p.air.forEach(a=>o+=`<circle cx="${sc.X(x)}" cy="${sc.Y(res(x,p,a,g).tot)}" r="${a.k===sel?6.5:5}" fill="${a.c}" stroke="#fff" stroke-width="2"/>`);
+    o+=RiskDist.draw({X0:PX0,X1:PX1,Y:sc.Y,yLo:ymin,yHi:ymax,U:D.U,H:D[sel],curU:(1-g)*p.Q*(p.P0-x),curH:res(x,p,selA,g).tot,chartX:sc.X(x),colU:'var(--faint)',colH:selA.c,fillU:'rgba(140,154,167,.10)',fillH:'rgba(52,87,166,.10)',id:id+'rd'});
+    o+=`<text x="${PX0+4}" y="${H-10}" font-size="10.5" style="fill:${selA.c};font-weight:700">${selA.n}</text><text x="${PX1-2}" y="${H-10}" text-anchor="end" font-size="10.5" style="fill:var(--muted)">vs. no hedge</text>`;
+    dyn.innerHTML=o;$(state.lab).textContent='USD '+x.toFixed(1);
+    $(rbId).innerHTML=`<span><b>Oil</b> <span class="val">${x.toFixed(1)}</span></span>`+p.air.map(a=>{const v=res(x,p,a,g).tot;return `<span><b style="color:${a.c};font-weight:700">${a.n}</b> <span class="val" style="color:${v>=0?'var(--gain)':'var(--loss)'}">${m(v)}</span></span>`;}).join('');};
+  sl.value=state.get();show(state.get());sl.oninput=()=>{state.set(+sl.value);show(+sl.value);if(state.after)state.after();};
+  const hit=svg.querySelector('.hit');hit.onmousemove=ev=>show(clamp(sc.inv(svgPt(svg,ev).x),lo0,hi0));hit.onmouseleave=()=>show(state.get());
+  return D;
+}
+function decomp(p){
+  const g=p.g,x=p2,need=1-g;
+  const rows=p.air.map(a=>{const r=res(x,p,a,g),h=a.f+a.o,e=h>0?Math.min(1,need/h):1;return {a,base:r.base,eff:r.hed*e,exc:r.hed*(1-e),tot:r.tot,h,e};});
+  const W=820,H=300,L=110,R=70,T=16,B=34;let lo=0,hi=0;rows.forEach(r=>{let up=0,dn=0;[r.base,r.eff,r.exc].forEach(v=>{if(v>=0)up+=v;else dn+=v;});lo=Math.min(lo,dn,r.tot);hi=Math.max(hi,up,r.tot);});
+  const tk=niceTicks(lo,hi,6);lo=Math.min(lo,tk[0]);hi=Math.max(hi,tk[tk.length-1]);const X=v=>L+(v-lo)/(hi-lo)*(W-L-R),bh=(H-T-B)/rows.length;
+  const C=[['base','Fuel bought vs. budget','var(--c2)'],['eff','Hedge on fuel still needed','var(--c3)'],['exc','Hedge without underlying (over-hedge)','var(--loss)']];
+  let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;tk.forEach(t=>s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H-B}" stroke="var(--rule)"/><text class="mono" x="${X(t)}" y="${H-B+15}" text-anchor="middle" font-size="10.5">${nf(t)}</text>`);
+  rows.forEach((r,i)=>{const y=T+i*bh+bh*0.2,h=bh*0.6;let up=0,dn=0;
+    s+=`<text x="${L-8}" y="${y+h/2+4}" text-anchor="end" style="fill:${r.a.c};font-weight:700;font-size:12.5px">${r.a.n}</text>`;
+    C.forEach(([k,_,c])=>{const v=r[k];if(Math.abs(v)<1e-9)return;let a,b;if(v>=0){a=up;up+=v;b=up;}else{a=dn;dn+=v;b=dn;}s+=`<rect x="${X(Math.min(a,b))}" y="${y}" width="${Math.max(0.5,Math.abs(X(a)-X(b)))}" height="${h}" fill="${c}" ${k==='exc'?'stroke="#7a1f14" stroke-dasharray="3 2"':''}/>`;});
+    s+=`<line x1="${X(r.tot)}" x2="${X(r.tot)}" y1="${y-4}" y2="${y+h+4}" stroke="var(--ink)" stroke-width="2.5"/><text class="mono" x="${Math.max(X(up),X(r.tot))+6}" y="${y+h/2+4}" font-size="11.5" style="fill:var(--ink);font-weight:700">${m(r.tot)}</text>`;
+    s+=`<rect class="hb" data-i="${i}" x="0" y="${T+i*bh}" width="${W}" height="${bh}" fill="transparent"/>`;});
+  s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${H-B}" stroke="var(--ink)"/><text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" font-size="10.5">USD m vs. fuel budget</text>`;
+  $('dec').innerHTML=s;const tip=$('dtip'),host=$('dec').closest('.chartwrap');
+  $('dec').querySelectorAll('.hb').forEach(el=>{const r=rows[+el.dataset.i];el.addEventListener('mousemove',ev=>tipAt(tip,host,ev,`<b>${r.a.n}</b>`+C.map(([k,l])=>`<div class="row"><span>${l}</span><span>${m(r[k])}</span></div>`).join('')+`<div class="row" style="border-top:1px solid var(--rule)"><span>Total</span><span>${m(r.tot)}</span></div>`));el.addEventListener('mouseleave',()=>tip.hidden=true);});
+  legend($('decleg'),C.map(([_,l,c])=>({c,t:l,box:1})).concat([{c:'var(--ink)',t:'Net result',h:3}]));
+  $('decsub').textContent=`Plot 2 scenario: ${pc(g,0)} of flights grounded, oil at USD ${x.toFixed(1)}. The hedge result is split into the part that still covers a fuel purchase and the part that has lost its underlying.`;
+  return rows;
+}
+function severity(p){
+  const gs=[];for(let i=0;i<=100;i++)gs.push(i/100);
+  const sc=lineChart($('sev'),{W:820,H:330,m:{l:64,r:20,t:20,b:44},x:{lo:0,hi:1,ticks:[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1],fmt:v=>pc(v,0),label:'Share of flights grounded'},y:{fmt:v=>nf(v)},
+    vlines:[{x:p.g,label:'now '+pc(p.g,0),color:'var(--loss)'}],series:p.air.map(a=>({pts:gs.map(g=>[g,res(p2,p,a,g).tot]),color:a.c,width:a.k===sel?3.4:2.2}))});
+  hover($('sev'),sc,$('stip'),x=>{const g=clamp(Math.round(x*100)/100,0,1);return {svg:`<line x1="${sc.X(g)}" x2="${sc.X(g)}" y1="20" y2="286" stroke="var(--muted)" stroke-dasharray="3 3"/>`,tip:`<b>${pc(g,0)} grounded · oil ${p2.toFixed(1)}</b>`+p.air.map(a=>`<div class="row"><span>${a.n}</span><span>${m(res(p2,p,a,g).tot)}</span></div>`).join('')+`<div style="font-size:11px;color:var(--muted)">Click to set the severity</div>`};},x=>{setVal('g',clamp(Math.round(x*100)/100,0,1));});
+  legend($('sevleg'),p.air.map(a=>({c:a.c,t:a.n,h:a.k===sel?4:3})));
+  const z=p.air.map(a=>{const h=a.f+a.o;return h>0?(h>=1-1e-9?`${a.n} from the first grounded flight`:`${a.n} from ${pc(1-h,0)} grounded`):null;}).filter(Boolean);
+  $('sevsub').textContent=`Result at the Plot 2 oil price (USD ${p2.toFixed(1)}) for every severity. ${p2<p.P0?'With a falling oil price, each additional grounded flight removes a fuel saving but leaves the hedge loss.':'With a rising oil price, grounding removes fuel costs and leaves the hedge gain.'} Over-hedged: ${z.join('; ')||'none'}.`;
+}
+function table(p){
+  const PR=[25,35,45,60,75,90];
+  let t='<thead><tr><th>Airline · strategy</th>'+PR.map(x=>`<th>Oil ${x}</th>`).join('')+'</tr></thead><tbody>';
+  [[0,'No pandemic (0% grounded)'],[p.g,`COVID (${pc(p.g,0)} grounded)`]].forEach(([g,l])=>{t+=`<tr class="grp"><td colspan="${PR.length+1}">${l}</td></tr>`;
+    p.air.forEach(a=>{t+=`<tr><td><b style="color:${a.c}">${a.n}</b> <span style="color:var(--muted);font-size:12px">${pc(a.f,0)} fwd · ${pc(a.o,0)} calls</span></td>`+PR.map(x=>{const v=res(x,p,a,g).tot;return `<td class="${cls(v,0.05)}">${sg(v,1)}</td>`;}).join('')+'</tr>';});});
+  $('stbl').innerHTML=t+'</tbody>';$('tsub').textContent='Result against the fuel budget in USD m for selected oil prices, without and with the pandemic.';
+}
+function renderLab(){
+  const p=P();readouts(p);
+  plot('c1',p,0,{sl:'p1',lab:'p1v',get:()=>p1,set:v=>p1=v},'leg1','rb1','risk1');
+  plot('c2',p,p.g,{sl:'p2',lab:'p2v',get:()=>p2,set:v=>p2=v,after:()=>{decomp(P());severity(P());kpis(P());}},'leg2','rb2','risk2');
+  decomp(p);severity(p);table(p);kpis(p);
+}
+function kpis(p){
+  const g=p.g,need=1-g;
+  $('kpis').innerHTML=p.air.map(a=>{const r=res(p2,p,a,g),h=a.f+a.o,ratio=need>0?h/need:Infinity,ov=h>need+1e-9;
+    return `<div class="ro ${ov?'flag':''}"><div class="k" style="color:${a.c}">${a.n} · COVID result</div><div class="v ${cls(r.tot,0.05)}">${m(r.tot)}</div><div class="s">${h===0?'unhedged':`hedge = ${isFinite(ratio)?pc(ratio,0):'∞'} of need${ov?' · over-hedged':''}`}</div></div>`;}).join('');
+  const w=p.air.map(a=>({a,v:res(p2,p,a,g).tot})).sort((x,y)=>x.v-y.v);
+  const dl=p.air.find(a=>a.k==='dl'),dlr=res(p2,p,dl,g);
+  $('words2').innerHTML=`<p>At ${pc(g,0)} grounded and oil at USD ${p2.toFixed(1)}, <b style="color:${w[0].a.c}">${w[0].a.n}</b> does worst (${m(w[0].v)}) and <b style="color:${w[3].a.c}">${w[3].a.n}</b> best (${m(w[3].v)}). ${p2<p.P0&&g>0?`The fuel saving on the remaining flights is only ${m((1-g)*p.Q*(p.P0-p2))}, but hedges were struck on the full plan.`:''}</p><p>${g>0?`A hedge larger than the remaining need is a bet on a rising oil price. ${p2<p.F?`Forwards lose ${nf(p.Q*(p.F-p2),1)}m per 100% of plan hedged, with nothing to offset it; calls lose at most their premium of ${nf(p.Q*p.pr,1)}m per 100% hedged.`:'Here the oil price has risen, so the excess hedges happen to gain: speculation can win, too.'}`:'Without grounding, every hedge has an underlying purchase: Plot 2 equals Plot 1.'}</p>`;
+}
+Object.keys(DEF).concat(['g']).concat(AIR.flatMap(a=>[a.k+'f',a.k+'o'])).forEach(k=>$(k).addEventListener('input',renderLab));
+document.querySelectorAll('#gchips .chip[data-g]').forEach(b=>b.onclick=()=>setVal('g',b.dataset.g));
+$('crash').onclick=()=>{p2=25;renderLab();};
+$('reset').onclick=()=>{for(const k in DEF)$(k).value=DEF[k];AIR.forEach(a=>{$(a.k+'f').value=a.f;$(a.k+'o').value=a.o;});$('g').value=0.7;p1=60;p2=25;sel='lufth';renderLab();};
+renderLab();
+})();
+
+/* ---- actual price path 2019–2022 (EIA via FRED) ---- */
+(function(){
+const M=['2019-01','2019-02','2019-03','2019-04','2019-05','2019-06','2019-07','2019-08','2019-09','2019-10','2019-11','2019-12','2020-01','2020-02','2020-03','2020-04','2020-05','2020-06','2020-07','2020-08','2020-09','2020-10','2020-11','2020-12','2021-01','2021-02','2021-03','2021-04','2021-05','2021-06','2021-07','2021-08','2021-09','2021-10','2021-11','2021-12','2022-01','2022-02','2022-03','2022-04','2022-05','2022-06','2022-07','2022-08','2022-09','2022-10','2022-11','2022-12'];
+const BRENT=[59.41,63.96,66.14,71.23,71.32,64.22,63.92,59.04,62.83,59.71,63.21,67.31,63.65,55.66,32.01,18.38,29.38,40.27,43.24,44.74,40.91,40.19,42.69,49.99,54.77,62.28,65.41,64.81,68.53,73.16,75.17,70.75,74.49,83.54,81.05,74.17,86.51,97.13,117.25,104.58,113.34,122.71,111.93,100.45,89.76,93.33,91.42,80.92];
+const JETG=[1.784,1.914,1.902,1.977,1.972,1.817,1.913,1.800,1.874,1.861,1.824,1.893,1.770,1.509,0.953,0.606,0.686,0.983,1.084,1.112,1.006,1.047,1.133,1.324,1.420,1.601,1.661,1.669,1.752,1.857,1.887,1.817,2.003,2.296,2.193,2.095,2.446,2.682,3.495,3.914,3.902,4.120,3.478,3.339,3.262,3.715,3.160,2.897];
+const JET=JETG.map(v=>v*42);
+const EV=[['2020-03','WHO declares pandemic'],['2020-04','Brent trough · RPK −94%'],['2020-11','Vaccine news'],['2022-02','Russia invades Ukraine']];
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const lab=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
+const idx=m=>M.indexOf(m);
+let selM=null;
+function draw(){
+  const showJet=$('ppjet').checked,P0=val('P0'),i0=idx('2020-01'),i1=idx('2020-04');
+  const kp=[['Brent, Jan 2020',BRENT[i0].toFixed(2),'USD per barrel'],['Brent, Apr 2020',BRENT[i1].toFixed(2),`${spc(BRENT[i1]/BRENT[i0]-1,0)} in three months`],['Jet fuel, Apr 2020',JETG[i1].toFixed(3)+' $/gal',`${spc(JETG[i1]/JETG[i0]-1,0)} vs. Jan 2020`],['Brent, Jun 2022',BRENT[idx('2022-06')].toFixed(2),'peak after the invasion of Ukraine']];
+  $('ppk').innerHTML=kp.map((k,j)=>`<div class="ro ${j===1?'flag':''}"><div class="k">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
+  const X=M.map((_,i)=>i);
+  const series=[{pts:X.map(i=>[i,BRENT[i]]),color:'var(--ink)',width:2.6,dots:2}];
+  if(showJet)series.unshift({pts:X.map(i=>[i,JET[i]]),color:'var(--c2)',width:2.2});
+  const svg=$('ppchart');
+  const sc=lineChart(svg,{W:820,H:360,m:{l:58,r:22,t:22,b:46},x:{lo:-0.5,hi:M.length-0.5,ticks:[0,6,12,18,24,30,36,42],fmt:i=>lab(M[Math.round(i)]),label:'Month (monthly averages)'},y:{lo:0,hi:180,fixed:true,fmt:v=>nf(v),label:'USD per barrel'},zero:false,
+    bands:[{x0:idx('2020-03')-0.5,x1:idx('2021-06')+0.5,fill:'#fbecea'}],
+    under:(Xs,Y)=>showJet?`<path d="M${X.map(i=>`${Xs(i)} ${Y(JET[i])}`).join(' L')} L${[...X].reverse().map(i=>`${Xs(i)} ${Y(BRENT[i])}`).join(' L')} Z" fill="rgba(194,115,31,.12)"/>`:'',
+    series,
+    over:(Xs,Y)=>{let s=`<line x1="${Xs(-0.5)}" x2="${Xs(M.length-0.5)}" y1="${Y(P0)}" y2="${Y(P0)}" stroke="var(--c5)" stroke-dasharray="6 4" stroke-width="1.6"/><text x="${Xs(M.length-0.5)-4}" y="${Y(P0)+15}" text-anchor="end" font-size="10.5" style="fill:var(--c5);font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">lab planning price P₀ = ${P0}</text><text x="${(Xs(idx('2020-03')-0.5)+Xs(idx('2021-06')+0.5))/2}" y="${Y(0)-8}" text-anchor="middle" font-size="10.5" style="fill:var(--loss);font-weight:700">Pandemic: fleets largely grounded</text>`;
+      s+=`<line x1="${Xs(-0.5)}" x2="${Xs(M.length-0.5)}" y1="${Y(63.32)}" y2="${Y(63.32)}" stroke="var(--c3)" stroke-dasharray="2 4" stroke-width="1.6"/><text x="${Xs(M.length-0.5)-4}" y="${Y(63.32)-6}" text-anchor="end" font-size="10.5" style="fill:var(--c3);font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">Lufthansa 2020 hedge price 63.32</text>`;
+      EV.forEach(([m,t],k)=>{const i=idx(m),y=22+12+k*13;s+=`<line x1="${Xs(i)}" x2="${Xs(i)}" y1="${y+3}" y2="${Y(BRENT[i])-6}" stroke="var(--rule-strong)" stroke-dasharray="2 2"/><text x="${Xs(i)}" y="${y}" text-anchor="${i>40?'end':'middle'}" font-size="10" style="fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px">${t}</text>`;});
+      if(!selM)return s;const si=idx(selM);s+=`<line x1="${Xs(si)}" x2="${Xs(si)}" y1="22" y2="314" stroke="var(--loss)" stroke-width="1.4"/><circle cx="${Xs(si)}" cy="${Y(BRENT[si])}" r="6" fill="var(--loss)" stroke="#fff" stroke-width="2"/><text x="${Xs(si)+(si>40?-8:8)}" y="${Y(BRENT[si])+(BRENT[si]>100?18:-10)}" text-anchor="${si>40?'end':'start'}" font-size="11" style="fill:var(--loss);font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">t₁ in Plot 2: ${lab(selM)}</text>`;
+      return s;}});
+  hover(svg,sc,$('pptip'),x=>{const i=clamp(Math.round(x),0,M.length-1);return {svg:`<line x1="${sc.X(i)}" x2="${sc.X(i)}" y1="22" y2="314" stroke="var(--muted)" stroke-dasharray="3 3"/>`,tip:`<b>${lab(M[i])}</b><div class="row"><span>Brent</span><span>${BRENT[i].toFixed(2)} $/bbl</span></div><div class="row"><span>Jet fuel</span><span>${JETG[i].toFixed(3)} $/gal</span></div><div class="row"><span>= per barrel</span><span>${JET[i].toFixed(1)} $/bbl</span></div><div class="row"><span>Crack spread</span><span>${(JET[i]-BRENT[i]).toFixed(1)} $/bbl</span></div><div style="font-size:11px;color:var(--muted)">Click to use as t₁ in Plot 2</div>`};},x=>use(M[clamp(Math.round(x),0,M.length-1)]));
+  legend($('pplegend'),[{c:'var(--ink)',t:'Brent crude',h:3}].concat(showJet?[{c:'var(--c2)',t:'Jet fuel, US Gulf Coast'},{c:'rgba(194,115,31,.35)',t:'Crack spread',box:1}]:[]).concat([{c:'var(--c5)',t:'Lab planning price P₀',dash:1}]));
+  document.querySelectorAll('#ppchips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===selM));
+  const sm=selM||'2020-04',si=idx(sm),b=BRENT[si],ch=b/P0-1,cap=b>105||b<15;
+  $('ppwords').innerHTML=`<p><b>${lab(sm)}${selM?' (used as t₁ in Plot 2)':''}:</b> Brent at USD ${b.toFixed(2)} is ${spc(ch,0)} against the lab's planning price of USD ${P0}. ${b<P0?'Every airline that locked in fuel with forwards at the planning price pays above the market on its hedged barrels; with fleets grounded, many of those barrels had no flight behind them.':'Hedges now pay out: the airlines that kept their hedges benefit, the unhedged airline pays the full market price.'}${cap?` Plot 2 shows prices between USD 15 and 105, so the slider is set to the nearest end.`:''}</p><p>From January to April 2020 Brent lost ${pc(1-BRENT[i1]/BRENT[i0],0)} of its value and jet fuel ${pc(1-JETG[i1]/JETG[i0],0)}, at the very moment passenger traffic collapsed by more than 90%. Price shock and volume shock arrived together. Prices only regained their pre-pandemic level in early 2021, and by mid-2022 they were twice as high: airlines that had stopped hedging after 2020 were then hit by the opposite risk.</p>`;
+}
+function use(m){selM=m;draw();const v=clamp(BRENT[idx(m)],15,105);const sl=$('p2');sl.value=v;sl.dispatchEvent(new Event('input'));}
+$('ppjet').addEventListener('change',draw);$('P0').addEventListener('input',draw);
+document.querySelectorAll('#ppchips .chip').forEach(b=>b.addEventListener('click',()=>use(b.dataset.m)));
+draw();
+})();
+
+</script>
+<!-- OPTIONAL-SECTIONS:START -->
+<style>
+  .opt-banner{margin-top:44px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed var(--rule-strong);border-radius:14px;background:var(--panel)}
+  .opt-banner .ob-t{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .opt-banner .ob-d{color:var(--muted);font-size:14px;flex:1 1 320px}
+  .opt-banner button,.opt-toggle{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;border:1px solid var(--rule-strong);border-radius:999px;padding:5px 12px;background:var(--paper);color:var(--ink);cursor:pointer}
+  .opt-banner button:hover,.opt-toggle:hover{border-color:var(--accent);color:var(--accent)}
+  section.block.opt{margin-top:18px;border:1px solid var(--rule);border-radius:14px;padding:16px 18px;background:var(--paper)}
+  section.block.opt.collapsed{background:var(--panel)}
+  section.block.opt > h2.sec{cursor:pointer;user-select:none}
+  section.block.opt > h2.sec .opt-pill{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 8px}
+  section.block.opt > h2.sec .opt-toggle{margin-left:auto;flex:0 0 auto}
+  section.block.opt.collapsed > p.lead{margin-bottom:0}
+  section.block.opt.collapsed > .opt-body{display:none}
+  section.block.opt > .opt-body{padding-top:4px}
+  nav.jump a.opt-link{border-style:dashed}
+  @media print{section.block.opt.collapsed > .opt-body{display:block}.opt-toggle,.opt-banner button{display:none}}
+</style>
+<script>
+(function(){
+  var FROM = 4;
+  var secs = [].slice.call(document.querySelectorAll('section.block')).filter(function(s){
+    var n = s.querySelector(':scope > h2.sec .n'); return n && parseInt(n.textContent,10) >= FROM;
+  });
+  if (!secs.length) return;
+  function setOpen(s, open){
+    s.classList.toggle('collapsed', !open);
+    var b = s.querySelector(':scope > h2.sec .opt-toggle');
+    if (b){ b.textContent = open ? 'Hide ▴' : 'Show ▾'; b.setAttribute('aria-expanded', open); }
+    if (open) window.dispatchEvent(new Event('resize'));
+  }
+  secs.forEach(function(s){
+    var h = s.querySelector(':scope > h2.sec');
+    var body = document.createElement('div'); body.className = 'opt-body';
+    var keep = h.nextElementSibling && h.nextElementSibling.matches('p.lead') ? h.nextElementSibling : h;
+    while (keep.nextSibling) body.appendChild(keep.nextSibling);
+    s.appendChild(body);
+    body.id = (s.id || 'opt') + '-body';
+    var pill = document.createElement('span'); pill.className = 'opt-pill'; pill.textContent = 'Optional';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'opt-toggle';
+    btn.setAttribute('aria-controls', body.id);
+    h.appendChild(pill); h.appendChild(btn);
+    s.classList.add('opt');
+    h.addEventListener('click', function(e){ setOpen(s, s.classList.contains('collapsed')); });
+    setOpen(s, false);
+  });
+  var banner = document.createElement('div'); banner.className = 'opt-banner';
+  banner.innerHTML = '<span class="ob-t">Optional extensions</span><span class="ob-d">The sections below go deeper into the case. They are collapsed: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  secs[0].parentNode.insertBefore(banner, secs[0]);
+  var allBtn = banner.querySelector('.ob-all');
+  allBtn.addEventListener('click', function(){
+    var open = secs.some(function(s){ return s.classList.contains('collapsed'); });
+    secs.forEach(function(s){ setOpen(s, open); });
+    allBtn.textContent = open ? 'Collapse all' : 'Expand all';
+  });
+  function openFor(id){
+    var t = id && document.getElementById(id); if (!t) return;
+    var s = t.closest('section.block.opt'); if (s && s.classList.contains('collapsed')) setOpen(s, true);
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    var id = a.getAttribute('href').slice(1), t = id && document.getElementById(id);
+    if (t && t.closest('section.block.opt')){
+      if (a.closest('nav.jump')) a.classList.add('opt-link');
+      a.addEventListener('click', function(){ openFor(id); });
+    }
+  });
+  if (location.hash) { openFor(decodeURIComponent(location.hash.slice(1))); }
+})();
+</script>
+<!-- OPTIONAL-SECTIONS:END -->
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Fuel exposure</td><td>Fuel budget = planned price × volume; volume after the shock = the chosen share of planned consumption for the chosen number of months.</td></tr><tr><td>Hedges</td><td>Forwards and options (with the stated premium) on the hedged share of planned volume, laddered over the hedge horizon; no margin calls, no early close-out costs.</td></tr><tr><td>Airline profiles</td><td>Hedge ratios and instrument mixes of the airlines are stylised from published policies.</td></tr><tr><td>Data</td><td>Monthly Brent and US Gulf jet fuel prices 2019–2022; jet fuel converted from USD per gallon to USD per barrel with 42 gallons.</td></tr><tr><td>Risk picture</td><td>The distribution of outcomes assumes the rate (or price) at maturity is lognormal with today's value as its expected value and the chosen volatility σ, evaluated on 3,000 fixed quantiles (no random numbers). Real markets have fatter tails.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

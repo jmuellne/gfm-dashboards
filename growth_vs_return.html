@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growth vs. Return</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --ink:#1a2433; --muted:#5b6778; --rule:#dfe4ea; --panel:#f5f7f9; --excel:#ececec; --excel-ink:#3b4350;
+  --c1:#1f6f8b; --c2:#c27c0e; --c3:#1a2433; --loss:#b3364a; --gain:#2e7d4f; --focus:#1f6f8b; --soft1:#e3eff4; --soft2:#f8eedd;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Georgia,serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+.kicker{font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 6px}
+.kicker.gfm{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.72rem;letter-spacing:.18em;font-weight:400}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.45rem;margin:56px 0 10px;font-weight:700;line-height:1.2;display:flex;align-items:baseline;gap:10px}
+h2 .stepno{font-family:"JetBrains Mono",monospace;font-size:.95rem;color:#fff;background:var(--ink);border-radius:50%;
+  min-width:1.75em;height:1.75em;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;transform:translateY(-2px)}
+h3{font-size:1.1rem;margin:24px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:74ch}
+.lede{color:var(--muted);font-size:1.15rem;max-width:none;padding-bottom:18px;border-bottom:2px solid var(--ink);margin-bottom:0}
+.mono,code,.num{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.88em;background:var(--panel);padding:1px 5px;border-radius:3px}
+a{color:var(--c1)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.muted{color:var(--muted)}
+.pos{color:var(--gain)} .neg{color:var(--loss)}
+
+/* step intro / outro */
+.stepin,.stepout{margin:12px 0 18px;padding:12px 16px;border-radius:0 6px 6px 0;font-size:.97rem}
+.stepin{background:var(--soft1);border-left:4px solid var(--c1)}
+.stepout{background:#f3f6f3;border-left:4px solid var(--gain);margin-top:24px}
+.stepin p,.stepout p{margin:0 0 6px;max-width:none}
+.stepin p:last-child,.stepout p:last-child{margin-bottom:0}
+.stepin .tg,.stepout .tg{font-family:"JetBrains Mono",monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-right:6px}
+.stepin .tg{color:var(--c1)} .stepout .tg{color:var(--gain)}
+.stepout ul{margin:4px 0 6px;padding-left:20px}
+.stepout li{margin:2px 0}
+
+/* Excel alignment */
+.excelstrip{display:flex;gap:14px;align-items:flex-start;margin:20px 0 0;padding:12px 16px;border:1px solid var(--rule);border-left:4px solid #217346;border-radius:0 6px 6px 0;background:#f6faf7;font-size:.97rem}
+.excelstrip .xl{font-family:"JetBrains Mono",monospace;font-weight:600;color:#fff;background:#217346;border-radius:4px;padding:2px 7px;font-size:.8rem;flex:0 0 auto;margin-top:2px}
+.excelstrip p{margin:0}
+.cell{font-family:"JetBrains Mono",monospace;font-size:.74rem;color:#217346;border:1px solid #b9d6c4;background:#f6faf7;border-radius:3px;padding:0 4px;white-space:nowrap;font-weight:600;vertical-align:1px}
+.cell.no{color:var(--muted);border-color:var(--rule);background:#fff}
+
+/* callouts */
+.callout{margin:18px 0;padding:14px 16px;background:var(--panel);border-radius:6px}
+.callout p:last-child{margin-bottom:0}
+.callout.key{border-left:4px solid var(--c1);border-radius:0 6px 6px 0}
+.callout.warn{border-left:4px solid var(--c2);border-radius:0 6px 6px 0}
+.callout .lab{font-weight:700;display:block;margin-bottom:4px}
+details{border:1px solid var(--rule);border-radius:6px;margin:10px 0;background:var(--bg)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"+";font-family:"JetBrains Mono",monospace;color:var(--muted);width:1em;flex:0 0 auto}
+details[open]>summary::before{content:"−"}
+details>.inner{padding:0 16px 12px 38px}
+dl.gloss{display:grid;grid-template-columns:minmax(150px,max-content) 1fr;gap:8px 18px;margin:0}
+dl.gloss dt{font-weight:600}
+dl.gloss dd{margin:0}
+
+/* inputs */
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 18px;margin:16px 0 8px;padding:16px;background:var(--excel);border-radius:6px}
+.inputs label{display:flex;justify-content:space-between;gap:6px;font-size:.9rem;color:var(--excel-ink);margin-bottom:4px;font-weight:600}
+.inputs input[type=number]{width:100%;font:inherit;font-family:"JetBrains Mono",monospace;font-size:.98rem;padding:7px 8px;border:1px solid #c9cfd6;border-radius:4px;background:var(--bg);color:var(--ink)}
+.inputs .hint{font-size:.82rem;color:var(--muted);margin-top:3px;line-height:1.35}
+.derived{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0 0;font-size:.97rem;color:var(--muted)}
+.derived b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--ink);margin:10px 0 2px;height:28px}
+input[type=range].kick{accent-color:var(--loss)}
+input[type=range].hedge{accent-color:var(--c1)}
+.ticks{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-family:"JetBrains Mono",monospace}
+
+.s1box{margin:18px 0 6px;padding:16px 18px;border:2px solid var(--ink);border-radius:8px}
+.s1box.red{border-color:var(--loss)} .s1box.teal{border-color:var(--c1)}
+.s1head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.s1head .big{font-family:"JetBrains Mono",monospace;font-size:2.3rem;font-weight:600;line-height:1}
+.s1head .unit{color:var(--muted)}
+.sliders2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sliders2 .s1box{margin:12px 0 4px}
+
+/* buttons */
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button.btn{font:inherit;font-size:.93rem;font-weight:600;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:999px;padding:6px 14px;cursor:pointer}
+button.btn:hover{border-color:var(--ink)}
+button.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid #cdd6de;border-radius:10px;overflow:hidden;background:var(--panel);margin:6px 0 0}
+.seg button{appearance:none;border:0;background:transparent;cursor:pointer;font-family:Georgia,serif;font-weight:600;font-size:14px;color:var(--muted);padding:7px 16px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* results */
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:20px 0 0}
+.res{border-top:3px solid var(--rule);padding:10px 2px 0}
+.res .name{font-weight:600}
+.res .val{font-family:"JetBrains Mono",monospace;font-size:1.5rem;font-weight:600;margin:2px 0;line-height:1.2}
+.res .sub{font-size:.9rem;color:var(--muted)}
+.res.r1{border-color:var(--c2)} .res.r2{border-color:var(--loss)} .res.r3{border-color:var(--ink)} .res.r4{border-color:var(--c1)}
+.bigresult{margin:22px 0 0;padding:18px 20px;border-radius:8px;background:var(--panel);display:flex;flex-wrap:wrap;gap:10px 34px;align-items:center}
+.bigresult .val{font-family:"JetBrains Mono",monospace;font-size:2.1rem;font-weight:600;line-height:1}
+.bigresult .lab{font-size:.92rem;color:var(--muted)}
+.arrow{font-family:"JetBrains Mono",monospace;color:var(--muted);font-size:1.4rem}
+
+/* charts */
+.chartbox{margin:10px 0 0;width:100%}
+.chartbox svg{display:block;width:100%;height:auto;overflow:visible}
+.chartbox.wide{overflow-x:auto}
+.chartbox.wide svg{min-width:680px}
+svg text{font-family:Georgia,serif;fill:var(--muted)}
+.charttitle{font-weight:600;margin:18px 0 0;font-size:1rem}
+.chartsub{font-size:.9rem;color:var(--muted);margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.92rem;color:var(--muted);margin:6px 0 0}
+.sw{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.sw.box{width:12px;height:12px;border-radius:2px}
+.sw.dash{}
+
+/* tables */
+.tblwrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.86rem;line-height:1.3}
+td.n,th.n{text-align:right}
+td.n{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+td.f{font-family:"JetBrains Mono",monospace;font-size:.8rem;color:var(--muted);white-space:nowrap}
+tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
+tr.hl td{background:#fff6e5}
+tr.sec td{background:var(--panel);font-weight:600;font-size:.88rem;color:var(--muted)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.formula{font-family:"JetBrains Mono",monospace;font-size:.98rem;padding:12px 16px;background:var(--panel);border-radius:6px;overflow-x:auto;white-space:nowrap;margin:12px 0}
+.takeaways{margin:14px 0;padding:0 0 0 20px}
+.takeaways li{margin:6px 0}
+.roadmap{counter-reset:r;list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.roadmap li{counter-increment:r;padding:12px 14px;background:var(--panel);border-radius:6px;font-size:.95rem}
+.roadmap li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.roadmap b{display:block}
+footer{margin-top:60px;padding-top:14px;border-top:1px solid var(--rule);font-size:.88rem;color:var(--muted)}
+footer p{max-width:none}
+footer ol{padding-left:20px;margin:6px 0}
+@media (max-width:760px){
+  body{font-size:16px}
+  .wrap{padding:20px 16px 48px}
+  h1{font-size:1.65rem}
+  h2{font-size:1.25rem;margin-top:40px}
+  .grid2,.sliders2{grid-template-columns:1fr}
+  .bigresult .val{font-size:1.7rem}
+  details>.inner{padding:0 14px 12px 14px}
+  dl.gloss{grid-template-columns:1fr;gap:2px 0}
+  dl.gloss dd{margin-bottom:8px}
+  .s1head .big{font-size:1.9rem}
+}
+@media print{.btnrow,input[type=range]{display:none}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+
+<style id="tp-extra-css">
+.inputs input[type=text],.inputs select{width:100%;font:inherit;font-size:.98rem;padding:7px 8px;border:1px solid #c9cfd6;border-radius:4px;background:var(--bg);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0 0}
+.kpi{border-top:3px solid var(--rule);padding:8px 2px 0}
+.kpi .name{font-weight:600;font-size:.92rem}
+.kpi .val{font-family:"JetBrains Mono",monospace;font-size:1.45rem;font-weight:600;line-height:1.25}
+.kpi .sub{font-size:.85rem;color:var(--muted)}
+.kpi.k1{border-color:var(--c1)} .kpi.k2{border-color:var(--c2)} .kpi.k3{border-color:var(--ink)} .kpi.k4{border-color:var(--loss)} .kpi.k5{border-color:var(--gain)} .kpi.k6{border-color:#6b4c9a}
+.rng{display:grid;grid-template-columns:minmax(150px,220px) 1fr 80px;gap:4px 14px;align-items:center;margin:4px 0}
+.rng label{font-size:.92rem;font-weight:600;color:var(--excel-ink)}
+.rng output{font-family:"JetBrains Mono",monospace;font-weight:600;text-align:right}
+.panel{padding:14px 16px;background:var(--excel);border-radius:6px;margin:14px 0}
+.check{border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin:10px 0}
+.check .q{font-weight:600}
+.check details{border:0;margin:6px 0 0}
+.check details>summary{padding:4px 0;font-weight:600;color:var(--c1)}
+.check details>.inner{padding:2px 0 4px 22px}
+td input[type=number]{width:5.6em;font:inherit;font-family:"JetBrains Mono",monospace;font-size:.92rem;padding:4px 6px;border:1px solid #c9cfd6;border-radius:4px;background:var(--excel);text-align:right}
+label.btn{font:inherit;font-size:.93rem;font-weight:600;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:999px;padding:6px 14px;cursor:pointer}
+label.btn:hover{border-color:var(--ink)}
+.flag{display:inline-block;font-size:.78rem;font-weight:700;padding:1px 8px;border-radius:999px;color:#fff}
+.flag.r{background:var(--loss)} .flag.g{background:var(--gain)} .flag.a{background:var(--c2)} .flag.b{background:var(--c1)}
+@media (max-width:760px){.rng{grid-template-columns:1fr 70px}.rng input{grid-column:1/-1}}
+</style>
+<style id="gg-css">
+.gg{font-family:Georgia,serif;color:#16202a;margin:26px 0;line-height:1.55;font-size:16px}
+.gg *{box-sizing:border-box}
+.gg h2.gg-h2{display:flex;align-items:center;gap:10px;font-size:1.35rem;margin:0 0 10px;font-weight:700;border-bottom:2px solid var(--gfm-ink,#2E7D4F);padding-bottom:6px}
+.gg .gg-no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--gfm-ink,#2E7D4F);color:#fff;font-size:.9rem;font-family:"JetBrains Mono",monospace;padding:0 6px}
+.gg-box{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7);border-left:5px solid var(--gfm-ink,#2E7D4F);border-radius:8px;padding:16px 20px}
+.gg-box>.gg-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--gfm-ink,#2E7D4F);margin-bottom:6px}
+.gg-box p{margin:6px 0}
+.gg-tg{display:inline-block;min-width:150px;font-family:"JetBrains Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gfm-ink,#2E7D4F);font-weight:600;margin-right:6px}
+.gg-road{list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 4px;padding:0}
+.gg-road li{counter-increment:r;background:#fff;border:1px solid #dfe6ec;border-radius:6px;padding:8px 10px 9px;font-size:.92rem}
+.gg-road li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--gfm-ink,#2E7D4F);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.gg-road li b{display:block}
+.gg details.gg-det{margin-top:10px;background:#fff;border:1px solid #dfe6ec;border-radius:6px}
+.gg details.gg-det>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--gfm-ink,#2E7D4F)}
+.gg dl.gg-gloss{margin:0;padding:4px 14px 12px;display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 16px}
+.gg dl.gg-gloss dt{font-weight:700}
+.gg dl.gg-gloss dd{margin:0}
+@media(max-width:640px){.gg dl.gg-gloss{grid-template-columns:1fr}.gg dl.gg-gloss dd{margin-bottom:6px}.gg-tg{display:block}}
+.gg-note{color:#5b6b7a;font-size:.93rem;margin:0 0 12px}
+.gg-steps{display:flex;flex-direction:column;gap:10px}
+.gg-step{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 12px}
+.gg-step .gg-sn{grid-row:span 5;width:28px;height:28px;border-radius:50%;background:var(--gfm-pastel,#E4F2E7);color:var(--gfm-ink,#2E7D4F);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.gg-step>*:not(.gg-sn){grid-column:2;min-width:0}
+.gg-step h3{margin:0;font-size:1.02rem}
+.gg-step .gg-sn{grid-column:1!important;grid-row:1/span 6}
+.gg-step .gg-why{margin:0;color:#3a4856;font-size:.94rem}
+.gg-f,.gg-n{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88rem;border-radius:5px;padding:6px 10px;overflow-wrap:anywhere}
+.gg-f{background:#f4f6f8;border:1px solid #e4e9ee}
+.gg-n{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7)}
+.gg-f::before{content:"Formula  ";color:#8a97a5;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n::before{content:"Your numbers  ";color:var(--gfm-ink,#2E7D4F);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n b{color:var(--gfm-ink,#2E7D4F)}
+.gg-step .gg-mean{margin:2px 0 0;font-size:.92rem;color:#3a4856}
+.gg-step .gg-mean::before{content:"→ ";color:var(--gfm-ink,#2E7D4F);font-weight:700}
+.gg-q{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:10px 14px;margin-bottom:8px}
+.gg-q .gg-qq{font-weight:600}
+.gg-q details{margin-top:6px}.gg-q summary{cursor:pointer;color:var(--gfm-ink,#2E7D4F);font-weight:600;font-size:.92rem}
+.gg-q details>div{margin-top:6px;padding:8px 10px;background:var(--gfm-pastel2,#F2F9F3);border-radius:6px;font-size:.95rem}
+.gg ul.gg-key{margin:0;padding-left:20px}.gg ul.gg-key li{margin:4px 0}
+.gg ol.gg-refs{font-size:.92rem;color:#3a4856;padding-left:20px;margin:6px 0 0}
+.gg .gg-assume{font-size:.9rem;color:#5b6b7a;margin-top:10px}
+.gg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.gg-two{grid-template-columns:1fr}}
+.gg table.gg-t{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+.gg table.gg-t th,.gg table.gg-t td{border-bottom:1px solid #e4e9ee;padding:5px 8px;text-align:right}
+.gg table.gg-t th:first-child,.gg table.gg-t td:first-child{text-align:left}
+.gg table.gg-t th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+.gg table.gg-t td{font-family:"JetBrains Mono",monospace}
+.gg table.gg-t td:first-child{font-family:inherit}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">22 / 22</span><a class="gfm-lk" href="monte_carlo_npv.html">‹ Prev</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap">
+<p class="kicker gfm">Global Financial Management · Strategic finance · Growth</p>
+<h1>Growth vs. return: when a lower return creates more value</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+<p class="lede">Modern corporate finance taught managers to protect their return on capital. Milano (2024) argues that many companies overdo it: they reject growth projects that earn more than the cost of capital because those projects would dilute the average return. This page lets you test that argument, and shows why accounting returns make young assets look worse than they are.</p>
+
+
+<!-- 1 -->
+<h2><span class="stepno">1</span>The question</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Frame the CFO question that motivates Milano’s “postmodern corporate finance”.</p>
+<p><span class="tg">Why</span>Return targets are easy to communicate and easy to control. But value depends on two drivers, return <i>and</i> growth, and a rule that only looks at one of them can destroy value.</p>
+<p><span class="tg">What you will learn</span>When growth creates value, when it destroys value, and why the average return is the wrong yardstick for a new project.</p>
+</div>
+<div class="callout key"><span class="lab">The question Milano asks CFOs</span>Would you sacrifice 0.25 percentage points of your return on capital to invest in and get another percentage point of growth? Most CFOs say they do not consider this trade-off directly.</div>
+<ol class="roadmap">
+<li><b>The question</b>Return or growth?</li>
+<li><b>Two strategies</b>Return focus vs. growth focus over ten years.</li>
+<li><b>The value test</b>Which projects create value, and which rule finds them?</li>
+<li><b>Accounting returns</b>Why new assets look bad on paper.</li>
+</ol>
+<details><summary>Words you need (click to open)</summary><div class="inner"><dl class="gloss">
+<dt>ROIC</dt><dd>Return on invested capital: operating profit after tax (NOPAT) ÷ invested capital.</dd>
+<dt>RONIC</dt><dd>Return on <i>new</i> invested capital: what the next projects earn. This, not the average ROIC, decides whether they create value.</dd>
+<dt>WACC</dt><dd>Weighted average cost of capital: the return investors require. A project creates value if it earns more than the WACC.</dd>
+<dt>Dilution</dt><dd>A project with a return below the current average pulls the average down, even if it is above the WACC.</dd>
+<dt>RONA</dt><dd>Return on net assets: an accounting return measured on depreciated book values.</dd>
+</dl></div></details>
+
+<!-- 2 -->
+<h2><span class="stepno">2</span>Two strategies over ten years</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Follow one company under two policies. <b>Return focus</b> invests only in projects that match today’s high return. <b>Growth focus</b> also takes a second set of projects with a lower return.</p>
+<p><span class="tg">Why</span>This is the decision Milano describes: the extra projects dilute the average return but may still earn more than the cost of capital.</p>
+<p><span class="tg">What you will learn</span>How the average return and firm value move in opposite directions.</p>
+</div>
+<div class="inputs">
+  <div><label for="in-ic">Invested capital today</label><input type="number" id="in-ic" value="1000" step="100" min="100"></div>
+  <div><label for="in-r0">ROIC today and on core projects, %</label><input type="number" id="in-r0" value="20" step="1" min="1"></div>
+  <div><label for="in-g0">Core growth, % of capital p.a.</label><input type="number" id="in-g0" value="3" step="0.5" min="0"><div class="hint">Volume of high-return projects each year.</div></div>
+  <div><label for="in-w">WACC, %</label><input type="number" id="in-w" value="8" step="0.5" min="1"></div>
+</div>
+<div class="sliders2">
+<div class="s1box teal"><div class="s1head"><span class="big" id="dg-show">–</span><span class="unit">extra growth from additional projects (pp of capital p.a.)</span></div><input type="range" class="hedge" id="dg" min="0" max="4" step="0.25" value="1"></div>
+<div class="s1box red"><div class="s1head"><span class="big" id="r1-show">–</span><span class="unit">return on the additional projects (RONIC)</span></div><input type="range" class="kick" id="r1" min="2" max="24" step="0.5" value="12"></div>
+</div>
+<div class="grid2">
+<div><p class="charttitle">Average ROIC</p><div class="chartbox" id="ch-roic"></div></div>
+<div><p class="charttitle">NOPAT</p><div class="chartbox" id="ch-nopat"></div></div>
+</div>
+<div class="legend" id="lg-2"></div>
+<div class="kpis" id="k-2"></div>
+<div class="bigresult"><div><div class="lab">Value effect of the growth focus</div><div class="val" id="big-v">–</div></div><div id="big-txt" style="max-width:60ch"></div></div>
+<div class="stepout"><p><span class="tg">Takeaway</span>With the start values the growth focus lowers the average return and still raises firm value, because every additional project earns more than the WACC. A rule “never dilute ROIC” would have rejected value-creating growth.</p></div>
+
+<!-- 3 -->
+<h2><span class="stepno">3</span>The value test: which yardstick finds the right projects?</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Vary the return of the additional projects from very low to very high and plot the value effect. Then compare two decision rules.</p>
+<p><span class="tg">Why</span>The right hurdle for a new project is the cost of capital, not the company’s current average return.</p>
+<p><span class="tg">What you will learn</span>Where the value line crosses zero, and how much value the “do not dilute” rule leaves on the table.</p>
+</div>
+<p class="charttitle">Value effect of the additional projects by their return (RONIC)</p>
+<div class="chartbox" id="ch-test"></div>
+<div class="legend">
+<span><span class="sw box" style="background:#2e7d4f;opacity:.35"></span>Value-creating projects the “do not dilute ROIC” rule rejects</span>
+<span><span class="sw" style="background:#1f6f8b"></span>Value effect</span></div>
+<div class="tblwrap"><table id="tb-rules"></table></div>
+<div class="callout key" id="milano-answer"></div>
+<div class="stepout"><p><span class="tg">Takeaway</span>The value line crosses zero at the WACC, not at today’s ROIC. Between the two lies a band of projects that dilute the average return and create value. Milano’s point: high-return companies often sit on such projects and pass them up.</p></div>
+
+<!-- 4 -->
+<h2><span class="stepno">4</span>Accounting returns: why new assets look bad on paper</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Follow one investment with a constant economic return (IRR) through its life and measure it the way most reports do: operating profit after depreciation ÷ depreciated book value (RONA).</p>
+<p><span class="tg">Why</span>Milano shows that conventional return measures start low and rise as the asset is depreciated. Companies with young assets report lower returns than companies with old ones, even when both earn the same economic return.</p>
+<p><span class="tg">What you will learn</span>How large the distortion is, and why a gross measure (cash earnings ÷ gross assets) is fairer to new investment.</p>
+</div>
+<div class="inputs">
+  <div><label for="in-life">Asset life, years</label><input type="number" id="in-life" value="10" step="1" min="3" max="25"></div>
+  <div><label for="in-irr">Economic return (IRR), %</label><input type="number" id="in-irr" value="12" step="0.5" min="0"></div>
+  <div><label for="in-age">Average age of the company’s assets, years</label><input type="number" id="in-age" value="2" step="0.5" min="0.5"><div class="hint">Young = a company that has recently invested.</div></div>
+</div>
+<div class="grid2">
+<div><p class="charttitle">Return of one asset by year of its life</p><div class="chartbox" id="ch-rona"></div><div class="legend" id="lg-rona"></div></div>
+<div><p class="charttitle">Reported RONA of a company by average asset age</p><div class="chartbox" id="ch-age"></div></div>
+</div>
+<div class="kpis" id="k-4"></div>
+<div class="stepout"><p><span class="tg">Takeaway</span>Same IRR, very different reported returns: a company that invests heavily looks less profitable than one that milks old assets. If managers are paid on RONA or ROIC, they learn to postpone investment. Milano’s “gross business return” removes most of this bias.</p></div>
+
+<!-- 5 -->
+<h2><span class="stepno">5</span>Try this</h2>
+<div class="btnrow" id="presets">
+<button class="btn on" data-p="base">Start values</button>
+<button class="btn" data-p="below">Extra projects below WACC (6%)</button>
+<button class="btn" data-p="milano">Milano’s question</button>
+<button class="btn" data-p="bigpush">Big growth push (+3 pp at 10%)</button>
+<button class="btn" data-p="cheap">Low WACC (6%)</button>
+<button class="btn" data-p="old">Old assets (age 7)</button>
+</div>
+<div class="callout warn" id="presetnote"></div>
+
+<h3>Check yourself</h3>
+<div class="check"><div class="q">1. A company earns 20% ROIC; its WACC is 8%. A new project earns 12%. Accept?</div><details><summary>Answer</summary><div class="inner">Yes. The project earns more than investors require (12% &gt; 8%) and adds value, although it lowers the average ROIC.</div></details></div>
+<div class="check"><div class="q">2. Why can growth destroy value?</div><details><summary>Answer</summary><div class="inner">Growth requires investment. If the new capital earns less than the WACC, every unit of growth costs more than it returns. Faster growth then lowers value.</div></details></div>
+<div class="check"><div class="q">3. Two divisions earn the same IRR. One reports RONA 6%, the other 25%. What is the likely reason?</div><details><summary>Answer</summary><div class="inner">Asset age. The first division has recently invested (high book values), the second runs old, heavily depreciated assets. Book returns rise mechanically as assets age.</div></details></div>
+
+<h3>Key points</h3>
+<ul class="takeaways">
+<li>Value has two drivers: return on new capital <i>and</i> growth. Growth creates value only if the new capital earns more than the WACC.</li>
+<li>The hurdle for a new project is the WACC, not the current average ROIC. Projects between the two dilute the average and create value.</li>
+<li>Accounting returns (RONA, ROIC on net book value) understate the return of young assets and overstate that of old assets.</li>
+<li>Incentives tied to average returns encourage under-investment. Milano proposes measuring growth and return together and using gross measures.</li>
+<li>Growth investments also create real options (expand, switch, abandon), which further lowers the return investors need from today’s assets.</li>
+</ul>
+
+<section class="gg" id="gg-calc"><h2 class="gg-h2"><span class="gg-no">∑</span>The formulas and your numbers</h2>
+<p class="gg-note">Every formula is shown once in general form and once with the numbers you have set above. Change an input and the numbers update.</p>
+<div class="gg-steps" id="gg-live"></div>
+</section>
+<footer>
+<p>Source: own calculation. Step 2 uses a stylised ten-year model: core and additional projects earn a constant perpetual return; after year 10 the company stops growing and NOPAT is valued as a perpetuity at the WACC. Step 4 uses a single asset with level annual cash flows and straight-line depreciation; taxes are ignored.</p>
+<ol>
+<li>Milano, G. V. (2024). Postmodern corporate finance. <i>Journal of Applied Corporate Finance</i> (reprint).</li>
+<li>Koller, T., Goedhart, M., &amp; Wessels, D. (2020). <i>Valuation: Measuring and Managing the Value of Companies</i> (7th ed.). Wiley, chapter 3 (return on capital and growth).</li>
+<li>Harris, T., &amp; Nissim, D. (2004). The differential value implications of the profitability and investment components of earnings. Columbia University working paper.</li>
+<li>Fisher, F. M., &amp; McGowan, J. J. (1983). On the misuse of accounting rates of return to infer monopoly profits. <i>American Economic Review</i>, 73(1), 82–97.</li>
+</ol>
+</footer>
+
+</div>
+
+<script>
+(function(){
+/* ---------- shared helpers (GFM dashboards) ---------- */
+const $=id=>document.getElementById(id);
+const nf=(x,dp=0)=>isFinite(x)?Number(x).toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp}):'–';
+const pc=(x,dp=1)=>isFinite(x)?(x*100).toFixed(dp)+'%':'–';
+const pp=(x,dp=1)=>isFinite(x)?((x>=0?'+':'−')+Math.abs(x*100).toFixed(dp)+' pp'):'–';
+const sg=(x,dp=0)=>isFinite(x)?((x>=0?'+':'−')+nf(Math.abs(x),dp)):'–';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def;};
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(rng){let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function quantile(sorted,q){if(!sorted.length)return NaN;const i=(sorted.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo);}
+function niceStep(span,n){const s0=span/n,mag=10**Math.floor(Math.log10(s0)),e=s0/mag;return mag*(e>=7.5?10:e>=3.5?5:e>=1.5?2:1);}
+function niceRange(lo,hi,n=5){if(!isFinite(lo)||!isFinite(hi))return[0,1];if(hi-lo<1e-12){const a=Math.abs(hi)||1;lo-=a*0.1;hi+=a*0.1;}
+  const st=niceStep(hi-lo,n);return[Math.floor(lo/st-1e-9)*st,Math.ceil(hi/st+1e-9)*st];}
+/* generic SVG chart: lines, areas, bars, markers, reference lines */
+function chart(o){
+  const W=o.w||640,H=o.h||330,m={l:o.ml||64,r:o.mr||24,t:o.mt||18,b:o.mb||48},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const X=v=>m.l+(v-o.x0)/(o.x1-o.x0)*iw,Y=v=>m.t+(1-(v-o.y0)/(o.y1-o.y0))*ih;
+  const cy=v=>Math.max(-4000,Math.min(4000,Y(v)));
+  const cid='c'+Math.random().toString(36).slice(2,8);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria||'')}"><defs><clipPath id="${cid}"><rect x="${m.l}" y="${m.t-2}" width="${iw}" height="${ih+4}"/></clipPath></defs>`;
+  const st=niceStep(o.y1-o.y0,o.yn||5);
+  for(let v0=Math.ceil(o.y0/st-1e-9)*st;v0<=o.y1+1e-9;v0+=st){const v=Math.abs(v0)<st*1e-6?0:v0;const y=Y(v);
+    s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y}" y2="${y}" stroke="${Math.abs(v)<st*1e-6?'#b8c0ca':'#eef1f4'}"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="12">${(o.yf||(a=>nf(a,1)))(v)}</text>`;}
+  const xt=o.xt||(()=>{const a=[],sx=niceStep(o.x1-o.x0,o.xn||6);for(let v=Math.ceil(o.x0/sx-1e-9)*sx;v<=o.x1+1e-9;v+=sx)a.push(v);return a;})();
+  for(const v of xt){const x=X(v);s+=`<line x1="${x}" x2="${x}" y1="${m.t+ih}" y2="${m.t+ih+5}" stroke="#b8c0ca"/><text x="${x}" y="${m.t+ih+19}" text-anchor="middle" font-size="12">${(o.xf||(a=>nf(a,1)))(v)}</text>`;}
+  s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="#b8c0ca"/>`;
+  if(o.xlabel)s+=`<text x="${m.l+iw/2}" y="${H-6}" text-anchor="middle" font-size="12.5">${esc(o.xlabel)}</text>`;
+  if(o.ylabel)s+=`<text transform="translate(14,${m.t+ih/2}) rotate(-90)" text-anchor="middle" font-size="12.5">${esc(o.ylabel)}</text>`;
+  s+=`<g clip-path="url(#${cid})">`;
+  for(const b of (o.bands||[])){const x1=X(b.x0),x2=X(b.x1);s+=`<rect x="${Math.min(x1,x2)}" y="${m.t}" width="${Math.abs(x2-x1)}" height="${ih}" fill="${b.color}" opacity="${b.op||0.12}"/>`;}
+  for(const b of (o.bars||[])){const x1=X(b.x-b.w/2),x2=X(b.x+b.w/2),ya=cy(b.y0||0),yb=cy(b.y);
+    s+=`<rect x="${x1+0.5}" y="${Math.min(ya,yb)}" width="${Math.max(0.5,x2-x1-1)}" height="${Math.abs(yb-ya)}" fill="${b.color}" opacity="${b.op||1}"${b.title?'':''}/>`;}
+  for(const a of (o.areas||[])){let d='';a.top.forEach(([x,y],i)=>d+=(i?'L':'M')+X(x).toFixed(1)+','+cy(y).toFixed(1));
+    for(let i=a.bot.length-1;i>=0;i--){const[x,y]=a.bot[i];d+='L'+X(x).toFixed(1)+','+cy(y).toFixed(1);}
+    s+=`<path d="${d}Z" fill="${a.color}" opacity="${a.op||0.18}"/>`;}
+  for(const l of (o.series||[])){let d='',pen=false;for(const[x,y]of l.pts){if(!isFinite(y)){pen=false;continue;}d+=(pen?'L':'M')+X(x).toFixed(1)+','+cy(y).toFixed(1);pen=true;}
+    s+=`<path d="${d}" fill="none" stroke="${l.color}" stroke-width="${l.width||2.4}" ${l.dash?`stroke-dasharray="${l.dash}"`:''} stroke-linejoin="round" opacity="${l.op||1}"/>`;}
+  s+='</g>';
+  for(const h of (o.hl||[])){if(h.y<o.y0||h.y>o.y1)continue;const y=Y(h.y);s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y}" y2="${y}" stroke="${h.color||'#5b6778'}" stroke-dasharray="${h.dash||'5 4'}" stroke-width="1.4"/>`;
+    if(h.label)s+=`<text x="${h.lx==='l'?m.l+6:m.l+iw-6}" y="${y-6}" text-anchor="${h.lx==='l'?'start':'end'}" font-size="12" style="fill:${h.color||'#5b6778'}">${esc(h.label)}</text>`;}
+  for(const v of (o.vl||[])){if(v.x<o.x0||v.x>o.x1)continue;const x=X(v.x);s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ih}" stroke="${v.color||'#5b6778'}" stroke-dasharray="${v.dash||'5 4'}" stroke-width="1.4"/>`;
+    if(v.label)s+=`<text x="${x+5}" y="${m.t+12}" font-size="12" style="fill:${v.color||'#5b6778'}">${esc(v.label)}</text>`;}
+  for(const p of (o.pts||[])){if(!isFinite(p.y))continue;const x=X(p.x),y=cy(p.y);s+=`<circle cx="${x}" cy="${y}" r="${p.r||5}" fill="${p.color||'#1a2433'}" stroke="#fff" stroke-width="${p.sw||1.5}" opacity="${p.op||1}"/>`;
+    if(p.label)s+=`<text x="${x+(p.dx||8)}" y="${y+(p.dy||-8)}" font-size="12" text-anchor="${p.anchor||'start'}" style="fill:${p.lc||'#1a2433'};font-weight:600">${esc(p.label)}</text>`;}
+  for(const t of (o.texts||[])){s+=`<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${t.size||12}" text-anchor="${t.anchor||'start'}" style="fill:${t.color||'#5b6778'};font-weight:${t.bold?600:400}">${esc(t.t)}</text>`;}
+  return s+'</svg>';
+}
+function legend(items){return items.map(([c,t,k])=>`<span><span class="sw ${k||''}" style="background:${k==='dash'?'repeating-linear-gradient(90deg,'+c+' 0 5px,transparent 5px 9px)':c}"></span>${t}</span>`).join('');}
+function setSeg(seg,val){seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(val)));}
+function seg(id,fn){const el=$(id);el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{setSeg(el,b.dataset.v);fn(b.dataset.v);}));}
+const COL={c1:'#1f6f8b',c2:'#c27c0e',ink:'#1a2433',loss:'#b3364a',gain:'#2e7d4f',muted:'#8a95a3',purple:'#6b4c9a',soft:'#e3eff4'};
+
+const T=10;
+function P(){return{ic:num('in-ic',1000),r0:num('in-r0',20)/100,g0:num('in-g0',3)/100,w:num('in-w',8)/100,dg:num('dg',1)/100,r1:num('r1',12)/100};}
+// simulate: each year invest g0*IC_{t-1} at r0 (core) and dg*IC_{t-1} at r1 (extra); returns start the following year
+function sim(p,dg,r1){
+  let ic=p.ic,nopat=p.ic*p.r0,icc=p.ic;const rows=[];let pv=0;
+  for(let t=1;t<=T;t++){
+    // both programmes scale with the core business, so the extra programme is a separable set of projects
+    const ic0=ic,core=p.g0*icc,extra=dg*icc,inv=core+extra; icc+=core;
+    const fcf=nopat-inv; pv+=fcf/Math.pow(1+p.w,t);
+    rows.push({t,ic:ic0,nopat,roic:nopat/ic0,inv,fcf});
+    nopat+=core*p.r0+extra*r1; ic=ic0+inv;
+  }
+  pv+=(nopat/p.w)/Math.pow(1+p.w,T); // after year T: no growth, NOPAT perpetuity
+  rows.push({t:T+1,ic,nopat,roic:nopat/ic});
+  return{rows,V:pv,roicEnd:nopat/ic,nopatEnd:nopat};
+}
+function upd(){
+  const p=P();
+  $('dg-show').textContent='+'+(p.dg*100).toFixed(2)+' pp'; $('r1-show').textContent=pc(p.r1,1);
+  const A=sim(p,0,p.r1),B=sim(p,p.dg,p.r1);
+  const ra=A.rows.map(r=>[r.t-1,r.roic*100]),rb=B.rows.map(r=>[r.t-1,r.roic*100]);
+  const ya=niceRange(Math.min(...rb.map(q=>q[1]),...ra.map(q=>q[1]),p.w*100)-1,Math.max(...ra.map(q=>q[1]))+1);
+  $('ch-roic').innerHTML=chart({w:520,h:290,x0:0,x1:T,y0:ya[0],y1:ya[1],series:[{pts:ra,color:COL.c2},{pts:rb,color:COL.c1}],
+    hl:[{y:p.w*100,label:'WACC',color:COL.loss}],xt:[0,2,4,6,8,10],xf:v=>'Y'+v,yf:v=>v.toFixed(0)+'%',xlabel:'Year',ylabel:'ROIC'});
+  const na=A.rows.map(r=>[r.t-1,r.nopat]),nb=B.rows.map(r=>[r.t-1,r.nopat]);
+  $('ch-nopat').innerHTML=chart({w:520,h:290,x0:0,x1:T,y0:0,y1:niceRange(0,Math.max(...nb.map(q=>q[1]),...na.map(q=>q[1])))[1],series:[{pts:na,color:COL.c2},{pts:nb,color:COL.c1}],xt:[0,2,4,6,8,10],xf:v=>'Y'+v,yf:v=>nf(v,0),xlabel:'Year',ylabel:'NOPAT'});
+  $('lg-2').innerHTML=legend([[COL.c2,'Return focus (core projects only)'],[COL.c1,'Growth focus (core + additional projects)'],[COL.loss,'WACC','dash']]);
+  const dV=B.V-A.V;
+  $('k-2').innerHTML=`<div class="kpi k2"><div class="name">ROIC in year 10 · return focus</div><div class="val">${pc(A.roicEnd,1)}</div><div class="sub">NOPAT ${nf(A.nopatEnd,0)}</div></div>
+   <div class="kpi k1"><div class="name">ROIC in year 10 · growth focus</div><div class="val">${pc(B.roicEnd,1)}</div><div class="sub">NOPAT ${nf(B.nopatEnd,0)} · ${pp(B.roicEnd-A.roicEnd,1)}</div></div>
+   <div class="kpi k3"><div class="name">Firm value · return focus</div><div class="val">${nf(A.V,0)}</div><div class="sub">PV of free cash flows</div></div>
+   <div class="kpi k3"><div class="name">Firm value · growth focus</div><div class="val">${nf(B.V,0)}</div><div class="sub">${sg(dV/A.V*100,1)}% vs. return focus</div></div>`;
+  $('big-v').textContent=sg(dV,0); $('big-v').className='val '+(dV>=0?'pos':'neg');
+  $('big-txt').innerHTML=p.dg===0?'No additional projects: both strategies are identical.':
+    (dV>=0?`The additional projects earn ${pc(p.r1,1)}, more than the WACC of ${pc(p.w,1)}. Average ROIC falls by ${nf(Math.abs(B.roicEnd-A.roicEnd)*100,1)} pp, value rises.`
+          :`The additional projects earn ${pc(p.r1,1)}, less than the WACC of ${pc(p.w,1)}. Here growth destroys value: the return focus is right.`);
+  // step 3
+  const xs=[];for(let r=0.02;r<=0.2401;r+=0.0025)xs.push(r);
+  const dd=xs.map(r=>[r*100,sim(p,p.dg>0?p.dg:0.01,r).V-A.V]);
+  const yr=niceRange(Math.min(...dd.map(q=>q[1])),Math.max(...dd.map(q=>q[1])));
+  $('ch-test').innerHTML=chart({w:900,h:320,x0:2,x1:24,y0:yr[0],y1:yr[1],series:[{pts:dd,color:COL.c1,width:2.8}],
+    bands:[{x0:p.w*100,x1:p.r0*100,color:COL.gain,op:0.16}],
+    vl:[{x:p.w*100,label:'WACC',color:COL.loss},{x:p.r0*100,label:'today’s ROIC',color:COL.c2}],
+    pts:[{x:p.r1*100,y:sim(p,p.dg>0?p.dg:0.01,p.r1).V-A.V,color:COL.ink,r:6,label:'your projects'}],
+    xf:v=>v.toFixed(0)+'%',yf:v=>nf(v,0),xlabel:'Return on the additional projects (RONIC)',ylabel:'Value effect vs. return focus'});
+  const accDil=p.r1>=p.r0, accW=p.r1>p.w;
+  $('tb-rules').innerHTML=`<tr><th>Decision rule</th><th>Accept the additional projects?</th><th class="n">Value effect</th></tr>
+   <tr><td>“Do not dilute ROIC”: accept only if RONIC ≥ today’s ROIC (${pc(p.r0,0)})</td><td>${accDil?'<span class="flag g">accept</span>':'<span class="flag r">reject</span>'}</td><td class="n">${sg(accDil?dV:0,0)}</td></tr>
+   <tr><td>Value rule: accept if RONIC &gt; WACC (${pc(p.w,1)})</td><td>${accW?'<span class="flag g">accept</span>':'<span class="flag r">reject</span>'}</td><td class="n">${sg(accW?dV:0,0)}</td></tr>`;
+  // Milano's question: +1pp growth that lowers year-10 ROIC by 0.25pp
+  let lo=0.02,hi=p.r0,target=A.roicEnd-0.0025;
+  for(let i=0;i<60;i++){const mid=(lo+hi)/2;const R=sim(p,0.01,mid).roicEnd;if(R<target)lo=mid;else hi=mid;}
+  const rm=(lo+hi)/2,dm=sim(p,0.01,rm).V-A.V;
+  $('milano-answer').innerHTML=`<span class="lab">Milano’s question in this model</span>One more percentage point of growth that costs 0.25 pp of ROIC (year 10) corresponds to additional projects earning about <b>${pc(rm,1)}</b>. Their value effect: <b class="${dm>=0?'pos':'neg'}">${sg(dm,0)}</b> (${sg(dm/A.V*100,1)}% of firm value). ${dm>=0?'Answer: yes, take the growth.':'Answer: no, these projects earn less than the WACC.'}`;
+  // step 4
+  const L=Math.round(num('in-life',10)),irr=num('in-irr',12)/100,age=num('in-age',2);
+  const C=irr>0?1000*irr/(1-Math.pow(1+irr,-L)):1000/L,D=1000/L;
+  const rona=[],gross=[];for(let t=1;t<=L;t++){const nbv=1000-D*(t-1);rona.push([t,(C-D)/nbv*100]);gross.push([t,C/1000*100]);}
+  const ymax=Math.min(80,Math.max(...rona.map(q=>q[1])));
+  $('ch-rona').innerHTML=chart({w:520,h:290,x0:1,x1:L,y0:0,y1:niceRange(0,ymax)[1],series:[{pts:rona,color:COL.loss},{pts:gross,color:COL.c2,dash:'6 4'},{pts:[[1,irr*100],[L,irr*100]],color:COL.c1}],
+    xf:v=>'Y'+v.toFixed(0),yf:v=>v.toFixed(0)+'%',xlabel:'Year of the asset’s life',ylabel:'Return'});
+  $('lg-rona').innerHTML=legend([[COL.loss,'RONA (EBIT ÷ net book value)'],[COL.c1,'Economic return (IRR)'],[COL.c2,'Gross return (cash flow ÷ gross asset)','dash']]);
+  // steady-state company: assets uniformly aged 0..2*age (capped at life)
+  function ronaAge(a){const span=Math.min(L,Math.max(1,2*a));let nb=0,eb=0;const n=200;for(let i=0;i<n;i++){const ag=(i+0.5)/n*span;nb+=1000-D*ag;eb+=C-D;}return eb/nb;}
+  const ages=[];for(let a=0.5;a<=L/2+1e-9;a+=0.25)ages.push([a,ronaAge(a)*100]);
+  $('ch-age').innerHTML=chart({w:520,h:290,x0:0.5,x1:L/2,y0:0,y1:niceRange(0,Math.max(...ages.map(q=>q[1]),irr*100))[1],series:[{pts:ages,color:COL.loss},{pts:[[0.5,irr*100],[L/2,irr*100]],color:COL.c1}],
+    pts:[{x:clamp(age,0.5,L/2),y:ronaAge(clamp(age,0.5,L/2))*100,color:COL.ink,label:'your company'}],xf:v=>nf(v,1),yf:v=>v.toFixed(0)+'%',xlabel:'Average asset age, years',ylabel:'Reported RONA'});
+  $('k-4').innerHTML=`<div class="kpi k1"><div class="name">Economic return</div><div class="val">${pc(irr,1)}</div><div class="sub">the same in every year</div></div>
+   <div class="kpi k4"><div class="name">RONA in year 1</div><div class="val">${pc(rona[0][1]/100,1)}</div><div class="sub">new asset</div></div>
+   <div class="kpi k4"><div class="name">RONA in the last year</div><div class="val">${pc(rona[L-1][1]/100,1)}</div><div class="sub">almost fully depreciated</div></div>
+   <div class="kpi k3"><div class="name">Your company’s RONA</div><div class="val">${pc(ronaAge(clamp(age,0.5,L/2)),1)}</div><div class="sub">average asset age ${nf(age,1)} years</div></div>`;
+}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',upd));
+const PRE={base:{},below:{r1:6},milano:{dg:1},bigpush:{dg:3,r1:10},cheap:{'in-w':6},old:{'in-age':7}};
+const NOTE={base:'Start values: ROIC 20%, WACC 8%, one extra percentage point of growth from projects earning 12%.',
+ below:'The additional projects now earn 6%, less than the WACC. Growth destroys value: the return focus is right, and both rules reject the projects.',
+ milano:'Read the box under the chart in step 3: it translates Milano’s question (0.25 pp ROIC for 1 pp growth) into the return the extra projects must earn and the resulting value effect.',
+ bigpush:'Three extra points of growth at 10%: average ROIC falls a lot, value still rises because 10% > 8%. Ask how investors and incentive systems would react to the falling ROIC.',
+ cheap:'A lower WACC widens the band of value-creating projects (green band in step 3).',
+ old:'With old assets the company reports a much higher RONA at the same IRR. Compare with the start value (age 2).'};
+const DEF={};document.querySelectorAll('input').forEach(i=>DEF[i.id]=i.value);
+document.querySelectorAll('#presets .btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#presets .btn').forEach(x=>x.classList.toggle('on',x===b));
+  Object.entries(DEF).forEach(([k,v])=>$(k).value=v);Object.entries(PRE[b.dataset.p]).forEach(([k,v])=>$(k).value=v);
+  $('presetnote').textContent=NOTE[b.dataset.p];upd();}));
+$('presetnote').textContent=NOTE.base;
+upd();
+
+})();
+</script>
+<script>window.GG_LIVE=function(){const f=GG.f,p=GG.p;
+const ic=GG.v('in-ic'),r0=GG.v('in-r0')/100,g0=GG.v('in-g0')/100,w=GG.v('in-w')/100,dg=GG.v('dg')/100,r1=GG.v('r1')/100;
+function sim(dgx){let icx=ic,nopat=ic*r0,icc=ic,pv=0;for(let t=1;t<=10;t++){const core=g0*icc,extra=dgx*icc,inv=core+extra;icc+=core;const fcf=nopat-inv;pv+=fcf/Math.pow(1+w,t);nopat+=core*r0+extra*r1;icx+=inv}pv+=(nopat/w)/Math.pow(1+w,10);return{V:pv,roic:nopat/icx}}
+const A=sim(0),B=sim(dg),n1=ic*r0,c1=g0*ic,e1=dg*ic,f1=n1-c1-e1,n2=n1+c1*r0+e1*r1;
+return [
+{t:`Return on invested capital (ROIC) today`,why:`ROIC measures how much operating profit after tax (NOPAT) each euro of capital earns.`,f:`ROIC = NOPAT / invested capital`,n:`${f(n1,0)} / ${f(ic,0)} = <b>${p(r0,1)}</b>`},
+{t:`Year 1: invest for growth`,why:`Core growth invests g<sub>0</sub> × capital at today's return; the additional projects invest Δg × capital at their own return (RONIC).`,f:`investment = (g<sub>0</sub> + Δg) × IC &nbsp;&nbsp; FCF = NOPAT − investment`,n:`core ${p(g0,1)} × ${f(ic,0)} = ${f(c1,0)}, extra ${p(dg,2)} × ${f(ic,0)} = ${f(e1,0)} → FCF = ${f(n1,0)} − ${f(c1+e1,0)} = <b>${f(f1,1)}</b>`},
+{t:`Year 2: the new projects start to earn`,why:`New capital earns its own return from the following year.`,f:`NOPAT<sub>2</sub> = NOPAT<sub>1</sub> + core × ROIC + extra × RONIC`,n:`${f(n1,0)} + ${f(c1,0)} × ${p(r0,0)} + ${f(e1,0)} × ${p(r1,0)} = <b>${f(n2,1)}</b>`},
+{t:`When does an additional project create value?`,why:`One euro invested forever at RONIC is worth RONIC / WACC today; it creates value if that is more than the euro it costs.`,f:`value created per euro invested = RONIC / WACC − 1`,n:`${p(r1,1)} / ${p(w,1)} − 1 = <b>${f(r1/w-1,3)}</b> per euro`,m:r1>w?`RONIC is above the WACC: the additional growth creates value, even though it pulls the average ROIC down.`:`RONIC is below the WACC: the additional growth destroys value, however fast it is.`},
+{t:`Firm value over ten years and beyond`,why:`Discount ten years of free cash flow at the WACC, then value NOPAT as a perpetuity without growth.`,f:`V = Σ<sub>t=1..10</sub> FCF<sub>t</sub> / (1 + WACC)<sup>t</sup> + (NOPAT<sub>11</sub> / WACC) / (1 + WACC)<sup>10</sup>`,n:`return focus: <b>${f(A.V,0)}</b> (ROIC year 10: ${p(A.roic,1)}) &nbsp;&nbsp; growth focus: <b>${f(B.V,0)}</b> (ROIC year 10: ${p(B.roic,1)}) → difference <b>${B.V>=A.V?'+':''}${f(B.V-A.V,0)}</b>`,m:`Value follows the spread between new returns and the WACC, not the average ROIC.`}
+];};</script><script id="gg-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.GG={
+  v:id=>{const e=$(id);return e?parseFloat(e.value):NaN},
+  c:id=>{const e=$(id);return !!(e&&e.checked)},
+  t:id=>{const e=$(id);return e?e.textContent.trim():''},
+  f:(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–',
+  p:(x,d=2)=>isFinite(x)?(x*100).toFixed(d)+'%':'–',
+  render(){const box=$('gg-live');if(!box||!window.GG_LIVE)return;let st;try{st=window.GG_LIVE()}catch(e){console.error(e);return}
+   box.innerHTML=st.map((s,i)=>`<div class="gg-step"><span class="gg-sn">${i+1}</span><h3>${s.t}</h3>${s.why?`<p class="gg-why">${s.why}</p>`:''}${s.f?`<div class="gg-f">${s.f}</div>`:''}${s.n?`<div class="gg-n">${s.n}</div>`:''}${s.m?`<p class="gg-mean">${s.m}</p>`:''}${s.x||''}</div>`).join('')}
+ };
+ let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;GG.render()})};
+ ['input','change','click'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,30),true));
+ window.addEventListener('load',()=>{GG.render();setTimeout(GG.render,400)});
+ document.addEventListener('DOMContentLoaded',GG.render);
+})();
+</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<style id="gopt-css">
+.gopt-banner{margin:40px 0 4px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed #b8c3ce;border-radius:14px;background:#f7f9fb;font-family:Georgia,serif}
+.gopt-banner .ob-t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#16202a;font-weight:700}
+.gopt-banner .ob-d{color:#5b6b7a;font-size:14.5px;flex:1 1 320px}
+.gopt-banner button,.gopt-toggle{font-family:Georgia,serif;font-size:12.5px;border:1px solid #b8c3ce;border-radius:999px;padding:4px 12px;background:#fff;color:#16202a;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600}
+.gopt-banner button:hover,.gopt-toggle:hover{border-color:var(--gfm-ink,#2f6f8f);color:var(--gfm-ink,#2f6f8f)}
+.gopt{margin-top:16px!important;border:1px solid #dfe6ec!important;border-radius:14px!important;padding:14px 18px!important;background:#fff}
+.gopt.collapsed{background:#f7f9fb!important}
+.gopt .gopt-h{cursor:pointer;user-select:none}
+.gopt .gopt-pill{font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gfm-ink,#2f6f8f);border:1px solid var(--gfm-ink,#2f6f8f);border-radius:999px;padding:2px 8px;margin-left:10px;flex:none;-webkit-text-fill-color:currentColor}
+.gopt .gopt-toggle{margin-left:auto;flex:0 0 auto}
+.gopt .gopt-h{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px}
+.gopt.collapsed>.gopt-body{display:none}
+.gopt.collapsed .gopt-h{margin-bottom:0!important;border-bottom:0!important;padding-bottom:0!important}
+.gopt-body{padding-top:6px}
+.gopt .gopt-h,.gopt>section>.gopt-h{margin-top:0!important}
+.gopt>.hd{border-bottom:0}
+@media print{.gopt.collapsed>.gopt-body{display:block}.gopt-toggle,.gopt-banner button{display:none}}
+</style>
+<script id="gopt-js">(function(){
+ var FROM=3;
+ function num(h){if(h.dataset&&h.dataset.sec)return +h.dataset.sec;var s=h.querySelector(':scope>.num,:scope>.n,:scope>.stepno');return s?parseInt(s.textContent,10):null}
+ function isHead(el){return el.nodeType===1&&el.matches('h2,h3')&&!el.closest('.tp-brand')&&num(el)!=null&&(el.tagName==='H2'||el.classList.contains('gsec'))}
+ function hasHead(el){if(el.nodeType!==1)return false;if(isHead(el))return true;var a=el.querySelectorAll('h2,h3');for(var i=0;i<a.length;i++)if(isHead(a[i]))return true;return false}
+ function block(h){
+  var hd=h.closest('.hd');
+  if(hd){var card=hd.closest('.card')||hd.parentElement;return {box:card,head:hd,h:h}}
+  var p=h.parentElement,others=[].slice.call(p.querySelectorAll('h2,h3')).filter(function(x){return x!==h&&isHead(x)});
+  if(p.firstElementChild===h&&!others.length&&!p.matches('body,.wrap,main,.main,.col,.container,.stack,.page'))return {box:p,head:h,h:h};
+  var w=document.createElement('div');p.insertBefore(w,h);var n=h,nodes=[];
+  while(n){if(n!==h&&n.nodeType===1&&(hasHead(n)||n.matches('footer,.foot,.gopt-banner,.takeaway,.gx-take')))break;nodes.push(n);n=n.nextSibling}
+  nodes.forEach(function(x){w.appendChild(x)});return {box:w,head:h,h:h};
+ }
+ function refresh(){window.dispatchEvent(new Event('resize'));try{if(window.GG)GG.render()}catch(e){}}
+ function setOpen(b,open){b.box.classList.toggle('collapsed',!open);b.btn.textContent=open?'Hide ▴':'Show ▾';b.btn.setAttribute('aria-expanded',open);if(open)setTimeout(refresh,30)}
+ function run(){
+  if(!FROM||document.querySelector('.gopt-banner'))return;
+  var heads=[].slice.call(document.querySelectorAll('h2,h3')).filter(isHead).filter(function(h){return num(h)>=FROM});
+  if(!heads.length)return;
+  var first=heads[0];
+  // keep takeaways visible: move them in front of the optional part
+  var tks=[].slice.call(document.querySelectorAll('.takeaway,.gx-take')).filter(function(t){return first.compareDocumentPosition(t)&4});
+  var blocks=heads.map(block);
+  var banner=document.createElement('div');banner.className='gopt-banner';
+  banner.innerHTML='<span class="ob-t">Optional extensions</span><span class="ob-d">Sections 1–'+(FROM-1)+' above are the required part. The sections below go deeper and are voluntary: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  blocks[0].box.parentNode.insertBefore(banner,blocks[0].box);
+  tks.forEach(function(t){banner.parentNode.insertBefore(t,banner)});
+  blocks.forEach(function(b){
+   var top=b.head;while(top.parentElement&&top.parentElement!==b.box)top=top.parentElement;
+   var body=document.createElement('div');body.className='gopt-body';
+   while(top.nextSibling)body.appendChild(top.nextSibling);
+   b.box.appendChild(body);b.box.classList.add('gopt');
+   var hh=b.h;hh.classList.add('gopt-h');if(b.head!==hh)b.head.classList.add('gopt-h');
+   var pill=document.createElement('span');pill.className='gopt-pill';pill.textContent='Optional';
+   var btn=document.createElement('button');btn.type='button';btn.className='gopt-toggle';
+   hh.appendChild(pill);hh.appendChild(btn);b.btn=btn;
+   b.head.addEventListener('click',function(e){if(e.target.closest('a,input,select'))return;setOpen(b,b.box.classList.contains('collapsed'))});
+   setOpen(b,false);
+  });
+  var all=banner.querySelector('.ob-all');
+  all.addEventListener('click',function(){var open=blocks.some(function(b){return b.box.classList.contains('collapsed')});blocks.forEach(function(b){setOpen(b,open)});all.textContent=open?'Collapse all':'Expand all'});
+  function openFor(id){var t=id&&document.getElementById(id);if(!t)return;blocks.forEach(function(b){if(b.box.contains(t)&&b.box.classList.contains('collapsed'))setOpen(b,true)})}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(decodeURIComponent(a.getAttribute('href').slice(1)))},true);
+  if(location.hash)openFor(decodeURIComponent(location.hash.slice(1)));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Horizon</td><td>Explicit forecast of 10 years; afterwards NOPAT is valued as a perpetuity without growth (no further value from new projects).</td></tr><tr><td>Returns</td><td>Core business earns the current ROIC on all core investment; additional projects earn the RONIC you set, from the year after investment.</td></tr><tr><td>Cash flows</td><td>Free cash flow = NOPAT − net investment; no depreciation timing, working capital or taxes modelled separately.</td></tr><tr><td>Discount rate</td><td>Constant WACC for all years and all projects.</td></tr><tr><td>Accounting ROIC</td><td>Assets have straight-line depreciation over the asset life; cash flows are level annuities at the economic return (IRR); invested capital 1,000.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

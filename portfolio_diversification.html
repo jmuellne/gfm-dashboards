@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portfolio diversification: one basket or many?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --ink:#1a2433; --muted:#5b6778; --rule:#dfe4ea; --rule-strong:#c3ccd6; --panel:#f5f7f9;
+  --ball:#1f6f8b; --gold:#c27c0e; --loss:#b3364a; --gain:#2e7d4f; --theory:#7a4f08; --focus:#1f6f8b;
+  box-sizing:border-box; color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Georgia,serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.45rem;margin:56px 0 10px;font-weight:700;line-height:1.2}
+h2 .num{font-family:"JetBrains Mono",monospace;color:var(--muted);font-weight:600;margin-right:8px}
+h3{font-size:1.1rem;margin:26px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:74ch}
+.lede{color:var(--muted);font-size:1.12rem;max-width:70ch}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--ball)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.note{font-size:.92rem;color:var(--muted)}
+ul{padding-left:1.2em} li{margin-bottom:6px}
+
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;margin:20px 0 0;padding:14px 16px;background:var(--panel);border-radius:6px;counter-reset:t}
+.toc a{display:block;text-decoration:none;color:var(--ink);font-size:.97rem;padding:2px 0}
+.toc a::before{counter-increment:t;content:counter(t);font-family:"JetBrains Mono",monospace;color:var(--muted);margin-right:8px;font-size:.9rem}
+.toc a:hover{color:var(--ball)}
+.toc a .o{font-size:.78rem;color:var(--theory);margin-left:6px}
+
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 22px;margin:14px 0;padding:14px 16px;background:var(--panel);border-radius:6px}
+.ctl label{display:block;font-size:.88rem;color:var(--muted)}
+.ctl output{font-family:"JetBrains Mono",monospace;color:var(--ink);float:right;font-size:.9rem}
+.ctl input[type=range]{width:100%;margin:2px 0;height:24px;accent-color:var(--ball)}
+.ctl .a input[type=range]{accent-color:var(--ball)} .ctl .b input[type=range]{accent-color:var(--gold)}
+.ctl .a label{color:var(--ball)} .ctl .b label{color:var(--theory)}
+.ctl .wide{grid-column:1/-1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.btn{font:inherit;font-size:.93rem;font-weight:600;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--bg)}
+.seg button{font:inherit;font-size:.92rem;font-weight:600;border:0;background:none;color:var(--muted);padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seglabel{font-size:.88rem;color:var(--muted);margin-right:4px}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:.92rem;color:var(--muted);cursor:pointer}
+.chk input{accent-color:var(--ball);width:16px;height:16px}
+
+.reading{margin:16px 0 0;padding:12px 16px;border-left:3px solid var(--ball);background:var(--panel);border-radius:0 6px 6px 0}
+.reading.gold{border-color:var(--gold)} .reading.loss{border-color:var(--loss)} .reading.gain{border-color:var(--gain)}
+.reading p{margin:0 0 8px}.reading p:last-child{margin:0}
+.reading ul{margin:4px 0 0}
+.reading .tag{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;display:block;margin-bottom:2px}
+.intro{border-left-color:var(--ink)} .outro{border-left-color:var(--gain)}
+
+.chartbox{overflow-x:auto;margin:8px 0 0}
+.chartbox svg{min-width:520px;display:block}
+.chartbox h4{margin:6px 0 2px;font-size:.95rem;font-weight:600}
+svg text{font-family:Georgia,serif}
+svg .mono{font-family:"JetBrains Mono",monospace}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.92rem;color:var(--muted);margin:6px 0 0}
+.sw{display:inline-block;width:22px;height:10px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.sw.line{height:3px} .sw.dash{height:0;border-top:2px dashed currentColor;background:none!important}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:10px 24px}
+.two .chartbox svg{min-width:0}
+@media (max-width:520px){.two{grid-template-columns:1fr}}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0 0}
+.card{padding:10px 14px;border-radius:6px;background:var(--panel);border-left:4px solid var(--rule)}
+.card.loss{border-color:var(--loss)} .card.gain{border-color:var(--gain)} .card.gold{border-color:var(--gold)} .card.ball{border-color:var(--ball)} .card.ink{border-color:var(--ink)}
+.card .h{font-size:.86rem;color:var(--muted)}
+.card .v{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:1.15rem}
+.card .s{font-size:.82rem;color:var(--muted)}
+.opt{display:inline-block;vertical-align:middle;margin-left:10px;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--theory);border:1px solid var(--gold);border-radius:999px;padding:2px 10px}
+.deep{border:1px solid var(--rule);border-radius:8px;padding:0 16px 8px;margin-top:40px}
+.deep>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:14px 0 8px}
+.deep>summary::-webkit-details-marker{display:none}
+.deep>summary h2{margin:0}
+.deep>summary h2::before{content:"▸";display:inline-block;width:1em;color:var(--muted);transition:transform .15s}
+.deep[open]>summary h2::before{transform:rotate(90deg)}
+.deep>summary .hint{font-size:.85rem;color:var(--muted)}
+.deep:not([open]){background:var(--panel)}
+.pos{color:var(--gain)} .neg{color:var(--loss)}
+
+.tblwrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.93rem}
+th,td{padding:6px 9px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.86rem}
+td.n,th.n{text-align:right} td.n{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+tr.sel td{background:#eef4f7}
+.formula{font-family:"JetBrains Mono",monospace;background:var(--panel);padding:10px 14px;border-radius:6px;margin:8px 0 6px;overflow-x:auto;white-space:nowrap;font-size:.93rem;line-height:1.8}
+.formula .c{color:var(--muted)}
+.ol{text-decoration:overline;text-decoration-thickness:1px}
+#c1 svg,.heat .chartbox svg{min-width:0}
+td:first-child{white-space:nowrap}
+dl.flegend{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:2px 0 14px;padding:9px 14px 10px;background:#fff;border:1px dashed var(--rule-strong);border-radius:8px;font-size:.84rem;line-height:1.45;color:var(--ink)}
+dl.flegend::before{content:"Legend";grid-column:1/-1;font-family:"JetBrains Mono",monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--ball);margin-bottom:2px}
+dl.flegend dt{font-family:"JetBrains Mono",monospace;font-size:.8rem;font-weight:600;color:#243d4d;white-space:nowrap}
+dl.flegend dd{margin:0;color:var(--muted)}
+@media(max-width:600px){dl.flegend{grid-template-columns:1fr}dl.flegend dt{margin-top:4px}}
+
+.gridwrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.gridwrap{grid-template-columns:1fr}}
+.toy{min-width:420px}
+.heat{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:640px){.heat{grid-template-columns:1fr}}
+.conn{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:16px 0 0}
+.conn article{border-top:3px solid var(--rule);padding:10px 2px 0}
+.conn article h3{margin:0 0 4px;font-size:1.02rem}
+.conn article p{font-size:.95rem}
+.conn article.g{border-color:var(--gain)} .conn article.l{border-color:var(--loss)} .conn article.o{border-color:var(--gold)} .conn article.b{border-color:var(--ball)}
+.refs li{margin:0 0 9px;max-width:84ch;font-size:.95rem}
+footer{margin-top:50px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--rule);padding-top:12px}
+@media (max-width:560px){ h1{font-size:1.65rem} body{font-size:16px} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gg-css">
+.gg{font-family:Georgia,serif;color:#16202a;margin:26px 0;line-height:1.55;font-size:16px}
+.gg *{box-sizing:border-box}
+.gg h2.gg-h2{display:flex;align-items:center;gap:10px;font-size:1.35rem;margin:0 0 10px;font-weight:700;border-bottom:2px solid var(--gfm-ink,#2E7D4F);padding-bottom:6px}
+.gg .gg-no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--gfm-ink,#2E7D4F);color:#fff;font-size:.9rem;font-family:"JetBrains Mono",monospace;padding:0 6px}
+.gg-box{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7);border-left:5px solid var(--gfm-ink,#2E7D4F);border-radius:8px;padding:16px 20px}
+.gg-box>.gg-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--gfm-ink,#2E7D4F);margin-bottom:6px}
+.gg-box p{margin:6px 0}
+.gg-tg{display:inline-block;min-width:150px;font-family:"JetBrains Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gfm-ink,#2E7D4F);font-weight:600;margin-right:6px}
+.gg-road{list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 4px;padding:0}
+.gg-road li{counter-increment:r;background:#fff;border:1px solid #dfe6ec;border-radius:6px;padding:8px 10px 9px;font-size:.92rem}
+.gg-road li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--gfm-ink,#2E7D4F);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.gg-road li b{display:block}
+.gg details.gg-det{margin-top:10px;background:#fff;border:1px solid #dfe6ec;border-radius:6px}
+.gg details.gg-det>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--gfm-ink,#2E7D4F)}
+.gg dl.gg-gloss{margin:0;padding:4px 14px 12px;display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 16px}
+.gg dl.gg-gloss dt{font-weight:700}
+.gg dl.gg-gloss dd{margin:0}
+@media(max-width:640px){.gg dl.gg-gloss{grid-template-columns:1fr}.gg dl.gg-gloss dd{margin-bottom:6px}.gg-tg{display:block}}
+.gg-note{color:#5b6b7a;font-size:.93rem;margin:0 0 12px}
+.gg-steps{display:flex;flex-direction:column;gap:10px}
+.gg-step{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 12px}
+.gg-step .gg-sn{grid-row:span 5;width:28px;height:28px;border-radius:50%;background:var(--gfm-pastel,#E4F2E7);color:var(--gfm-ink,#2E7D4F);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.gg-step>*:not(.gg-sn){grid-column:2;min-width:0}
+.gg-step h3{margin:0;font-size:1.02rem}
+.gg-step .gg-sn{grid-column:1!important;grid-row:1/span 6}
+.gg-step .gg-why{margin:0;color:#3a4856;font-size:.94rem}
+.gg-f,.gg-n{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88rem;border-radius:5px;padding:6px 10px;overflow-wrap:anywhere}
+.gg-f{background:#f4f6f8;border:1px solid #e4e9ee}
+.gg-n{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7)}
+.gg-f::before{content:"Formula  ";color:#8a97a5;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n::before{content:"Your numbers  ";color:var(--gfm-ink,#2E7D4F);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n b{color:var(--gfm-ink,#2E7D4F)}
+.gg-step .gg-mean{margin:2px 0 0;font-size:.92rem;color:#3a4856}
+.gg-step .gg-mean::before{content:"→ ";color:var(--gfm-ink,#2E7D4F);font-weight:700}
+.gg-q{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:10px 14px;margin-bottom:8px}
+.gg-q .gg-qq{font-weight:600}
+.gg-q details{margin-top:6px}.gg-q summary{cursor:pointer;color:var(--gfm-ink,#2E7D4F);font-weight:600;font-size:.92rem}
+.gg-q details>div{margin-top:6px;padding:8px 10px;background:var(--gfm-pastel2,#F2F9F3);border-radius:6px;font-size:.95rem}
+.gg ul.gg-key{margin:0;padding-left:20px}.gg ul.gg-key li{margin:4px 0}
+.gg ol.gg-refs{font-size:.92rem;color:#3a4856;padding-left:20px;margin:6px 0 0}
+.gg .gg-assume{font-size:.9rem;color:#5b6b7a;margin-top:10px}
+.gg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.gg-two{grid-template-columns:1fr}}
+.gg table.gg-t{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+.gg table.gg-t th,.gg table.gg-t td{border-bottom:1px solid #e4e9ee;padding:5px 8px;text-align:right}
+.gg table.gg-t th:first-child,.gg table.gg-t td:first-child{text-align:left}
+.gg table.gg-t th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+.gg table.gg-t td{font-family:"JetBrains Mono",monospace}
+.gg table.gg-t td:first-child{font-family:inherit}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">18 / 22</span><a class="gfm-lk" href="trade_off_theory.html">‹ Prev</a><a class="gfm-lk" href="beta.html">Next ›</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+<div class="wrap">
+
+<h1>Portfolio diversification: one basket or many?</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+<p class="lede">"Don't put all your eggs in one basket" is the oldest rule in investing. This dashboard turns it into a formula, lets you play with two stocks and find the efficient frontier, then adds stocks one at a time until diversification hits its floor. An optional last part asks what happens to that floor when markets panic.</p>
+
+
+<section class="gg" id="gg-intro"><div class="gg-box"><div class="gg-lbl">Before you start</div>
+<p><span class="gg-tg">What we do</span>We combine two risky stocks A and B into portfolios, plot every combination in a risk–return diagram and find the efficient ones, starting from the minimum-variance portfolio. Then we add stocks one at a time until diversification hits its floor, split risk into a systematic and a diversifiable part, and (optionally) ask what happens to diversification in a crisis.</p>
+<p><span class="gg-tg">Why</span>Investors, pension funds and companies (for example when they hold financial assets or decide which businesses to keep) care about return <i>and</i> risk. Because assets do not move in lockstep, combining them reduces risk without giving up return. This is why diversification works, and it is the foundation of the CAPM and of the cost of capital.</p>
+<p><span class="gg-tg">What you will learn</span>How portfolio return and risk are calculated, why risk falls when correlation is below one, which portfolios are efficient, how fast risk falls as stocks are added, why systematic risk is the floor, and why diversification is weakest when markets panic.</p>
+<ol class="gg-road"><li><b>Look at the two dots</b>Stock A and stock B are the starting points: each has its own return and risk.</li><li><b>Move the weight</b>Shift w<sub>A</sub> from 0% to 100%: the black dot travels along the curve of all possible portfolios.</li><li><b>Change correlation</b>Set ρ to +1, 0 and −1: the curve bends further to the left the lower the correlation.</li><li><b>Find the frontier</b>The solid part of the curve, above the minimum-variance portfolio, is the efficient frontier. Allow short selling to extend it.</li><li><b>Add stocks</b>Watch risk fall towards the systematic floor as N grows.</li><li><b>Read the numbers</b>The formula section calculates every statistic of the two-stock portfolio with your inputs.</li></ol>
+<details class="gg-det"><summary>Words you need (click to open)</summary><dl class="gg-gloss"><dt>Expected return μ</dt><dd>The average return you expect from an asset or portfolio over a year.</dd><dt>Standard deviation σ (volatility)</dt><dd>How much returns typically deviate from the expected return. The measure of risk in this dashboard. Variance σ² is its square.</dd><dt>Covariance σ<sub>AB</sub></dt><dd>How two returns move together, in squared percentage units: σ<sub>AB</sub> = ρ × σ<sub>A</sub> × σ<sub>B</sub>.</dd><dt>Correlation ρ</dt><dd>Covariance scaled to between −1 and +1. +1: perfect co-movement, no diversification. 0: unrelated. −1: perfect opposite movement.</dd><dt>Portfolio weight w</dt><dd>Share of your money invested in an asset. Weights add up to 100%. A negative weight is a short sale.</dd><dt>Diversification benefit</dt><dd>Weighted-average risk of the assets minus the risk of the portfolio: the risk that disappears because assets do not move in lockstep.</dd><dt>Opportunity set</dt><dd>All risk–return combinations you can build from the assets (the whole curve).</dd><dt>Efficient frontier</dt><dd>The upper part of the curve: for every level of risk, the highest possible return. Rational investors only hold portfolios on it.</dd><dt>Minimum-variance portfolio (MVP)</dt><dd>The portfolio with the lowest possible risk. Its weights depend only on risks and correlation, not on returns.</dd><dt>Short selling</dt><dd>Selling an asset you do not own to invest more in the other one. Allows weights below 0% or above 100%.</dd><dt>Systematic (market) risk</dt><dd>Risk that all stocks share and that no number of stocks removes; measured by beta.</dd><dt>Idiosyncratic (diversifiable) risk</dt><dd>Firm-specific risk that disappears as more stocks are added.</dd><dt>Tail dependence</dt><dd>The tendency of assets to crash together, more often than a normal distribution with the same correlation predicts.</dd></dl></details>
+</div></section>
+<nav class="toc" aria-label="Contents">
+  <a href="#s1">The idea and the formula</a>
+  <a href="#s2">Two stocks and the efficient frontier</a>
+  <a href="#s3">Adding stocks to the portfolio</a>
+  <a href="#s4">The limit: systematic risk</a>
+  <a href="#s5">Diversification under distress<span class="o">optional</span></a>
+</nav>
+
+<!-- ======================= 1 ======================= -->
+<section id="s1">
+<h2><span class="num">1</span>The idea and the formula</h2>
+
+<div class="reading intro"><span class="tag">What we do · why · what we learn</span>
+<p>We start with a toy example where diversification removes <em>all</em> risk, then write down the general formula for portfolio variance. The point is to see where the benefit comes from: a portfolio's expected return is a weighted average of its parts, but its risk is <b>not</b>, unless the assets move in perfect lockstep.</p>
+</div>
+
+<h3>A toy economy: umbrellas and ice cream</h3>
+<p>Two firms, two equally likely states of the world. Each firm alone is risky. Put half your money in each and the risk disappears, while the expected return stays the same.</p>
+<div class="tblwrap"><table class="toy">
+<thead><tr><th></th><th class="n">Rainy summer (50%)</th><th class="n">Sunny summer (50%)</th><th class="n">Expected return</th><th class="n">Std. deviation</th></tr></thead>
+<tbody>
+<tr><td>Umbrella maker</td><td class="n">+30%</td><td class="n">−10%</td><td class="n">10%</td><td class="n">20%</td></tr>
+<tr><td>Ice cream vendor</td><td class="n">−10%</td><td class="n">+30%</td><td class="n">10%</td><td class="n">20%</td></tr>
+<tr><td><b>50/50 portfolio</b></td><td class="n"><b>+10%</b></td><td class="n"><b>+10%</b></td><td class="n"><b>10%</b></td><td class="n"><b>0%</b></td></tr>
+</tbody></table></div>
+<p class="note">The two returns have a correlation of exactly −1: whatever hurts one helps the other. Real stocks are rarely that obliging, which is why the general formula needs the correlation as an input.</p>
+
+<h3>Two assets</h3>
+<div class="formula">
+E[R<sub>p</sub>] = w<sub>A</sub>·μ<sub>A</sub> + w<sub>B</sub>·μ<sub>B</sub><br>
+σ<sub>p</sub>² = w<sub>A</sub>²σ<sub>A</sub>² + w<sub>B</sub>²σ<sub>B</sub>² + 2·w<sub>A</sub>w<sub>B</sub>·σ<sub>AB</sub> &nbsp;&nbsp;<span class="c">with σ<sub>AB</sub> = ρ<sub>AB</sub>·σ<sub>A</sub>·σ<sub>B</sub></span><br>
+Diversification benefit = (w<sub>A</sub>σ<sub>A</sub> + w<sub>B</sub>σ<sub>B</sub>) − σ<sub>p</sub> ≥ 0 &nbsp;&nbsp;<span class="c">(= 0 only if ρ<sub>AB</sub> = +1)</span>
+</div>
+<dl class="flegend">
+<dt>R<sub>p</sub>, E[R<sub>p</sub>]</dt><dd>Portfolio return and its expected value</dd>
+<dt>w<sub>A</sub>, w<sub>B</sub></dt><dd>Portfolio weights (share of wealth in A and B); w<sub>A</sub> + w<sub>B</sub> = 1</dd>
+<dt>μ<sub>A</sub>, μ<sub>B</sub></dt><dd>Expected returns of the two stocks</dd>
+<dt>σ<sub>A</sub>, σ<sub>B</sub>, σ<sub>p</sub></dt><dd>Standard deviations (volatility) of A, B and the portfolio; σ² is the variance</dd>
+<dt>σ<sub>AB</sub></dt><dd>Covariance between A and B: how much they move together, in variance units</dd>
+<dt>ρ<sub>AB</sub></dt><dd>Correlation coefficient between A and B, scaled to lie between −1 and +1</dd>
+</dl>
+
+<h3>Many assets</h3>
+<div class="formula">
+σ<sub>p</sub>² = Σ<sub>i</sub> Σ<sub>j</sub> w<sub>i</sub>w<sub>j</sub>σ<sub>ij</sub> = <b>w′Σw</b> &nbsp;&nbsp;<span class="c">(σ<sub>ii</sub> = σ<sub>i</sub>², the variances, sit on the diagonal of Σ)</span>
+</div>
+<dl class="flegend">
+<dt>N</dt><dd>Number of assets in the portfolio</dd>
+<dt>w<sub>i</sub>, w</dt><dd>Weight of asset i; w is the column vector of all N weights, w′ its transpose</dd>
+<dt>σ<sub>ij</sub></dt><dd>Covariance between assets i and j (for i = j: the variance of asset i)</dd>
+<dt>Σ</dt><dd>The N×N covariance matrix collecting all σ<sub>ij</sub></dd>
+</dl>
+
+<div class="gridwrap">
+  <div>
+    <div class="ctl" style="margin-top:0"><div><label for="n1">Number of assets N <output id="o_n1"></output></label><input type="range" id="n1" min="2" max="30" step="1" value="5" data-f="int"></div></div>
+    <div class="chartbox" id="c1" style="max-width:340px"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--ball)"></span>variance terms</span><span><span class="sw" style="background:#f1d6a8"></span>covariance terms</span></div>
+  </div>
+  <div>
+    <div class="cards" id="k1" style="margin-top:0"></div>
+    <div class="reading" id="r1"></div>
+  </div>
+</div>
+
+<div class="reading outro"><span class="tag">Wrap-up</span>
+<p>Portfolio risk is built from two kinds of ingredients: each asset's own variance (the diagonal) and the covariances between assets (everything else). With many assets the covariances vastly outnumber the variances. That one observation drives the rest of this dashboard: diversification makes the diagonal irrelevant, but it can do nothing about the off-diagonal.</p>
+<p class="note">Caveat: the formula uses expected returns, variances and covariances as if they were known. In practice they are estimated from past data, and section 5 shows why that matters.</p>
+</div>
+</section>
+
+<!-- ======================= 2 ======================= -->
+<section id="s2">
+<h2><span class="num">2</span>Two stocks, one portfolio: the efficient frontier</h2>
+
+<div class="reading intro"><span class="tag">What we do · why · what we learn</span>
+<p>Pick two stocks and a correlation, then move the weight. The left chart shows every possible mix in risk–return space; the right one simulates five years of monthly returns so you can watch the offsetting happen. You will see that <b>correlation, not the number of stocks, decides how much risk disappears</b>, and which of the mixes on the curve a rational investor would ever choose: the <b>efficient frontier</b>, starting at the minimum-variance portfolio.</p>
+</div>
+
+<div class="ctl">
+  <div class="a"><label for="muA">Expected return μ<sub>A</sub> <output id="o_muA"></output></label><input type="range" id="muA" min="0" max="30" step="0.1" value="12" data-f="pct1"></div>
+  <div class="a"><label for="sA">Volatility σ<sub>A</sub> <output id="o_sA"></output></label><input type="range" id="sA" min="1" max="50" step="0.1" value="20" data-f="pct1"></div>
+  <div class="b"><label for="muB">Expected return μ<sub>B</sub> <output id="o_muB"></output></label><input type="range" id="muB" min="0" max="30" step="0.1" value="8" data-f="pct1"></div>
+  <div class="b"><label for="sB">Volatility σ<sub>B</sub> <output id="o_sB"></output></label><input type="range" id="sB" min="1" max="50" step="0.1" value="15" data-f="pct1"></div>
+  <div><label for="rho2">Correlation ρ<sub>AB</sub> <output id="o_rho2"></output></label><input type="range" id="rho2" min="-1" max="1" step="0.01" value="0.3" data-f="num2"></div>
+  <div><label for="wA">Weight in A, w<sub>A</sub> <output id="o_wA"></output></label><input type="range" id="wA" min="0" max="100" step="1" value="50" data-f="pct0"></div>
+</div>
+<div class="btns"><span class="seglabel">Correlation presets:</span>
+  <div class="seg" id="rhoPre"><button data-v="1">+1</button><button data-v="0.6">0.6</button><button data-v="0.3">0.3</button><button data-v="0">0</button><button data-v="-0.5">−0.5</button><button data-v="-1">−1</button></div>
+  <button class="btn" id="wMin">Go to the minimum-variance portfolio</button>
+  <button class="btn" id="newDraw2">New return draw</button>
+  <label class="chk"><input type="checkbox" id="short2"> allow short selling (w<sub>A</sub> from −50% to 150%)</label>
+</div>
+
+<div class="two">
+  <div class="chartbox"><h4>Every mix of A and B: the opportunity set</h4><div id="c2a"></div>
+    <div class="legend"><span><span class="sw line" style="background:var(--ball)"></span>efficient frontier</span><span style="color:#8c9aa7"><span class="sw dash"></span>inefficient part</span><span><span class="sw" style="background:#7a4f9a;width:10px;height:10px;border-radius:50%"></span>MVP</span><span style="color:var(--muted)"><span class="sw dash"></span>ρ = +1 (no diversification)</span><span><span class="sw" style="background:var(--gain)"></span>benefit at w<sub>A</sub></span></div></div>
+  <div class="chartbox"><h4>60 simulated monthly returns</h4><div id="c2b"></div>
+    <div class="legend"><span><span class="sw line" style="background:var(--ball)"></span>A</span><span><span class="sw line" style="background:var(--gold)"></span>B</span><span><span class="sw line" style="background:var(--ink)"></span>portfolio</span></div></div>
+</div>
+<div class="cards" id="k2"></div>
+
+<h3>Where does portfolio variance come from?</h3>
+<div class="chartbox"><div id="c2c"></div></div>
+<div class="reading" id="r2"></div>
+
+
+<h3>Which mixes are efficient? The efficient frontier and the minimum-variance portfolio</h3>
+<p>The curve contains every mix of A and B, but not every mix is worth holding. Its leftmost point is the <b>minimum-variance portfolio (MVP)</b>, the weight that makes portfolio risk as small as possible. Every portfolio below the MVP is <b>dominated</b>: a portfolio on the upper part of the curve has the same risk and a higher return. The upper part is the <b>efficient frontier</b>, the maximum return for each level of risk, and rational investors only hold portfolios on it. Its shape is governed by ρ: at ρ = +1 it is a straight line; the lower the correlation, the further it bows to the left. In practice most stock pairs have ρ between 0.2 and 0.8.</p>
+<div class="formula">w<sub>A</sub><sup>MVP</sup> = (σ<sub>B</sub>² − σ<sub>AB</sub>) / (σ<sub>A</sub>² + σ<sub>B</sub>² − 2σ<sub>AB</sub>) &nbsp;&nbsp; w<sub>B</sub><sup>MVP</sup> = 1 − w<sub>A</sub><sup>MVP</sup></div>
+<dl class="flegend">
+<dt>w<sub>A</sub><sup>MVP</sup>, w<sub>B</sub><sup>MVP</sup></dt><dd>Weights of A and B in the minimum-variance portfolio</dd>
+<dt>σ<sub>A</sub>², σ<sub>B</sub>²</dt><dd>Variances of A and B</dd>
+<dt>σ<sub>AB</sub></dt><dd>Covariance of A and B, σ<sub>AB</sub> = ρ<sub>AB</sub> × σ<sub>A</sub> × σ<sub>B</sub></dd>
+</dl>
+<p>The formula sets the derivative of σ<sub>p</sub>² with respect to w<sub>A</sub> to zero. It contains only variances and the covariance, <b>no expected returns</b>: the MVP is about risk alone. Without short selling the weight is capped at 0% or 100%; allow short selling to see the unconstrained frontier, which continues beyond the two stocks.</p>
+
+<div class="reading outro"><span class="tag">Wrap-up</span>
+<p>The expected return of the mix moves on a straight line between A and B; its risk does not. The lower the correlation, the more the curve bends to the left, and the larger the gap between the weighted-average risk (dashed line) and the true portfolio risk. At ρ = −1 a riskless mix exists; at ρ = +1 diversification is worthless.</p>
+<p>Only the part of the curve above the minimum-variance portfolio is efficient. The <b>CAPM</b> dashboard picks up here: it adds a risk-free asset and asks which single efficient portfolio is best (the tangency portfolio with the highest Sharpe ratio).</p>
+<p class="note">Caveats: the simulation draws normally distributed returns with a fixed correlation; real returns have fatter tails and correlations that drift (section 5). Five years of monthly data is a short sample: press "New return draw" to see how much realised volatility and correlation vary around their true values.</p>
+</div>
+</section>
+
+<section class="gg" id="gg-calc"><h2 class="gg-h2"><span class="gg-no">∑</span>The formulas and your numbers</h2>
+<p class="gg-note">Every formula of the two-stock portfolio in section 2 is shown once in general form and once with the numbers you have set above. Change an input and the numbers update.</p>
+<div class="gg-steps" id="gg-live-div" data-live="GG_LIVE_DIV"></div>
+<p class="gg-assume"><b>Assumptions.</b> Two assets, one period, returns described by mean and standard deviation (normally distributed or quadratic preferences), no transaction costs or taxes. Without short selling, weights are limited to 0–100%.</p></section>
+
+<!-- ======================= 3 ======================= -->
+<section id="s3">
+<h2><span class="num">3</span>Adding stocks to the portfolio</h2>
+
+<div class="reading intro"><span class="tag">What we do · why · what we learn</span>
+<p>We now spread money equally across N stocks and let N grow. To keep the maths transparent, every stock has the same average volatility and every pair the same average correlation. The shaded band then drops that simplification: it draws real-looking random portfolios from a universe of 500 stocks with different volatilities. You learn <b>how fast</b> risk falls, <b>where it stops</b>, and why a small portfolio's risk depends heavily on luck in which stocks you happen to pick.</p>
+</div>
+
+<div class="formula">
+σ<sub>p</sub>²(N) = <span class="ol">σ</span>²/N + (1 − 1/N)·<span class="ol">ρ</span>·<span class="ol">σ</span>² &nbsp;&nbsp;<span class="c">→ <span class="ol">ρ</span>·<span class="ol">σ</span>² as N → ∞</span>
+</div>
+<dl class="flegend">
+<dt>N</dt><dd>Number of stocks, each held with weight 1/N</dd>
+<dt><span class="ol">σ</span></dt><dd>Average volatility of a single stock</dd>
+<dt><span class="ol">ρ</span></dt><dd>Average pairwise correlation between stocks</dd>
+<dt><span class="ol">σ</span>²/N</dt><dd>The diversifiable part: shrinks to zero as N grows</dd>
+<dt><span class="ol">ρ</span>·<span class="ol">σ</span>²</dt><dd>The average covariance: the part that remains however many stocks you hold</dd>
+</dl>
+
+<div class="ctl">
+  <div><label for="sig3">Average stock volatility <span class="ol">σ</span> <output id="o_sig3"></output></label><input type="range" id="sig3" min="10" max="60" step="1" value="35" data-f="pct0"></div>
+  <div><label for="rho3">Average correlation <span class="ol">ρ</span> <output id="o_rho3"></output></label><input type="range" id="rho3" min="0" max="0.95" step="0.01" value="0.25" data-f="num2"></div>
+  <div><label for="n3">Stocks in portfolio N <output id="o_n3"></output></label><input type="range" id="n3" min="1" max="100" step="1" value="1" data-f="int"></div>
+</div>
+<div class="btns">
+  <button class="btn primary" id="add3">+ Add a stock</button><button class="btn" id="add3b">+10 stocks</button><button class="btn" id="reset3">Back to one stock</button>
+  <label class="chk"><input type="checkbox" id="band3" checked> random picks (5–95% band)</label>
+  <label class="chk"><input type="checkbox" id="log3"> log scale for N</label>
+</div>
+<div class="chartbox"><div id="c3"></div>
+<div class="legend"><span><span class="sw line" style="background:var(--ink)"></span>σ<sub>p</sub>(N), formula</span><span><span class="sw" style="background:rgba(31,111,139,.22)"></span>90% of random N-stock portfolios</span><span style="color:var(--ball)"><span class="sw dash"></span>median random portfolio</span><span style="color:var(--loss)"><span class="sw dash"></span>floor √<span class="ol">ρ</span>·<span class="ol">σ</span></span></div></div>
+<div class="cards" id="k3"></div>
+<div class="tblwrap"><table id="t3"></table></div>
+<div class="reading" id="r3"></div>
+
+<div class="reading outro"><span class="tag">Wrap-up</span>
+<p>The first few stocks do most of the work: because the diversifiable part falls with 1/N, going from 1 to 10 stocks removes 90% of it, going from 10 to 100 only the remaining 9 percentage points. The band shows a second, often overlooked benefit: with few stocks your risk is a lottery over <em>which</em> stocks you picked; with many it is not.</p>
+<p class="note">Caveats: equal weights and a single average correlation are simplifications. The classic rule of thumb that 10–20 stocks are "enough" (Evans &amp; Archer, 1968) was raised to 30–40 by Statman (1987), and rising idiosyncratic volatility pushed the number higher still (Campbell et al., 2001). The answer depends on <span class="ol">σ</span>, on <span class="ol">ρ</span> and on how much tracking difference to the market you are willing to accept.</p>
+</div>
+</section>
+
+<!-- ======================= 4 ======================= -->
+<section id="s4">
+<h2><span class="num">4</span>The limit: systematic risk</h2>
+
+<div class="reading intro"><span class="tag">What we do · why · what we learn</span>
+<p>Why does the curve flatten out? We split each stock's risk into a part driven by the market (systematic) and a firm-specific part (idiosyncratic) using a one-factor model. Diversification eliminates the second, never the first. That is the reason the CAPM rewards investors only for <b>beta</b>, and the reason investors look abroad: other markets add stocks with lower correlations, which lowers the floor itself.</p>
+</div>
+
+<div class="formula">
+R<sub>i</sub> = α<sub>i</sub> + β<sub>i</sub>·R<sub>m</sub> + ε<sub>i</sub> &nbsp;⇒&nbsp; σ<sub>i</sub>² = β<sub>i</sub>²σ<sub>m</sub>² + σ<sub>ε</sub>² &nbsp;&nbsp;<span class="c">(systematic + idiosyncratic)</span><br>
+Equal-weighted portfolio of N such stocks: σ<sub>p</sub>² = <span class="ol">β</span>²σ<sub>m</sub>² + σ<sub>ε</sub>²/N &nbsp;→&nbsp; <span class="ol">β</span>²σ<sub>m</sub>²
+</div>
+<dl class="flegend">
+<dt>R<sub>i</sub>, R<sub>m</sub></dt><dd>Return of stock i and of the market portfolio</dd>
+<dt>α<sub>i</sub></dt><dd>Intercept (return not explained by the market)</dd>
+<dt>β<sub>i</sub>, <span class="ol">β</span></dt><dd>Sensitivity of stock i to the market; <span class="ol">β</span> is the average beta of the portfolio</dd>
+<dt>ε<sub>i</sub>, σ<sub>ε</sub></dt><dd>Firm-specific shock (uncorrelated across firms and with the market) and its volatility</dd>
+<dt>σ<sub>m</sub></dt><dd>Volatility of the market return</dd>
+<dt>R² = β²σ<sub>m</sub>²/σ<sub>i</sub>²</dt><dd>Share of a stock's variance explained by the market; with identical stocks it also equals the pairwise correlation <span class="ol">ρ</span></dd>
+</dl>
+
+<div class="ctl">
+  <div><label for="sm4">Market volatility σ<sub>m</sub> <output id="o_sm4"></output></label><input type="range" id="sm4" min="5" max="40" step="0.5" value="18" data-f="pct1"></div>
+  <div><label for="b4">Average beta <span class="ol">β</span> <output id="o_b4"></output></label><input type="range" id="b4" min="0.2" max="2" step="0.05" value="1" data-f="num2"></div>
+  <div><label for="se4">Idiosyncratic volatility σ<sub>ε</sub> <output id="o_se4"></output></label><input type="range" id="se4" min="5" max="60" step="0.5" value="30" data-f="pct1"></div>
+  <div><label for="n4">Stocks in portfolio N <output id="o_n4"></output></label><input type="range" id="n4" min="1" max="50" step="1" value="10" data-f="int"></div>
+</div>
+<div class="chartbox"><h4>Portfolio variance as % of a single stock's variance</h4><div id="c4a"></div>
+<div class="legend"><span><span class="sw" style="background:rgba(179,54,74,.55)"></span>systematic (market) risk</span><span><span class="sw" style="background:rgba(31,111,139,.35)"></span>idiosyncratic (diversifiable) risk</span></div></div>
+<div class="cards" id="k4"></div>
+<div class="reading" id="r4"></div>
+
+<h3>Lowering the floor: international diversification</h3>
+<p>Solnik (1974) showed the effect with data from the late 1960s and early 1970s: a well-diversified US portfolio still carried roughly 27% of the variance of a typical single stock, while a portfolio spread across the US and the major European markets got down to about 12%. In the simple model the floor equals the average correlation, so the defaults below use those two numbers.</p>
+<div class="ctl">
+  <div><label for="rD">Average correlation, domestic stocks <output id="o_rD"></output></label><input type="range" id="rD" min="0" max="0.9" step="0.01" value="0.27" data-f="num2"></div>
+  <div><label for="rI">Average correlation, international stocks <output id="o_rI"></output></label><input type="range" id="rI" min="0" max="0.9" step="0.01" value="0.12" data-f="num2"></div>
+</div>
+<div class="chartbox"><div id="c4b"></div>
+<div class="legend"><span><span class="sw line" style="background:var(--ink)"></span>domestic</span><span><span class="sw line" style="background:var(--gain)"></span>international</span></div></div>
+<div class="reading" id="r4b"></div>
+
+<div class="reading outro"><span class="tag">Wrap-up</span>
+<p>Total risk = systematic risk + idiosyncratic risk. Idiosyncratic risk can be removed for free by holding more stocks, so in equilibrium nobody is paid for bearing it. Systematic risk cannot be diversified away within the market, so it must be rewarded: this is the step from Markowitz to the CAPM and to beta, which the <b>Beta &amp; CAPM</b> dashboards take up. Adding assets with different risk drivers, for example other countries, lowers the floor.</p>
+<p class="note">Caveats: the one-factor model ignores industry and country factors, so residuals are in reality somewhat correlated. Cross-country correlations have risen over time with financial integration (Goetzmann, Li &amp; Rouwenhorst, 2005), so Solnik's 12% is a historical benchmark rather than a current estimate. And, as section 5 shows, correlations are highest exactly when diversification is needed most.</p>
+</div>
+</section>
+
+<!-- ======================= 5 (optional) ======================= -->
+<section id="s5">
+<details class="deep">
+<summary><h2><span class="num">5</span>Diversification under distress</h2><span class="opt">optional extension</span><span class="hint">click to open</span></summary>
+
+<div class="reading intro"><span class="tag">What we do · why · what we learn</span>
+<p>Everything so far assumed that volatilities and correlations are fixed numbers. Two well-documented facts break this. First, <b>correlations are not static</b>: in a sell-off, forced selling and evaporating liquidity push the off-diagonal elements of the correlation matrix towards 1. Second, the <b>Gaussian fallacy</b>: measuring dependence with a single Pearson correlation under a normal (bell-curve) model understates how often assets crash <em>together</em>. Together they explain why practitioners call diversification a fair-weather friend. We simulate both, then look at what actually protects a portfolio and what the popular story leaves out.</p>
+</div>
+
+<h3>5a · Correlations are not static: a calm/crisis regime model</h3>
+<p>Twenty stocks are simulated for 1,500 trading days. The market switches at random between a <em>calm</em> regime and a <em>crisis</em> regime with higher volatility, a negative drift and a higher correlation. A risk manager who estimates the covariance matrix from calm data is, in the words often used in practice, driving with the rear-view mirror.</p>
+<div class="formula">
+r<sub>it</sub> = μ<sub>s</sub> + σ<sub>s</sub>·( √ρ<sub>s</sub>·f<sub>t</sub> + √(1−ρ<sub>s</sub>)·e<sub>it</sub> ), &nbsp; s<sub>t</sub> ∈ {calm, crisis}<br><span class="c">P(calm→crisis) = 1/L<sub>calm</sub>, P(crisis→calm) = 1/L<sub>crisis</sub></span>
+</div>
+<dl class="flegend">
+<dt>r<sub>it</sub></dt><dd>Daily return of stock i on day t</dd>
+<dt>s<sub>t</sub></dt><dd>Market regime on day t (a two-state Markov chain)</dd>
+<dt>μ<sub>s</sub>, σ<sub>s</sub>, ρ<sub>s</sub></dt><dd>Daily drift, daily volatility and pairwise correlation in regime s</dd>
+<dt>f<sub>t</sub>, e<sub>it</sub></dt><dd>Common market shock and firm-specific shock, both standard normal and independent</dd>
+<dt>L<sub>calm</sub>, L<sub>crisis</sub></dt><dd>Expected length of a calm and of a crisis spell, in trading days</dd>
+</dl>
+<div class="ctl">
+  <div><label for="rc5">Correlation, calm ρ<sub>calm</sub> <output id="o_rc5"></output></label><input type="range" id="rc5" min="0" max="0.9" step="0.05" value="0.2" data-f="num2"></div>
+  <div><label for="rk5">Correlation, crisis ρ<sub>crisis</sub> <output id="o_rk5"></output></label><input type="range" id="rk5" min="0" max="0.99" step="0.01" value="0.8" data-f="num2"></div>
+  <div><label for="sv5">Stock volatility, calm (p.a.) <output id="o_sv5"></output></label><input type="range" id="sv5" min="10" max="50" step="1" value="25" data-f="pct0"></div>
+  <div><label for="vm5">Volatility multiplier in crisis <output id="o_vm5"></output></label><input type="range" id="vm5" min="1" max="5" step="0.1" value="2.5" data-f="mult"></div>
+  <div><label for="dr5">Crisis drift per day <output id="o_dr5"></output></label><input type="range" id="dr5" min="-1" max="0" step="0.05" value="-0.25" data-f="pct2"></div>
+  <div><label for="lc5">Expected calm spell L<sub>calm</sub> <output id="o_lc5"></output></label><input type="range" id="lc5" min="60" max="750" step="10" value="250" data-f="days"></div>
+  <div><label for="lk5">Expected crisis spell L<sub>crisis</sub> <output id="o_lk5"></output></label><input type="range" id="lk5" min="5" max="120" step="5" value="40" data-f="days"></div>
+</div>
+<div class="btns"><button class="btn" id="new5">New simulation</button><span class="note" id="seed5"></span></div>
+<div class="chartbox"><h4>Rolling 60-day average pairwise correlation (20 stocks)</h4><div id="c5a"></div>
+<div class="legend"><span><span class="sw line" style="background:var(--ink)"></span>measured</span><span style="color:var(--muted)"><span class="sw dash"></span>true ρ in the regime</span><span><span class="sw" style="background:rgba(179,54,74,.15)"></span>crisis regime</span></div></div>
+<div class="chartbox"><h4>Rolling 60-day volatility (annualised)</h4><div id="c5b"></div>
+<div class="legend"><span><span class="sw line" style="background:var(--gold)"></span>average single stock</span><span><span class="sw line" style="background:var(--ink)"></span>equal-weighted 20-stock portfolio</span><span style="color:var(--muted)"><span class="sw dash"></span>portfolio forecast from calm data</span></div></div>
+<div class="tblwrap"><table id="t5"></table></div>
+
+<div class="heat">
+  <div class="chartbox"><h4>Sample correlation matrix, calm days (8 stocks)</h4><div id="h5a"></div></div>
+  <div class="chartbox"><h4>Sample correlation matrix, crisis days (8 stocks)</h4><div id="h5b"></div></div>
+</div>
+<div class="chartbox"><h4>How many stocks do you really own? σ<sub>p</sub>(N) in each regime</h4><div id="c5c"></div>
+<div class="legend"><span><span class="sw line" style="background:var(--ball)"></span>calm</span><span><span class="sw line" style="background:var(--loss)"></span>crisis</span></div></div>
+<div class="reading" id="r5a"></div>
+
+<h3>5b · The Gaussian fallacy: same correlation, different crashes</h3>
+<p>Both panels below show two assets with <b>exactly the same means, variances and Pearson correlation</b>. The left one is bivariate normal. The right one is a bivariate Student-t distribution, a standard way to model fat tails. A risk model that only looks at ρ cannot tell them apart, but their joint crashes (red points, lower-left box) are very different.</p>
+<div class="formula">
+λ<sub>L</sub> = lim<sub>α→0</sub> P( R<sub>B</sub> &lt; q<sub>B</sub>(α) | R<sub>A</sub> &lt; q<sub>A</sub>(α) )<br><span class="c">normal: λ<sub>L</sub> = 0 (for ρ &lt; 1) &nbsp;·&nbsp; Student-t: λ<sub>L</sub> = 2·t<sub>ν+1</sub>( −√((ν+1)(1−ρ)/(1+ρ)) ) &gt; 0</span>
+</div>
+<dl class="flegend">
+<dt>α</dt><dd>Tail probability: we look at the worst α share of days for each asset</dd>
+<dt>q<sub>A</sub>(α), q<sub>B</sub>(α)</dt><dd>The α-quantiles of A's and B's returns (the cut-off for a "crash")</dd>
+<dt>P( B crash | A crash )</dt><dd>Probability that B is in its worst α tail given that A is in its worst α tail; equals α if A and B are independent</dd>
+<dt>λ<sub>L</sub></dt><dd>Lower tail-dependence coefficient: the limit of that probability for ever more extreme crashes</dd>
+<dt>ν, t<sub>ν+1</sub></dt><dd>Degrees of freedom of the Student-t (smaller ν = fatter tails); t<sub>ν+1</sub> is the t distribution function with ν+1 degrees of freedom</dd>
+<dt>ρ</dt><dd>Pearson (linear) correlation, identical in both models</dd>
+</dl>
+<div class="ctl">
+  <div><label for="rho5b">Pearson correlation ρ <output id="o_rho5b"></output></label><input type="range" id="rho5b" min="-0.5" max="0.95" step="0.05" value="0.5" data-f="num2"></div>
+  <div><label for="nu5b">Student-t degrees of freedom ν <output id="o_nu5b"></output></label><input type="range" id="nu5b" min="3" max="30" step="1" value="3" data-f="int"></div>
+  <div><label for="al5b">"Crash" = worst α of days <output id="o_al5b"></output></label><input type="range" id="al5b" min="0" max="5" step="1" value="3" data-f="alpha"></div>
+</div>
+<div class="btns"><button class="btn" id="new5b">New draw</button></div>
+<div class="two">
+  <div class="chartbox"><h4>Normal (Gaussian) model</h4><div id="c5d"></div></div>
+  <div class="chartbox"><h4>Fat-tailed model (Student-t)</h4><div id="c5e"></div></div>
+</div>
+<div class="cards" id="k5b"></div>
+<div class="chartbox"><h4>P(B crashes | A crashes) for ever more extreme crashes</h4><div id="c5f"></div>
+<div class="legend"><span><span class="sw line" style="background:var(--ball)"></span>normal</span><span><span class="sw line" style="background:var(--loss)"></span>Student-t</span><span style="color:var(--loss)"><span class="sw dash"></span>t limit λ<sub>L</sub></span><span style="color:var(--muted)"><span class="sw dash"></span>independence (= α)</span></div></div>
+<div class="reading" id="r5b"></div>
+<p class="note">Note how the two ideas connect: a mixture of calm and crisis regimes, each normal on its own, already produces fat tails and tail dependence in the pooled data. Regime shifts are one economic story behind the statistical fat tails.</p>
+
+<h3>5c · What actually protects, and what the popular story leaves out</h3>
+<div class="conn">
+  <article class="g"><h3>Convexity: pay for insurance</h3><p>Assets whose value rises when markets fall and volatility jumps, such as protective puts or long-volatility positions. They work in the crash precisely because their payoff is non-linear. The price: a premium that drags on returns in every calm year.</p></article>
+  <article class="b"><h3>Different risk drivers, not more tickers</h3><p>Fifty stocks exposed to the same market factor are close to one asset in a crisis. Protection comes from exposures with genuinely different drivers (high-grade government bonds in demand shocks, cash, some currencies, trend strategies), and even these can fail: in 2022 stocks and bonds fell together.</p></article>
+  <article class="o"><h3>Regime-aware risk models and stress tests</h3><p>Time-varying volatility and correlation models (GARCH/DCC, regime switching) and scenario analysis with crisis correlations. They react faster, but still learn from the past and can switch too late.</p></article>
+  <article class="l"><h3>Liquidity and leverage</h3><p>Correlations jump partly because leveraged investors must sell everything at once. Holding liquidity and avoiding forced sales is a form of protection that no covariance matrix shows.</p></article>
+</div>
+
+<h4 style="margin:22px 0 4px">A protective put: what convexity looks like and what it costs</h4>
+<div class="ctl">
+  <div><label for="k5c">Put strike (% of today's value) <output id="o_k5c"></output></label><input type="range" id="k5c" min="70" max="105" step="1" value="90" data-f="pct0"></div>
+  <div><label for="iv5c">Implied volatility in calm markets <output id="o_iv5c"></output></label><input type="range" id="iv5c" min="8" max="40" step="1" value="18" data-f="pct0"></div>
+  <div><label for="ivm5c">Implied volatility multiplier after a shock <output id="o_ivm5c"></output></label><input type="range" id="ivm5c" min="1" max="4" step="0.1" value="2.5" data-f="mult"></div>
+</div>
+<div class="chartbox"><div id="c5g"></div>
+<div class="legend"><span><span class="sw line" style="background:var(--gold)"></span>market portfolio, unprotected</span><span><span class="sw line" style="background:var(--gain)"></span>portfolio + put bought in calm markets</span></div></div>
+<div class="cards" id="kp5c"></div>
+<p class="note">One-year European put on the portfolio, priced with Black–Scholes at a 2% risk-free rate and no dividends. Return of the protected position = max(S<sub>T</sub>, K)/(1 + P) − 1, where S<sub>T</sub> is the portfolio's value in one year, K the strike and P the put premium (all relative to today's value of 1). See the <b>Black–Scholes pricing</b> and <b>Option hedge</b> dashboards for the mechanics.</p>
+
+<div class="reading gold"><span class="tag">Reading the popular story critically</span>
+<ul>
+<li><b>"Correlations go to 1" is a tendency, not a law.</b> Correlations among risky assets rise markedly in bear markets but much less in bull markets (Longin &amp; Solnik, 2001; Ang &amp; Chen, 2002). They rarely reach exactly 1, and assets with different drivers can still diverge.</li>
+<li><b>Part of the measured rise is mechanical.</b> When volatility jumps, measured correlation rises even if the underlying relationship (the beta) is unchanged (Forbes &amp; Rigobon, 2002). For an investor this is cold comfort: realised diversification is what hurts. But it matters when you talk about "contagion".</li>
+<li><b>Diversification does not stop working entirely.</b> Firm-specific disasters (a fraud, a failed product) are still diversified away in a crisis. What disappears is the offset between assets that all load on the same market factor.</li>
+<li><b>Protection is not free.</b> Convex hedges and regime-switching models cost premium, turnover and model risk. "Buy convexity" is an insurance decision with a price, not a free lunch, and insurance bought after the shock is much more expensive (compare the two premiums above).</li>
+<li><b>Fat tails ≠ "AI fixes it".</b> Better models help, but every estimate still comes from past data. The deeper lesson is about humility: correlation is one number, dependence is a whole structure (Embrechts, McNeil &amp; Straumann, 2002).</li>
+</ul>
+</div>
+
+<div class="reading outro"><span class="tag">Wrap-up</span>
+<p>Diversification works on average and fails exactly when it is needed most: correlations, volatilities and tail dependence all rise in a crisis. A covariance matrix estimated in calm times understates crash risk twice over, through the wrong correlations and through the normal distribution's thin tails. Investors who care about crashes need protection that is convex or driven by genuinely different risks, and they need to accept that this protection has a price.</p>
+<p class="note">Caveats: the regime model is stylised (two states, one factor, normal shocks within each regime), and the Student-t is only one of many fat-tailed models (copulas, extreme-value theory). All parameter defaults are illustrative, not estimates.</p>
+</div>
+</details>
+</section>
+
+<h2>References</h2>
+<ul class="refs">
+<li>Ang, A., &amp; Chen, J. (2002). Asymmetric correlations of equity portfolios. <i>Journal of Financial Economics, 63</i>(3), 443–494.</li>
+<li>Brealey, R. A., Myers, S. C., &amp; Allen, F. (2020). <i>Principles of Corporate Finance</i> (13th ed.). McGraw-Hill, chapters 7 and 8.</li>
+<li>Campbell, J. Y., Lettau, M., Malkiel, B. G., &amp; Xu, Y. (2001). Have individual stocks become more volatile? An empirical exploration of idiosyncratic risk. <i>Journal of Finance, 56</i>(1), 1–43.</li>
+<li>Embrechts, P., McNeil, A., &amp; Straumann, D. (2002). Correlation and dependence in risk management: Properties and pitfalls. In M. Dempster (Ed.), <i>Risk Management: Value at Risk and Beyond</i> (pp. 176–223). Cambridge University Press.</li>
+<li>Evans, J. L., &amp; Archer, S. H. (1968). Diversification and the reduction of dispersion: An empirical analysis. <i>Journal of Finance, 23</i>(5), 761–767.</li>
+<li>Forbes, K. J., &amp; Rigobon, R. (2002). No contagion, only interdependence: Measuring stock market comovements. <i>Journal of Finance, 57</i>(5), 2223–2261.</li>
+<li>Goetzmann, W. N., Li, L., &amp; Rouwenhorst, K. G. (2005). Long-term global market correlations. <i>Journal of Business, 78</i>(1), 1–38.</li>
+<li>Longin, F., &amp; Solnik, B. (2001). Extreme correlation of international equity markets. <i>Journal of Finance, 56</i>(2), 649–676.</li>
+<li>Mandelbrot, B. (1963). The variation of certain speculative prices. <i>Journal of Business, 36</i>(4), 394–419.</li>
+<li>Markowitz, H. (1952). Portfolio selection. <i>Journal of Finance, 7</i>(1), 77–91.</li>
+<li>Solnik, B. (1974). Why not diversify internationally rather than domestically? <i>Financial Analysts Journal, 30</i>(4), 48–54.</li>
+<li>Statman, M. (1987). How many stocks make a diversified portfolio? <i>Journal of Financial and Quantitative Analysis, 22</i>(3), 353–363.</li>
+</ul>
+
+<section class="gg" id="gg-check"><h2 class="gg-h2"><span class="gg-no">?</span>Check yourself</h2><div class="gg-q"><div class="gg-qq">1. Two stocks each have σ = 30% and ρ = 0.2. What is the risk of an equally weighted portfolio?</div><details><summary>Show the answer</summary><div>σ² = 0.25 × 0.09 + 0.25 × 0.09 + 2 × 0.25 × 0.2 × 0.09 = 0.045 + 0.009 = 0.054; σ = <b>23.2%</b>.</div></details></div><div class="gg-q"><div class="gg-qq">2. What is the risk of a 50/50 portfolio if ρ = −1 and both stocks have σ = 20%?</div><details><summary>Show the answer</summary><div>σ<sub>p</sub> = |0.5 × 20% − 0.5 × 20%| = <b>0%</b>. With perfect negative correlation the risks cancel completely.</div></details></div><div class="gg-q"><div class="gg-qq">3. Why do the weights of the minimum-variance portfolio not depend on expected returns?</div><details><summary>Show the answer</summary><div>Because the MVP only minimises risk: σ²<sub>p</sub> contains variances and the covariance, but no returns.</div></details></div><div class="gg-q"><div class="gg-qq">4. With many stocks, each with σ = 30% and pairwise ρ = 0.3, where does portfolio risk end up?</div><details><summary>Show the answer</summary><div>σ<sub>p</sub> → √(ρ) × σ = √0.3 × 30% = <b>16.4%</b>: the systematic floor that no number of stocks removes.</div></details></div><div class="gg-q"><div class="gg-qq">5. Why does international diversification help, and why does it help less in a crisis?</div><details><summary>Show the answer</summary><div>Countries are less correlated than stocks within one market, so the floor is lower. In crises correlations jump towards one, and the benefit shrinks when it is needed most.</div></details></div></section>
+<section class="gg" id="gg-key"><h2 class="gg-h2"><span class="gg-no">!</span>Key points</h2><ul class="gg-key"><li>Portfolio return is a weighted average; portfolio risk is not, because of the covariance term. It is lower than the weighted average unless correlations are one.</li><li>The lower the correlation, the larger the diversification benefit. Only at ρ = +1 is there none.</li><li>The efficient frontier is the upper part of the curve, starting at the minimum-variance portfolio, whose weights depend on risks and correlation only.</li><li>Adding stocks removes firm-specific risk quickly; the remaining systematic risk is the floor (≈ √ρ̄ × σ̄ for equal weights).</li><li>Only systematic risk is rewarded in the market; this is why beta, not total risk, enters the cost of capital.</li><li>Correlations rise in crises, so diversification is weakest when markets panic.</li></ul></section>
+<footer>Global Financial Management. All simulations use a seeded generator (mulberry32), seed 42 unless you press a "new draw" button, so every run reproduces. Sections 1, 3 (curve), 4 and the regime curves in 5a are exact formulas; section 2's time series, section 3's band and sections 5a/5b are simulations. Returns are simple returns; volatilities are annualised unless stated as daily.</footer>
+</div>
+
+<script>
+/* ---------------- shared utilities ---------------- */
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function randn(rng){let u=0,v=0;while(u===0)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function rgamma(rng,a){const d=a-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=randn(rng);v=1+c*x}while(v<=0);v=v*v*v;const u=rng();if(u<1-0.0331*x*x*x*x)return d*v;if(Math.log(u)<0.5*x*x+d*(1-v+Math.log(v)))return d*v}}
+function Phi(x){const t=1/(1+0.2316419*Math.abs(x));const d=0.3989422804014327*Math.exp(-x*x/2);const p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>=0?1-p:p}
+function gammaln(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,tmp=x+5.5;tmp-=(x+0.5)*Math.log(tmp);let ser=1.000000000190015;for(let j=0;j<6;j++)ser+=c[j]/++y;return -tmp+Math.log(2.5066282746310005*ser/x)}
+function betacf(a,b,x){const MAXIT=300,EPS=3e-14,FP=1e-300;const qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<FP)d=FP;d=1/d;let h=d;
+  for(let m=1;m<=MAXIT;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<FP)d=FP;c=1+aa/c;if(Math.abs(c)<FP)c=FP;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<FP)d=FP;c=1+aa/c;if(Math.abs(c)<FP)c=FP;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<EPS)break}return h}
+function betai(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(gammaln(a+b)-gammaln(a)-gammaln(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,nu){const p=0.5*betai(nu/2,0.5,nu/(nu+t*t));return t<0?p:1-p}
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+function sd(a){const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/(a.length-1))}
+function corr(a,b){const ma=mean(a),mb=mean(b);let sab=0,saa=0,sbb=0;for(let i=0;i<a.length;i++){const x=a[i]-ma,y=b[i]-mb;sab+=x*y;saa+=x*x;sbb+=y*y}return sab/Math.sqrt(saa*sbb)}
+function quantileSorted(s,q){const p=(s.length-1)*q,i=Math.floor(p),f=p-i;return i+1<s.length?s[i]*(1-f)+s[i+1]*f:s[i]}
+const minus=s=>s.replace(/^-/,'−');
+const P=(v,d=1)=>isFinite(v)?minus((v*100).toFixed(d))+'%':'–';
+const N2=(v,d=2)=>isFinite(v)?minus(v.toFixed(d)):'–';
+const ALPHAS=[0.001,0.0025,0.005,0.01,0.025,0.05];
+const FMT={int:v=>String(v),num2:v=>minus(v.toFixed(2)),pct0:v=>v.toFixed(0)+'%',pct1:v=>v.toFixed(1)+'%',pct2:v=>minus(v.toFixed(2))+'%',mult:v=>v.toFixed(1)+'×',days:v=>v+' d',alpha:v=>(ALPHAS[v]*100).toString()+'%'};
+document.querySelectorAll('input[type=range]').forEach(r=>{const o=$('o_'+r.id);const f=()=>{if(o)o.textContent=FMT[r.dataset.f||'num2'](+r.value)};r.addEventListener('input',f);f()});
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function txt(parent,x,y,s,o={}){const t=el('text',{x,y,'font-size':o.size||12,'text-anchor':o.anchor||'start',fill:o.fill||'#1a2433'},parent);if(o.cls)t.setAttribute('class',o.cls);if(o.weight)t.setAttribute('font-weight',o.weight);t.textContent=s;return t}
+function niceTicks(a,b,n=5){const span=b-a;if(span<=0)return[a];const s0=span/n,mag=10**Math.floor(Math.log10(s0)),r=s0/mag;const st=(r<1.5?1:r<3?2:r<7?5:10)*mag;const out=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+1e-9*st;v+=st)out.push(+v.toFixed(10));return out}
+let clipN=0;
+function mkChart(host,o){
+  host.innerHTML='';
+  const W=o.W||600,H=o.H||320,m=Object.assign({l:56,r:16,t:12,b:42},o.m||{});
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img'},host);
+  if(o.aria)svg.setAttribute('aria-label',o.aria);
+  const lx=Math.log(o.x[0]),ux=Math.log(o.x[1]);
+  const X=v=>m.l+(o.xlog?(Math.log(v)-lx)/(ux-lx):(v-o.x[0])/(o.x[1]-o.x[0]))*(W-m.l-m.r);
+  const Y=v=>H-m.b-(v-o.y[0])/(o.y[1]-o.y[0])*(H-m.t-m.b);
+  const xt=o.xticks||niceTicks(o.x[0],o.x[1],o.nx||6),yt=o.yticks||niceTicks(o.y[0],o.y[1],o.ny||5);
+  yt.forEach(v=>{el('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:'#eef1f4'},svg);txt(svg,m.l-6,Y(v)+4,(o.yfmt||String)(v),{anchor:'end',cls:'mono',size:11,fill:'#5b6778'})});
+  xt.forEach(v=>{txt(svg,X(v),H-m.b+16,(o.xfmt||String)(v),{anchor:'middle',cls:'mono',size:11,fill:'#5b6778'});el('line',{x1:X(v),x2:X(v),y1:H-m.b,y2:H-m.b+4,stroke:'#9aa5b1'},svg)});
+  if(o.y[0]<0&&o.y[1]>0)el('line',{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:'#9aa5b1','stroke-width':1},svg);
+  el('line',{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,stroke:'#9aa5b1'},svg);el('line',{x1:m.l,x2:m.l,y1:m.t,y2:H-m.b,stroke:'#9aa5b1'},svg);
+  if(o.xlabel)txt(svg,(m.l+W-m.r)/2,H-6,o.xlabel,{anchor:'middle',size:12.5,fill:'#5b6778'});
+  if(o.ylabel){const t=txt(svg,0,0,o.ylabel,{anchor:'middle',size:12.5,fill:'#5b6778'});t.setAttribute('transform',`translate(13 ${(m.t+H-m.b)/2}) rotate(-90)`)}
+  const id='clip'+(++clipN);const cp=el('clipPath',{id},el('defs',{},svg));el('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b},cp);
+  const g=el('g',{'clip-path':`url(#${id})`},svg);
+  return {svg,g,X,Y,W,H,m};
+}
+function line(c,pts,attrs,parent){const d=pts.map((p,i)=>(i?'L':'M')+c.X(p[0]).toFixed(1)+' '+c.Y(p[1]).toFixed(1)).join('');return el('path',Object.assign({d,fill:'none'},attrs),parent||c.g)}
+function area(c,top,bot,attrs){const d=top.map((p,i)=>(i?'L':'M')+c.X(p[0]).toFixed(1)+' '+c.Y(p[1]).toFixed(1)).join('')+bot.slice().reverse().map(p=>'L'+c.X(p[0]).toFixed(1)+' '+c.Y(p[1]).toFixed(1)).join('')+'Z';return el('path',Object.assign({d},attrs),c.g)}
+function card(cls,h,v,s){return `<div class="card ${cls}"><div class="h">${h}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`}
+function throttle(fn){let q=false;return()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;fn()})}}
+
+/* ---------------- 1: count the terms ---------------- */
+(function(){
+  function draw(){
+    const N=+$('n1').value,host=$('c1');host.innerHTML='';
+    const S=320,pad=10,cs=(S-2*pad)/N;
+    const svg=el('svg',{viewBox:`0 0 ${S} ${S}`,width:'100%',role:'img','aria-label':`Covariance matrix with ${N} by ${N} cells`},host);
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++)el('rect',{x:pad+j*cs+0.5,y:pad+i*cs+0.5,width:Math.max(cs-1,0.5),height:Math.max(cs-1,0.5),fill:i===j?'#1f6f8b':'#f1d6a8',rx:Math.min(2,cs/6)},svg);
+    if(N<=8)for(let i=0;i<N;i++)for(let j=0;j<N;j++)txt(svg,pad+(j+.5)*cs,pad+(i+.5)*cs+4,i===j?`σ${sub(i+1)}²`:`σ${sub(i+1)}${sub(j+1)}`,{anchor:'middle',size:Math.min(13,cs/3.2),fill:i===j?'#fff':'#7a4f08',cls:'mono'});
+    const nv=N,nc=N*(N-1);
+    $('k1').innerHTML=card('ball','Variance terms',nv,'on the diagonal')+card('gold','Covariance terms',nc,'off the diagonal')+card('ink','Share of covariance terms',P(nc/(N*N),0),'= (N−1)/N');
+    $('r1').innerHTML=`<p>With <b>${N}</b> equally weighted assets each term gets weight 1/N² = ${(1/(N*N)).toFixed(N>9?4:3)}. The ${nv} variance terms together carry weight N/N² = <b>1/${N}</b>, which goes to zero as N grows. The ${nc} covariance terms carry weight (N−1)/N = <b>${P((N-1)/N,0)}</b>, which goes to one.</p><p>So in a large portfolio, what each stock does on its own hardly matters; what matters is how stocks move <em>together</em>.</p>`;
+  }
+  function sub(n){return String(n).split('').map(d=>'₀₁₂₃₄₅₆₇₈₉'[+d]).join('')}
+  $('n1').addEventListener('input',draw);draw();
+})();
+
+/* ---------------- 2: two stocks and the efficient frontier ---------------- */
+(function(){
+  let seed=42;
+  const ids=['muA','sA','muB','sB','rho2','wA'];
+  function get(){return{muA:+$('muA').value/100,sA:+$('sA').value/100,muB:+$('muB').value/100,sB:+$('sB').value/100,rho:+$('rho2').value,w:+$('wA').value/100,short:$('short2').checked}}
+  function port(p,w){const cov=p.rho*p.sA*p.sB;const v=w*w*p.sA*p.sA+(1-w)*(1-w)*p.sB*p.sB+2*w*(1-w)*cov;return{mu:w*p.muA+(1-w)*p.muB,s:Math.sqrt(Math.max(v,0)),v}}
+  function wminRaw(p){const cov=p.rho*p.sA*p.sB;const den=p.sA*p.sA+p.sB*p.sB-2*cov;if(den<=1e-12)return p.sA<=p.sB?1:0;return (p.sB*p.sB-cov)/den}
+  function wmin(p){const r=wminRaw(p);return p.short?Math.min(1.5,Math.max(-0.5,r)):Math.min(1,Math.max(0,r))}
+  function draw(){
+    const p=get(),cov=p.rho*p.sA*p.sB,w=p.w,pp=port(p,w),avg=w*p.sA+(1-w)*p.sB,ben=avg-pp.s,wm=wmin(p),pm=port(p,wm);
+    const lo=p.short?-0.5:0,hi=p.short?1.5:1;
+    const pts=[];for(let i=0;i<=400;i++){const ww=lo+(hi-lo)*i/400,q=port(p,ww);pts.push([q.s,q.mu,ww])}
+    // risk-return chart
+    const xmax=Math.max(p.sA,p.sB,...pts.map(q=>q[0]))*1.12+0.01,ylo=Math.min(0,p.muA,p.muB,...pts.map(q=>q[1])),yhi=Math.max(p.muA,p.muB,...pts.map(q=>q[1]))*1.18+0.01;
+    const c=mkChart($('c2a'),{W:520,H:330,x:[0,xmax],y:[ylo,yhi],xfmt:v=>P(v,0),yfmt:v=>P(v,0),xlabel:'Risk: standard deviation σ',ylabel:'Expected return',aria:'Risk-return combinations of A and B'});
+    line(c,[[p.sB,p.muB],[p.sA,p.muA]],{stroke:'#9aa5b1','stroke-width':1.5,'stroke-dasharray':'5 4'});
+    // split at the minimum-variance portfolio: efficient (return at least that of the MVP) vs inefficient
+    const eff=pts.filter(q=>q[1]>=pm.mu-1e-9),ineff=pts.filter(q=>q[1]<=pm.mu+1e-9);
+    const byW=a=>a.slice().sort((x,y)=>x[2]-y[2]);
+    if(ineff.length>1)line(c,byW(ineff),{stroke:'#8c9aa7','stroke-width':2,'stroke-dasharray':'2 3'});
+    if(eff.length>1)line(c,byW(eff),{stroke:'#1f6f8b','stroke-width':3});
+    if(ben>1e-4&&w>=0&&w<=1){el('line',{x1:c.X(avg),x2:c.X(pp.s),y1:c.Y(pp.mu),y2:c.Y(pp.mu),stroke:'#2e7d4f','stroke-width':5,'stroke-linecap':'round',opacity:.8},c.g);
+      el('circle',{cx:c.X(avg),cy:c.Y(pp.mu),r:4,fill:'#fff',stroke:'#9aa5b1','stroke-width':1.5},c.g)}
+    el('circle',{cx:c.X(pm.s),cy:c.Y(pm.mu),r:5.5,fill:'#7a4f9a',stroke:'#fff','stroke-width':1.5},c.g);
+    txt(c.g,c.X(pm.s)-9,c.Y(pm.mu)+4,'MVP',{anchor:'end',size:11,fill:'#7a4f9a',weight:700});
+    el('circle',{cx:c.X(p.sA),cy:c.Y(p.muA),r:7,fill:'#1f6f8b'},c.g);txt(c.g,c.X(p.sA)+10,c.Y(p.muA)+4,'A',{weight:700,fill:'#1f6f8b'});
+    el('circle',{cx:c.X(p.sB),cy:c.Y(p.muB),r:7,fill:'#c27c0e'},c.g);txt(c.g,c.X(p.sB)+10,c.Y(p.muB)+4,'B',{weight:700,fill:'#7a4f08'});
+    el('circle',{cx:c.X(pp.s),cy:c.Y(pp.mu),r:7,fill:'#1a2433',stroke:'#fff','stroke-width':2},c.g);txt(c.g,c.X(pp.s)-10,c.Y(pp.mu)-10,'P',{anchor:'end',weight:700});
+    // simulated returns
+    const rng=mulberry32(seed),T=60,ra=[],rb=[],rp=[];
+    const sa=p.sA/Math.sqrt(12),sb=p.sB/Math.sqrt(12),q=Math.sqrt(Math.max(0,1-p.rho*p.rho));
+    for(let t=0;t<T;t++){const z1=randn(rng),z2=randn(rng);const a=p.muA/12+sa*z1,b=p.muB/12+sb*(p.rho*z1+q*z2);ra.push(a);rb.push(b);rp.push(w*a+(1-w)*b)}
+    const ym=Math.max(...ra.map(Math.abs),...rb.map(Math.abs),...rp.map(Math.abs))*1.08;
+    const d=mkChart($('c2b'),{W:520,H:330,x:[1,T],y:[-ym,ym],xticks:[1,12,24,36,48,60],yfmt:v=>P(v,0),xlabel:'Month',ylabel:'Monthly return',aria:'Simulated monthly returns'});
+    line(d,ra.map((v,i)=>[i+1,v]),{stroke:'#1f6f8b','stroke-width':1.3,opacity:.85});
+    line(d,rb.map((v,i)=>[i+1,v]),{stroke:'#c27c0e','stroke-width':1.3,opacity:.85});
+    line(d,rp.map((v,i)=>[i+1,v]),{stroke:'#1a2433','stroke-width':2.4});
+    const real=s=>sd(s)*Math.sqrt(12);
+    txt(d.svg,d.W-18,22,`realised p.a.: σA ${P(real(ra))} · σB ${P(real(rb))} · σP ${P(real(rp))} · ρ ${N2(corr(ra,rb))}`,{anchor:'end',size:11,fill:'#5b6778',cls:'mono'});
+    // cards
+    const isEff=pp.mu>=pm.mu-1e-9;
+    $('k2').innerHTML=card('ink','Expected return E[R<sub>p</sub>]',P(pp.mu,2))+card('ink','Portfolio risk σ<sub>p</sub>',P(pp.s,2),isEff?'on the efficient frontier':'inefficient: below the MVP')+card('gold','Weighted-average risk',P(avg,2),'w<sub>A</sub>σ<sub>A</sub> + w<sub>B</sub>σ<sub>B</sub>')+
+      card('gain','Diversification benefit',P(ben,2),avg>0&&w>=0&&w<=1?`${P(ben/avg,0)} less risk than the average`:'')+card('ball','Covariance σ<sub>AB</sub>',N2(cov,4),'= ρ·σ<sub>A</sub>·σ<sub>B</sub>')+card('ink','Minimum-variance portfolio',`w<sub>A</sub> = ${P(wm,0)}`,`σ = ${P(pm.s,2)}, E[R] = ${P(pm.mu,2)}`);
+    // variance decomposition
+    const tA=w*w*p.sA*p.sA,tB=(1-w)*(1-w)*p.sB*p.sB,tC=2*w*(1-w)*cov,tot=tA+tB+tC;
+    const rows=[['wA²·σA²  (A alone)',tA,'#1f6f8b'],['wB²·σB²  (B alone)',tB,'#c27c0e'],['2·wA·wB·σAB  (co-movement)',tC,tC>=0?'#b3364a':'#2e7d4f'],['σp²  (total)',tot,'#1a2433']];
+    const vmax=Math.max(tA,tB,Math.abs(tC),tot,1e-6)*1.1,vmin=Math.min(0,tC)*1.1;
+    const e=mkChart($('c2c'),{W:900,H:190,m:{l:210,r:70,t:8,b:30},x:[Math.min(vmin,-vmax*0.02),vmax],y:[0,4],yticks:[],xfmt:v=>N2(v,3),aria:'Variance decomposition'});
+    rows.forEach((r,i)=>{const y0=e.Y(4-i)+6,h=e.Y(3)-e.Y(4)-12;const x0=e.X(Math.min(0,r[1])),x1=e.X(Math.max(0,r[1]));
+      el('rect',{x:x0,y:y0,width:Math.max(1,x1-x0),height:h,fill:r[2],opacity:i===3?1:.8,rx:2},e.svg);
+      txt(e.svg,e.m.l-8,y0+h/2+4,r[0],{anchor:'end',size:12,cls:'mono',fill:'#1a2433'});
+      txt(e.svg,Math.max(x1,e.X(0))+6,y0+h/2+4,N2(r[1],4),{size:11.5,cls:'mono',fill:'#5b6778'})});
+    el('line',{x1:e.X(0),x2:e.X(0),y1:e.m.t,y2:e.H-e.m.b,stroke:'#1a2433'},e.svg);
+    // reading
+    let msg;
+    const wr=wminRaw(p);
+    if(w<0||w>1)msg=`<p><b>Short selling.</b> You hold ${P(w,0)} in A and ${P(1-w,0)} in B: you sell ${w<0?'A':'B'} short and invest the proceeds in ${w<0?'B':'A'}. The portfolio now lies on the curve beyond the two stocks. Risk is still σ<sub>p</sub> = ${P(pp.s,2)} from the same formula, but the comparison with a "weighted-average risk" loses its meaning once one weight is negative.</p><p>${Math.abs(w-wm)<0.005?'This is the minimum-variance portfolio'+(Math.abs(wm-wr)>1e-9?' within the slider range (the unconstrained MVP needs an even larger short position)':'')+'.':(isEff?'This portfolio is on the efficient frontier: higher return than the MVP, bought with more risk.':'This portfolio is <b>inefficient</b>: another mix offers the same risk with a higher return.')}</p>`;
+    else if(w===0||w===1)msg=`<p>All money is in one stock, so there is nothing to diversify: σ<sub>p</sub> = ${P(pp.s,1)} is simply that stock's volatility. Move the weight slider.</p>`;
+    else if(p.rho>=0.999)msg=`<p>With ρ = +1 the two stocks move in lockstep. Portfolio risk is exactly the weighted average of the two volatilities (${P(avg,1)}); the curve collapses onto the dashed straight line and the covariance term is as large as it can be. <b>No diversification benefit.</b></p>`;
+    else if(p.rho<=-0.999){const w0=p.sB/(p.sA+p.sB);msg=`<p>With ρ = −1 the stocks are perfect mirror images, like the umbrella maker and the ice cream vendor. The weight w<sub>A</sub> = σ<sub>B</sub>/(σ<sub>A</sub>+σ<sub>B</sub>) = <b>${P(w0,1)}</b> removes all risk, while still earning ${P(port(p,w0).mu,2)}. The covariance term is negative and exactly cancels the two variance terms.</p>`}
+    else msg=`<p>At ρ = ${N2(p.rho)} the portfolio's risk is <b>${P(pp.s,2)}</b>, compared with a weighted average of ${P(avg,2)}: diversification removes <b>${P(ben,2)}</b> of volatility (green bar) without giving up any expected return. ${tC<0?'The covariance term is <b>negative</b>: the stocks tend to move in opposite directions and actively offset each other.':'The covariance term is still positive, but smaller than it would be at ρ = +1: imperfect co-movement is enough for a benefit.'}</p><p>${wr>0&&wr<1?`The lowest risk you can reach with these two stocks is ${P(pm.s,2)} at w<sub>A</sub> = ${P(wm,0)} (the minimum-variance portfolio, MVP)${pm.s<Math.min(p.sA,p.sB)-1e-4?', lower than either stock on its own.':'.'}`:(p.short?`The minimum-variance portfolio needs a short position: w<sub>A</sub> = ${P(wm,0)}.`:`Here the minimum-risk "mix" is a corner: hold only ${wm===1?'A':'B'}. With short selling ruled out, adding the riskier stock never lowers risk when the correlation is this high relative to the volatility ratio. Allow short selling to see the unconstrained MVP.`)} ${isEff?'Your portfolio P lies on the <b>efficient frontier</b> (solid line).':'Your portfolio P is <b>inefficient</b> (dotted part): the mix with the same risk on the solid line earns more.'}</p>`;
+    $('r2').innerHTML=msg;
+    document.querySelectorAll('#rhoPre button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.v-p.rho)<1e-9));
+  }
+  ids.forEach(id=>$(id).addEventListener('input',draw));
+  $('short2').addEventListener('change',()=>{const s=$('short2').checked,r=$('wA');r.min=s?-50:0;r.max=s?150:100;if(!s)r.value=Math.min(100,Math.max(0,+r.value));r.dispatchEvent(new Event('input'))});
+  document.querySelectorAll('#rhoPre button').forEach(b=>b.addEventListener('click',()=>{$('rho2').value=b.dataset.v;$('rho2').dispatchEvent(new Event('input'))}));
+  $('wMin').onclick=()=>{$('wA').value=Math.round(wmin(get())*100);$('wA').dispatchEvent(new Event('input'))};
+  $('newDraw2').onclick=()=>{seed++;draw()};
+  draw();
+})();
+
+/* ---------------- 3: adding stocks ---------------- */
+(function(){
+  const U=500,D=300,NMAX=100,rng=mulberry32(42);
+  const m=new Float64Array(U);for(let i=0;i<U;i++)m[i]=Math.exp(0.3*randn(rng)-0.045);
+  // pre-draw random subsets: store S1 = Σm, S2 = Σm² for each N and draw
+  const S1=[],S2=[];const idx=new Int32Array(U);
+  for(let n=1;n<=NMAX;n++){const a1=new Float64Array(D),a2=new Float64Array(D);
+    for(let d=0;d<D;d++){for(let i=0;i<U;i++)idx[i]=i;let s1=0,s2=0;
+      for(let k=0;k<n;k++){const j=k+Math.floor(rng()*(U-k));const t=idx[k];idx[k]=idx[j];idx[j]=t;const v=m[idx[k]];s1+=v;s2+=v*v}
+      a1[d]=s1;a2[d]=s2}
+    S1.push(a1);S2.push(a2)}
+  const sp=(s,r,n)=>s*Math.sqrt(1/n+(1-1/n)*r);
+  function draw(){
+    const s=+$('sig3').value/100,r=+$('rho3').value,N=+$('n3').value,lg=$('log3').checked,showB=$('band3').checked;
+    const band=[];for(let n=1;n<=NMAX;n++){const v=[];for(let d=0;d<D;d++){const a=S1[n-1][d],b=S2[n-1][d];v.push(s/n*Math.sqrt(b+r*(a*a-b)))}v.sort((x,y)=>x-y);band.push([n,quantileSorted(v,.05),quantileSorted(v,.5),quantileSorted(v,.95)])}
+    const ymax=Math.max(band[0][3],s)*1.08;
+    const c=mkChart($('c3'),{W:900,H:340,x:[lg?0.9:0,NMAX],xlog:lg,xticks:lg?[1,2,5,10,20,50,100]:[1,10,20,30,40,50,60,70,80,90,100],y:[0,ymax],yfmt:v=>P(v,0),xlabel:'Number of stocks N (equal weights)',ylabel:'Portfolio volatility σp',aria:'Portfolio risk against number of stocks'});
+    if(showB){area(c,band.map(b=>[b[0],b[3]]),band.map(b=>[b[0],b[1]]),{fill:'rgba(31,111,139,.18)'});line(c,band.map(b=>[b[0],b[2]]),{stroke:'#1f6f8b','stroke-width':1.3,'stroke-dasharray':'4 3'})}
+    const fl=Math.sqrt(r)*s;line(c,[[1,fl],[NMAX,fl]],{stroke:'#b3364a','stroke-width':1.6,'stroke-dasharray':'6 4'});
+    txt(c.g,c.X(NMAX)-4,c.Y(fl)-6,`systematic floor ${P(fl,1)}`,{anchor:'end',size:11.5,fill:'#b3364a'});
+    const pts=[];for(let n=1;n<=NMAX;n++)pts.push([n,sp(s,r,n)]);line(c,pts,{stroke:'#1a2433','stroke-width':2.4});
+    const cur=sp(s,r,N);el('line',{x1:c.X(N),x2:c.X(N),y1:c.Y(0),y2:c.Y(cur),stroke:'#1a2433','stroke-dasharray':'2 3'},c.g);
+    el('circle',{cx:c.X(N),cy:c.Y(cur),r:7,fill:'#1a2433',stroke:'#fff','stroke-width':2},c.g);
+    const bN=band[N-1];
+    $('k3').innerHTML=card('ink',`σ<sub>p</sub> with N = ${N}`,P(cur,1),`single stock: ${P(s,1)}`)+card('gain','Diversifiable variance removed',P(1-1/N,0),'= 1 − 1/N')+card('ball','Total variance removed',P((1-r)*(1-1/N),0),`max. possible: ${P(1-r,0)}`)+
+      card('gold','Random N-stock portfolios',`${P(bN[1],0)} – ${P(bN[3],0)}`,'5% to 95% of draws')+card('loss','Floor as N → ∞',P(fl,1),'√<span class="ol">ρ</span>·<span class="ol">σ</span>');
+    const Ns=[1,2,5,10,20,30,50,100];let near=Ns.reduce((a,b)=>Math.abs(b-N)<Math.abs(a-N)?b:a);
+    $('t3').innerHTML='<thead><tr><th>N</th><th class="n">σ<sub>p</sub></th><th class="n">σ<sub>p</sub> / <span class="ol">σ</span></th><th class="n">share of total variance removed</th><th class="n">share of diversifiable variance removed</th><th class="n">spread of random picks (95%−5%)</th></tr></thead><tbody>'+
+      Ns.map(n=>{const v=sp(s,r,n),b=band[n-1];return `<tr${n===near?' class="sel"':''}><td>${n}</td><td class="n">${P(v,1)}</td><td class="n">${P(v/s,0)}</td><td class="n">${P((1-r)*(1-1/n),0)}</td><td class="n">${P(1-1/n,0)}</td><td class="n">${P(b[3]-b[1],1)}</td></tr>`}).join('')+
+      `<tr><td>∞</td><td class="n">${P(fl,1)}</td><td class="n">${P(Math.sqrt(r),0)}</td><td class="n">${P(1-r,0)}</td><td class="n">100%</td><td class="n">0.0%</td></tr></tbody>`;
+        $('r3').innerHTML=N===1?`<p>One stock: you carry its full volatility of about ${P(s,0)}, and depending on which stock you picked it could be anywhere from ${P(bN[1],0)} to ${P(bN[3],0)}. Press <b>+ Add a stock</b> and watch the first steps.</p>`:
+      `<p>With <b>${N} stocks</b> you have removed ${P(1-1/N,0)} of the diversifiable variance, bringing volatility from ${P(s,1)} down to <b>${P(cur,1)}</b>. The floor is ${P(fl,1)}: with an average correlation of ${N2(r)}, ${P(r,0)} of a single stock's variance can never be diversified away within this market. ${N>=30?'From here on, extra stocks barely move the line.':'Most of the gain comes from the first ten or so stocks.'} The spread of random portfolios has shrunk from ${P(band[0][3]-band[0][1],0)} for a single stock to ${P(bN[3]-bN[1],1)}.</p>`;
+  }
+  ['sig3','rho3','n3','band3','log3'].forEach(id=>$(id).addEventListener('input',draw));
+  const setN=v=>{$('n3').value=Math.max(1,Math.min(NMAX,v));$('n3').dispatchEvent(new Event('input'))};
+  $('add3').onclick=()=>setN(+$('n3').value+1);$('add3b').onclick=()=>setN(+$('n3').value+10);$('reset3').onclick=()=>setN(1);
+  draw();
+})();
+
+/* ---------------- 4: systematic risk ---------------- */
+(function(){
+  function draw(){
+    const sm=+$('sm4').value/100,b=+$('b4').value,se=+$('se4').value/100,N=+$('n4').value;
+    const sys=b*b*sm*sm,idio=se*se,tot=sys+idio,R2=sys/tot;
+    const c=mkChart($('c4a'),{W:900,H:320,x:[1,50],xticks:[1,5,10,15,20,25,30,35,40,45,50],y:[0,1],yfmt:v=>P(v,0),xlabel:'Number of stocks N',ylabel:'% of single-stock variance',aria:'Systematic and idiosyncratic variance'});
+    const ns=[];for(let n=1;n<=50;n+=0.25)ns.push(n);
+    area(c,ns.map(n=>[n,R2]),ns.map(n=>[n,0]),{fill:'rgba(179,54,74,.55)'});
+    area(c,ns.map(n=>[n,R2+(1-R2)/n]),ns.map(n=>[n,R2]),{fill:'rgba(31,111,139,.35)'});
+    line(c,ns.map(n=>[n,R2+(1-R2)/n]),{stroke:'#1a2433','stroke-width':2});
+    const yN=R2+(1-R2)/N;el('line',{x1:c.X(N),x2:c.X(N),y1:c.Y(0),y2:c.Y(yN),stroke:'#1a2433','stroke-dasharray':'2 3'},c.g);
+    el('circle',{cx:c.X(N),cy:c.Y(yN),r:6,fill:'#1a2433',stroke:'#fff','stroke-width':2},c.g);
+    txt(c.g,c.X(49),c.Y(R2/2)+4,'systematic: cannot be diversified',{anchor:'end',size:12,fill:'#fff',weight:600});
+    const sp=Math.sqrt(sys+idio/N),shareN=sys/(sys+idio/N);
+    $('k4').innerHTML=card('ink','Single-stock volatility',P(Math.sqrt(tot),1),`R² = <span class="ol">ρ</span> = ${N2(R2)}`)+card('loss','Systematic volatility',P(Math.sqrt(sys),1),'<span class="ol">β</span>·σ<sub>m</sub>: the floor')+card('ball','Idiosyncratic volatility',P(se,1),'σ<sub>ε</sub> per stock')+
+      card('ink',`Portfolio volatility, N = ${N}`,P(sp,1),`${P(shareN,0)} of its variance is systematic`);
+    $('r4').innerHTML=`<p>A typical stock here has ${P(Math.sqrt(tot),1)} volatility, of which only ${P(R2,0)} of the variance comes from the market. With ${N} stocks the idiosyncratic part has shrunk to ${P(idio/N/tot,1)} of a single stock's variance, and <b>${P(shareN,0)}</b> of what remains is market risk. Raising <span class="ol">β</span> or σ<sub>m</sub> lifts the floor; raising σ<sub>ε</sub> makes single stocks riskier but leaves the floor untouched. That is why the CAPM prices β, not total volatility.</p>`;
+  }
+  ['sm4','b4','se4','n4'].forEach(id=>$(id).addEventListener('input',draw));draw();
+  function drawB(){
+    const rD=+$('rD').value,rI=+$('rI').value;
+    const c=mkChart($('c4b'),{W:900,H:280,x:[1,50],xticks:[1,5,10,15,20,25,30,35,40,45,50],y:[0,1],yfmt:v=>P(v,0),xlabel:'Number of stocks N',ylabel:'% of single-stock variance',aria:'Domestic versus international diversification'});
+    const ns=[];for(let n=1;n<=50;n+=0.25)ns.push(n);
+    line(c,ns.map(n=>[n,rD+(1-rD)/n]),{stroke:'#1a2433','stroke-width':2.2});line(c,ns.map(n=>[n,rI+(1-rI)/n]),{stroke:'#2e7d4f','stroke-width':2.2});
+    line(c,[[1,rD],[50,rD]],{stroke:'#1a2433','stroke-dasharray':'5 4','stroke-width':1});line(c,[[1,rI],[50,rI]],{stroke:'#2e7d4f','stroke-dasharray':'5 4','stroke-width':1});
+    txt(c.g,c.X(50)-4,c.Y(rD)-6,`domestic floor ${P(rD,0)}`,{anchor:'end',size:11.5});txt(c.g,c.X(50)-4,c.Y(rI)+15,`international floor ${P(rI,0)}`,{anchor:'end',size:11.5,fill:'#2e7d4f'});
+    const nEq=rI<rD?(1-rI)/(rD-rI):Infinity; // smallest N with international curve below domestic floor
+    $('r4b').innerHTML=`<p>The international floor is ${rI<rD?`<b>${P(1-rI/rD,0)} lower</b> than the domestic one`:'not lower than the domestic one'}. ${rI<rD&&isFinite(nEq)?`An internationally diversified portfolio of only about <b>${Math.ceil(nEq)}</b> stocks is already less risky than an infinitely large purely domestic portfolio.`:''} The extra benefit comes from lower correlations across countries (different business cycles, policies and currencies), not from the number of stocks.</p>`;
+  }
+  ['rD','rI'].forEach(id=>$(id).addEventListener('input',drawB));drawB();
+})();
+
+/* ---------------- 5a: regimes ---------------- */
+(function(){
+  let seed=42;const n=20,T=1500,Wn=60;
+  function simulate(){
+    const rc=+$('rc5').value,rk=+$('rk5').value,sv=+$('sv5').value/100/Math.sqrt(252),vm=+$('vm5').value,dr=+$('dr5').value/100,lc=+$('lc5').value,lk=+$('lk5').value;
+    const rng=mulberry32(seed);const R=new Float64Array(T*n),reg=new Uint8Array(T);let s=0;
+    const muC=0.08/252;
+    for(let t=0;t<T;t++){if(t>0){const u=rng();if(s===0&&u<1/lc)s=1;else if(s===1&&u<1/lk)s=0}reg[t]=s;
+      const rho=s?rk:rc,sig=s?sv*vm:sv,mu=s?dr:muC,a=Math.sqrt(rho),b=Math.sqrt(1-rho),f=randn(rng);
+      for(let i=0;i<n;i++)R[t*n+i]=mu+sig*(a*f+b*randn(rng))}
+    return{R,reg,rc,rk,sv,vm}
+  }
+  function covOf(R,rows,k){ // covariance matrix of first k assets over given rows
+    const m=new Float64Array(k),C=new Float64Array(k*k),L=rows.length;if(L<3)return null;
+    for(const t of rows)for(let i=0;i<k;i++)m[i]+=R[t*n+i]/L;
+    for(const t of rows)for(let i=0;i<k;i++){const di=R[t*n+i]-m[i];for(let j=i;j<k;j++)C[i*k+j]+=di*(R[t*n+j]-m[j])}
+    for(let i=0;i<k;i++)for(let j=i;j<k;j++){C[i*k+j]/=(L-1);C[j*k+i]=C[i*k+j]}return C}
+  function stats(C,k){if(!C)return null;let sc=0,np=0,sv=0,vp=0;for(let i=0;i<k;i++){sv+=Math.sqrt(C[i*k+i]);for(let j=0;j<k;j++){vp+=C[i*k+j];if(j>i){sc+=C[i*k+j]/Math.sqrt(C[i*k+i]*C[j*k+j]);np++}}}
+    return{rho:sc/np,sAvg:sv/k*Math.sqrt(252),sP:Math.sqrt(vp)/k*Math.sqrt(252)}}
+  function heat(host,C,k){host.innerHTML='';if(!C){host.innerHTML='<p class="note">No crisis days in this simulation: press "New simulation" or raise the crisis frequency.</p>';return}
+    const S=300,pad=24,cs=(S-pad-4)/k;const svg=el('svg',{viewBox:`0 0 ${S} ${S}`,width:'100%',style:'max-width:360px',role:'img'},host);
+    for(let i=0;i<k;i++){txt(svg,pad-6,pad+(i+.5)*cs+4,String(i+1),{anchor:'end',size:10,fill:'#5b6778',cls:'mono'});txt(svg,pad+(i+.5)*cs,pad-8,String(i+1),{anchor:'middle',size:10,fill:'#5b6778',cls:'mono'})}
+    for(let i=0;i<k;i++)for(let j=0;j<k;j++){const r=C[i*k+j]/Math.sqrt(C[i*k+i]*C[j*k+j]);const a=Math.max(-1,Math.min(1,r));
+      const col=a>=0?`rgba(179,54,74,${(0.06+0.94*a).toFixed(3)})`:`rgba(31,111,139,${(0.06+0.94*-a).toFixed(3)})`;
+      el('rect',{x:pad+j*cs+1,y:pad+i*cs+1,width:cs-2,height:cs-2,fill:i===j?'#1a2433':col,rx:2},svg);
+      txt(svg,pad+(j+.5)*cs,pad+(i+.5)*cs+4,i===j?'1':a.toFixed(2).replace('0.','.').replace('-','−'),{anchor:'middle',size:10,fill:(i===j||a>0.55)?'#fff':'#1a2433',cls:'mono'})}}
+  function draw(){
+    const S=simulate(),{R,reg}=S;
+    // rolling stats via cumulative sums
+    const cs1=new Float64Array((T+1)*n),cs2=new Float64Array((T+1)*n*n);
+    for(let t=0;t<T;t++){for(let i=0;i<n;i++){cs1[(t+1)*n+i]=cs1[t*n+i]+R[t*n+i];for(let j=i;j<n;j++)cs2[(t+1)*n*n+i*n+j]=cs2[t*n*n+i*n+j]+R[t*n+i]*R[t*n+j]}}
+    const rc=[],vP=[],vA=[];
+    for(let t=Wn;t<=T;t++){const mu=new Float64Array(n);for(let i=0;i<n;i++)mu[i]=(cs1[t*n+i]-cs1[(t-Wn)*n+i])/Wn;
+      const C=(i,j)=>((cs2[t*n*n+i*n+j]-cs2[(t-Wn)*n*n+i*n+j])-Wn*mu[i]*mu[j])/(Wn-1);
+      let sc=0,np=0,vp=0,sa=0;const d=new Float64Array(n);for(let i=0;i<n;i++){d[i]=C(i,i);sa+=Math.sqrt(d[i])}
+      for(let i=0;i<n;i++)for(let j=i;j<n;j++){const c=C(i,j);vp+=i===j?c:2*c;if(j>i){sc+=c/Math.sqrt(d[i]*d[j]);np++}}
+      rc.push([t,sc/np]);vP.push([t,Math.sqrt(vp)/n*Math.sqrt(252)]);vA.push([t,sa/n*Math.sqrt(252)])}
+    // crisis spans
+    const spans=[];let st=-1;for(let t=0;t<=T;t++){const k=t<T?reg[t]:0;if(k&&st<0)st=t;if(!k&&st>=0){spans.push([st,t]);st=-1}}
+    const shade=c=>spans.forEach(([a,b])=>el('rect',{x:c.X(a),y:c.m.t,width:Math.max(1,c.X(b)-c.X(a)),height:c.H-c.m.t-c.m.b,fill:'rgba(179,54,74,.13)'},c.g));
+    const truth=[];for(let t=0;t<T;t++){truth.push([t,reg[t]?S.rk:S.rc]);truth.push([t+1,reg[t]?S.rk:S.rc])}
+    const ca=mkChart($('c5a'),{W:900,H:260,x:[0,T],y:[-0.1,1],xticks:[0,250,500,750,1000,1250,1500],yticks:[0,0.25,0.5,0.75,1],yfmt:v=>N2(v),xlabel:'Trading day',ylabel:'Avg. correlation',aria:'Rolling correlation'});
+    shade(ca);line(ca,truth,{stroke:'#9aa5b1','stroke-dasharray':'4 3','stroke-width':1.2});line(ca,rc,{stroke:'#1a2433','stroke-width':1.8});
+    // regime stats
+    const calm=[],cris=[];for(let t=0;t<T;t++)(reg[t]?cris:calm).push(t);
+    const all=[...Array(T).keys()];
+    const sC=stats(covOf(R,calm,n),n),sK=stats(covOf(R,cris,n),n),sAll=stats(covOf(R,all,n),n);
+    const vmax=Math.max(...vA.map(p=>p[1]))*1.1;
+    const cb=mkChart($('c5b'),{W:900,H:260,x:[0,T],y:[0,vmax],xticks:[0,250,500,750,1000,1250,1500],yfmt:v=>P(v,0),xlabel:'Trading day',ylabel:'Volatility p.a.',aria:'Rolling volatility'});
+    shade(cb);line(cb,vA,{stroke:'#c27c0e','stroke-width':1.6});line(cb,vP,{stroke:'#1a2433','stroke-width':2});
+    if(sC)line(cb,[[0,sC.sP],[T,sC.sP]],{stroke:'#5b6778','stroke-dasharray':'5 4','stroke-width':1.2});
+    // portfolio daily returns for worst days
+    const pr=t=>{let s=0;for(let i=0;i<n;i++)s+=R[t*n+i];return s/n};
+    const worst=rows=>rows.length?Math.min(...rows.map(pr)):NaN;
+    // VaR from calm model vs realised in crisis
+    const calmP=calm.map(pr),muCp=mean(calmP),sdCp=sd(calmP),var99=-(muCp-2.326*sdCp);
+    const exc=cris.filter(t=>pr(t)< -var99).length,excC=calm.filter(t=>pr(t)< -var99).length;
+    const row=(lab,s,rows)=>s?`<tr><td>${lab}</td><td class="n">${rows.length}</td><td class="n">${N2(s.rho)}</td><td class="n">${P(s.sAvg,1)}</td><td class="n">${P(s.sP,1)}</td><td class="n">${P(1-s.sP/s.sAvg,0)}</td><td class="n">${P(worst(rows),1)}</td><td class="n">${rows.length?P((lab==='Crisis days'?exc:lab==='Calm days'?excC:exc+excC)/rows.length,1):'–'}</td></tr>`:`<tr><td>${lab}</td><td class="n">0</td><td colspan="6" class="note">no observations</td></tr>`;
+    $('t5').innerHTML='<thead><tr><th>Sample</th><th class="n">days</th><th class="n">avg. correlation</th><th class="n">avg. stock σ p.a.</th><th class="n">portfolio σ p.a.</th><th class="n">diversification benefit 1 − σ<sub>p</sub>/<span class="ol">σ</span></th><th class="n">worst portfolio day</th><th class="n">days beyond calm-model 99% VaR</th></tr></thead><tbody>'+
+      row('Calm days',sC,calm)+row('Crisis days',sK,cris)+row('All days',sAll,all)+'</tbody>';
+    $('seed5').textContent=`seed ${seed} · ${spans.length} crisis episode${spans.length===1?'':'s'}`;
+    heat($('h5a'),covOf(R,calm,8),8);heat($('h5b'),covOf(R,cris,8),8);
+    // analytic N curves
+    const sCa=S.sv*Math.sqrt(252),sKa=sCa*S.vm;
+    const cc=mkChart($('c5c'),{W:900,H:280,x:[1,50],xticks:[1,5,10,15,20,25,30,35,40,45,50],y:[0,sKa*1.05],yfmt:v=>P(v,0),xlabel:'Number of stocks N',ylabel:'Portfolio volatility p.a.',aria:'Portfolio risk by regime'});
+    const ns=[];for(let k=1;k<=50;k+=0.25)ns.push(k);
+    const f=(s,r,k)=>s*Math.sqrt(r+(1-r)/k);
+    line(cc,ns.map(k=>[k,f(sCa,S.rc,k)]),{stroke:'#1f6f8b','stroke-width':2.2});line(cc,ns.map(k=>[k,f(sKa,S.rk,k)]),{stroke:'#b3364a','stroke-width':2.2});
+    [20,50].forEach(k=>{[[sCa,S.rc,'#1f6f8b'],[sKa,S.rk,'#b3364a']].forEach(([s,r,col])=>el('circle',{cx:cc.X(k),cy:cc.Y(f(s,r,k)),r:4.5,fill:col},cc.g))});
+    const eff=(r)=>1/(r+(1-r)/50); // effective number of independent bets with 50 stocks
+    const c50=f(sCa,S.rc,50),k50=f(sKa,S.rk,50);
+    $('r5a').innerHTML=`<p>In calm times the 20 stocks have an average correlation of about ${sC?N2(sC.rho):'–'} and the portfolio is ${sC?P(1-sC.sP/sC.sAvg,0):'–'} less volatile than a typical stock. In the crisis days correlation jumps to ${sK?N2(sK.rho):'–'}, single stocks become more volatile <em>and</em> the diversification benefit shrinks to ${sK?P(1-sK.sP/sK.sAvg,0):'–'}. The two effects multiply: portfolio volatility in the crisis is ${sK&&sC?`<b>${(sK.sP/sC.sP).toFixed(1)}×</b>`:'–'} its calm level. A VaR model calibrated on calm days is breached on ${cris.length?P(exc/cris.length,0):'–'} of crisis days instead of the promised 1%.</p>
+    <p>The bottom chart makes the "you own one asset" point. With 50 stocks the calm-regime portfolio behaves as if it held about <b>${eff(S.rc).toFixed(1)}</b> independent bets (volatility ${P(c50,0)}); in the crisis it behaves like <b>${eff(S.rk).toFixed(1)}</b> (volatility ${P(k50,0)}). As ρ<sub>crisis</sub> → 1 that number goes to 1: you own "the market".</p>`;
+  }
+  const go=throttle(draw);
+  ['rc5','rk5','sv5','vm5','dr5','lc5','lk5'].forEach(id=>$(id).addEventListener('input',go));
+  $('new5').onclick=()=>{seed++;draw()};
+  draw();
+})();
+
+/* ---------------- 5b: Gaussian fallacy ---------------- */
+(function(){
+  let seed=42;const M=100000,SHOW=2500;
+  function draw(){
+    const rho=+$('rho5b').value,nu=+$('nu5b').value,al=ALPHAS[+$('al5b').value];
+    const rng=mulberry32(seed),q=Math.sqrt(1-rho*rho),sc=Math.sqrt((nu-2)/nu);
+    const gx=new Float64Array(M),gy=new Float64Array(M),tx=new Float64Array(M),ty=new Float64Array(M);
+    for(let i=0;i<M;i++){const z1=randn(rng),z2=randn(rng);gx[i]=z1;gy[i]=rho*z1+q*z2;
+      const u1=randn(rng),u2=randn(rng),w=2*rgamma(rng,nu/2),k=sc/Math.sqrt(w/nu);tx[i]=u1*k;ty[i]=(rho*u1+q*u2)*k}
+    const qs=a=>{const s=Float64Array.from(a).sort();return s};
+    const sgx=qs(gx),sgy=qs(gy),stx=qs(tx),sty=qs(ty);
+    function cond(x,y,sx,sy,a){const qx=quantileSorted(sx,a),qy=quantileSorted(sy,a);let nA=0,nB=0;for(let i=0;i<M;i++)if(x[i]<qx){nA++;if(y[i]<qy)nB++}return{p:nA?nB/nA:NaN,qx,qy}}
+    const cg=cond(gx,gy,sgx,sgy,al),ct=cond(tx,ty,stx,sty,al);
+    function scatter(host,x,y,cq){const c=mkChart(host,{W:440,H:400,m:{l:44,r:12,t:10,b:40},x:[-6,6],y:[-6,6],xticks:[-6,-4,-2,0,2,4,6],yticks:[-6,-4,-2,0,2,4,6],xlabel:'Return of A (in standard deviations)',ylabel:'Return of B (in std. dev.)'});
+      el('rect',{x:c.X(-6),y:c.Y(cq.qy),width:c.X(cq.qx)-c.X(-6),height:c.Y(-6)-c.Y(cq.qy),fill:'rgba(179,54,74,.08)',stroke:'#b3364a','stroke-dasharray':'4 3'},c.g);
+      [-4,4].forEach(v=>{el('line',{x1:c.X(v),x2:c.X(v),y1:c.Y(-6),y2:c.Y(6),stroke:'#dfe4ea'},c.g);el('line',{y1:c.Y(v),y2:c.Y(v),x1:c.X(-6),x2:c.X(6),stroke:'#dfe4ea'},c.g)});
+      let pts='',red='';for(let i=0;i<SHOW;i++){const X=c.X(Math.max(-6,Math.min(6,x[i]))).toFixed(1),Y=c.Y(Math.max(-6,Math.min(6,y[i]))).toFixed(1);const s=`M${X} ${Y}h0.01`;if(x[i]<cq.qx&&y[i]<cq.qy)red+=s;else pts+=s}
+      el('path',{d:pts,stroke:'#1f6f8b','stroke-width':3.2,'stroke-linecap':'round',opacity:.35},c.g);el('path',{d:red,stroke:'#b3364a','stroke-width':4.5,'stroke-linecap':'round'},c.g);
+      txt(c.g,c.X(-5.8),c.Y(-5.6),`joint crash zone (worst ${al*100}% of each)`,{size:11,fill:'#b3364a'})}
+    scatter($('c5d'),gx,gy,cg);scatter($('c5e'),tx,ty,ct);
+    const big=a=>{let k=0;for(let i=0;i<M;i++)if(Math.abs(a[i])>4)k++;return k};
+    const lam=2*tcdf(-Math.sqrt((nu+1)*(1-rho)/(1+rho)),nu+1);
+    const exN=2*Phi(-4)*M,exT=2*tcdf(-4/sc,nu)*M;
+    $('k5b').innerHTML=card('ball','Pearson ρ, normal sample',N2(corr(gx,gy)),'same by construction')+card('loss','Pearson ρ, Student-t sample',N2(corr(tx,ty)),'same by construction')+
+      card('ball',`P(B crash | A crash), normal`,P(cg.p,1),`independence: ${P(al,al<0.01?2:1)}`)+card('loss',`P(B crash | A crash), Student-t`,P(ct.p,1),cg.p>0?`${(ct.p/cg.p).toFixed(1)}× the normal model`:'normal model: (almost) never')+
+      card('gold','Moves beyond 4σ (per 100,000)',`${big(gx)} vs ${big(tx)}`,`theory: ${exN.toFixed(1)} normal vs ${exT.toFixed(0)} t`)+card('loss','Tail dependence λ<sub>L</sub>',`0 vs ${N2(lam)}`,'normal vs Student-t');
+    // conditional prob vs alpha
+    const grid=[0.001,0.002,0.005,0.01,0.02,0.05,0.1,0.2];
+    const c=mkChart($('c5f'),{W:900,H:280,x:[0.001,0.2],xlog:true,xticks:grid,xfmt:v=>(v*100)+'%',y:[0,1],yfmt:v=>P(v,0),xlabel:'Crash threshold α (worst α of days, log scale)',ylabel:'P(B crash | A crash)'});
+    const pg=grid.map(a=>[a,cond(gx,gy,sgx,sgy,a).p]),pt=grid.map(a=>[a,cond(tx,ty,stx,sty,a).p]);
+    line(c,grid.map(a=>[a,a]),{stroke:'#9aa5b1','stroke-dasharray':'3 3','stroke-width':1.2});
+    line(c,[[0.001,lam],[0.2,lam]],{stroke:'#b3364a','stroke-dasharray':'6 4','stroke-width':1.2});
+    line(c,pg,{stroke:'#1f6f8b','stroke-width':2.2});line(c,pt,{stroke:'#b3364a','stroke-width':2.2});
+    pg.forEach(p=>el('circle',{cx:c.X(p[0]),cy:c.Y(p[1]),r:3.5,fill:'#1f6f8b'},c.g));pt.forEach(p=>el('circle',{cx:c.X(p[0]),cy:c.Y(p[1]),r:3.5,fill:'#b3364a'},c.g));
+    $('r5b').innerHTML=`<p>Both samples have a correlation of ${N2(rho)}. Yet when A has one of its worst ${al*100}% days, B has one too with probability <b>${P(cg.p,0)}</b> under the normal model but <b>${P(ct.p,0)}</b> under the fat-tailed model. Move the crash threshold to the left in the bottom chart: under the normal model the joint-crash probability keeps falling towards zero (extreme events become "independent"), under the Student-t it levels off at λ<sub>L</sub> = ${N2(lam)}. A risk model that takes ρ from calm data and assumes normality will therefore understate both the size of extreme moves and how often they hit several assets at once.${nu>=20?' With ν this large the t is already close to normal: lower ν to fatten the tails.':''}</p>`;
+  }
+  const go=throttle(draw);
+  ['rho5b','nu5b','al5b'].forEach(id=>$(id).addEventListener('input',go));
+  $('new5b').onclick=()=>{seed++;draw()};
+  draw();
+})();
+
+/* ---------------- 5c: protective put ---------------- */
+(function(){
+  function bsPut(K,sig,r=0.02,T=1){const d1=(Math.log(1/K)+(r+sig*sig/2)*T)/(sig*Math.sqrt(T)),d2=d1-sig*Math.sqrt(T);return K*Math.exp(-r*T)*Phi(-d2)-Phi(-d1)}
+  function draw(){
+    const K=+$('k5c').value/100,iv=+$('iv5c').value/100,ivm=+$('ivm5c').value;
+    const Pc=bsPut(K,iv),Pk=bsPut(K,iv*ivm);
+    const c=mkChart($('c5g'),{W:900,H:300,x:[-0.5,0.4],y:[-0.5,0.4],xfmt:v=>P(v,0),yfmt:v=>P(v,0),xlabel:'Market return over one year',ylabel:'Return of your position'});
+    const xs=[];for(let x=-0.5;x<=0.4001;x+=0.005)xs.push(x);
+    line(c,xs.map(x=>[x,x]),{stroke:'#c27c0e','stroke-width':2.2});
+    line(c,xs.map(x=>[x,Math.max(1+x,K)/(1+Pc)-1]),{stroke:'#2e7d4f','stroke-width':2.6});
+    const fl=K/(1+Pc)-1,be=Pc; // break-even: market must rise by premium to match unprotected
+    txt(c.g,c.X(-0.48),c.Y(fl)-8,`floor ${P(fl,1)}`,{size:12,fill:'#2e7d4f',weight:600});
+    $('kp5c').innerHTML=card('gain','Put premium, bought in calm markets',P(Pc,2),`implied vol ${P(iv,0)}`)+card('loss','Same put after a volatility shock',P(Pk,2),`implied vol ${P(iv*ivm,0)} · ${(Pk/Pc).toFixed(1)}× dearer`)+
+      card('gain','Worst-case return with the put',P(fl,1),'whatever the market does')+card('gold','Cost in a good year',P(-Pc/(1+Pc),1),'return given up when the market is flat');
+  }
+  ['k5c','iv5c','ivm5c'].forEach(id=>$(id).addEventListener('input',draw));draw();
+})();
+
+/* optional deep dive: closed on load; opens when linked from the contents */
+(function(){function openFor(h){const e=h&&document.querySelector(h);if(e){const d=e.querySelector('details.deep');if(d)d.open=true}}
+document.querySelectorAll('.toc a').forEach(a=>a.addEventListener('click',()=>openFor(a.getAttribute('href'))));
+if(location.hash)openFor(location.hash);})();
+</script>
+<script>window.GG_LIVE_DIV=function(){const f=GG.f,p=GG.p;
+const ra=GG.v('muA')/100,sa=GG.v('sA')/100,rb=GG.v('muB')/100,sb=GG.v('sB')/100,rho=GG.v('rho2'),w=GG.v('wA')/100,sh=GG.c('short2');
+const cov=rho*sa*sb;
+const st=x=>{const r=x*ra+(1-x)*rb,v=x*x*sa*sa+(1-x)*(1-x)*sb*sb+2*x*(1-x)*cov;return [r,Math.sqrt(Math.max(v,0)),v]};
+const [ret,sd,vr]=st(w),avg=w*sa+(1-w)*sb;
+const dm=sa*sa+sb*sb-2*cov;let wm=Math.abs(dm)<1e-12?(sa<=sb?1:0):(sb*sb-cov)/dm;const wmRaw=wm;wm=sh?Math.min(1.5,Math.max(-0.5,wm)):Math.min(1,Math.max(0,wm));
+const [rM,sM]=st(wm);
+const t1=w*w*sa*sa,t2=(1-w)*(1-w)*sb*sb,t3=2*w*(1-w)*cov;
+const clamp=(raw,used)=>(Math.abs(raw-used)>1e-9)?` (the formula gives ${p(raw,1)}; ${sh?'the slider range caps':'without short selling'} the weight at ${p(used,0)})`:'';
+return [
+{t:`Covariance of A and B`,why:`How much the two stocks move together. It enters the portfolio risk.`,f:`σ<sub>AB</sub> = ρ × σ<sub>A</sub> × σ<sub>B</sub>`,n:`${f(rho)} × ${p(sa,1)} × ${p(sb,1)} = <b>${f(cov,4)}</b>`},
+{t:`Expected return of your portfolio`,why:`Return is simply the weighted average of the two returns.`,f:`μ<sub>p</sub> = w<sub>A</sub> × μ<sub>A</sub> + (1 − w<sub>A</sub>) × μ<sub>B</sub>`,n:`${p(w,0)} × ${p(ra,1)} + ${p(1-w,0)} × ${p(rb,1)} = <b>${p(ret)}</b>`},
+{t:`Risk of your portfolio`,why:`Risk is <i>not</i> a weighted average: the third term depends on how the stocks move together.`,f:`σ²<sub>p</sub> = w<sub>A</sub>²σ<sub>A</sub>² + (1 − w<sub>A</sub>)²σ<sub>B</sub>² + 2 w<sub>A</sub>(1 − w<sub>A</sub>) σ<sub>AB</sub> &nbsp;&nbsp; σ<sub>p</sub> = √σ²<sub>p</sub>`,n:`σ²<sub>p</sub> = ${f(t1,4)} + ${f(t2,4)} + ${f(t3,4)} = ${f(vr,4)} &nbsp;&nbsp; σ<sub>p</sub> = √${f(vr,4)} = <b>${p(sd)}</b>`},
+{t:`The diversification benefit`,why:`Compare the portfolio risk with the weighted average of the two individual risks.`,f:`benefit = [w<sub>A</sub>σ<sub>A</sub> + (1 − w<sub>A</sub>)σ<sub>B</sub>] − σ<sub>p</sub>`,n:`${p(avg)} − ${p(sd)} = <b>${p(avg-sd)}</b>`,m:(w<0||w>1)?`With a short position the weighted average is no longer a meaningful benchmark.`:(Math.abs(avg-sd)<1e-6?`With ρ = 1 (or 100% in one stock) there is no benefit: risk is a weighted average.`:`You keep the same expected return but carry ${p(avg-sd)} less risk, only because ρ = ${f(rho)} is below 1. That is the free lunch of diversification.`)},
+{t:`Minimum-variance portfolio (MVP)`,why:`The weight that makes portfolio risk as small as possible. Set the derivative of σ²<sub>p</sub> with respect to w<sub>A</sub> to zero.`,f:`w*<sub>A</sub> = (σ<sub>B</sub>² − σ<sub>AB</sub>) / (σ<sub>A</sub>² + σ<sub>B</sub>² − 2σ<sub>AB</sub>)`,n:`(${f(sb*sb,4)} − ${f(cov,4)}) / (${f(sa*sa,4)} + ${f(sb*sb,4)} − 2 × ${f(cov,4)}) = <b>${p(wm,1)}</b>${clamp(wmRaw,wm)} &nbsp;→&nbsp; μ = ${p(rM)}, σ = <b>${p(sM)}</b>`,m:`Portfolios above the MVP are efficient; those below it are dominated (same risk, less return). Your portfolio is ${ret>=rM-1e-9?'<b>efficient</b>':'<b>inefficient</b>'}.`}
+];};</script>
+<script id="gg-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.GG={
+  v:id=>{const e=$(id);return e?parseFloat(e.value):NaN},
+  c:id=>{const e=$(id);return !!(e&&e.checked)},
+  t:id=>{const e=$(id);return e?e.textContent.trim():''},
+  f:(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–',
+  p:(x,d=2)=>isFinite(x)?(x*100).toFixed(d)+'%':'–',
+  render(){const box=$('gg-live');if(!box||!window.GG_LIVE)return;let st;try{st=window.GG_LIVE()}catch(e){console.error(e);return}
+   box.innerHTML=st.map((s,i)=>`<div class="gg-step"><span class="gg-sn">${i+1}</span><h3>${s.t}</h3>${s.why?`<p class="gg-why">${s.why}</p>`:''}${s.f?`<div class="gg-f">${s.f}</div>`:''}${s.n?`<div class="gg-n">${s.n}</div>`:''}${s.m?`<p class="gg-mean">${s.m}</p>`:''}${s.x||''}</div>`).join('')}
+ };
+ let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;GG.render()})};
+ ['input','change','click'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,30),true));
+ window.addEventListener('load',()=>{GG.render();setTimeout(GG.render,400)});
+ document.addEventListener('DOMContentLoaded',GG.render);
+})();
+</script>
+<script id="gg-multi">(function(){if(!window.GG)return;GG.render=function(){document.querySelectorAll('.gg-steps[data-live]').forEach(function(box){var fn=window[box.dataset.live];if(!fn)return;var st;try{st=fn()}catch(e){console.error(e);return}
+box.innerHTML=st.map(function(s,i){return '<div class="gg-step"><span class="gg-sn">'+(i+1)+'</span><h3>'+s.t+'</h3>'+(s.why?'<p class="gg-why">'+s.why+'</p>':'')+(s.f?'<div class="gg-f">'+s.f+'</div>':'')+(s.n?'<div class="gg-n">'+s.n+'</div>':'')+(s.m?'<p class="gg-mean">'+s.m+'</p>':'')+(s.x||'')+'</div>'}).join('')})};GG.render();})();</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<style id="gopt-css">
+.gopt-banner{margin:40px 0 4px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed #b8c3ce;border-radius:14px;background:#f7f9fb;font-family:Georgia,serif}
+.gopt-banner .ob-t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#16202a;font-weight:700}
+.gopt-banner .ob-d{color:#5b6b7a;font-size:14.5px;flex:1 1 320px}
+.gopt-banner button,.gopt-toggle{font-family:Georgia,serif;font-size:12.5px;border:1px solid #b8c3ce;border-radius:999px;padding:4px 12px;background:#fff;color:#16202a;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600}
+.gopt-banner button:hover,.gopt-toggle:hover{border-color:var(--gfm-ink,#2f6f8f);color:var(--gfm-ink,#2f6f8f)}
+.gopt{margin-top:16px!important;border:1px solid #dfe6ec!important;border-radius:14px!important;padding:14px 18px!important;background:#fff}
+.gopt.collapsed{background:#f7f9fb!important}
+.gopt .gopt-h{cursor:pointer;user-select:none}
+.gopt .gopt-pill{font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gfm-ink,#2f6f8f);border:1px solid var(--gfm-ink,#2f6f8f);border-radius:999px;padding:2px 8px;margin-left:10px;flex:none;-webkit-text-fill-color:currentColor}
+.gopt .gopt-toggle{margin-left:auto;flex:0 0 auto}
+.gopt .gopt-h{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px}
+.gopt.collapsed>.gopt-body{display:none}
+.gopt.collapsed .gopt-h{margin-bottom:0!important;border-bottom:0!important;padding-bottom:0!important}
+.gopt-body{padding-top:6px}
+.gopt .gopt-h,.gopt>section>.gopt-h{margin-top:0!important}
+.gopt>.hd{border-bottom:0}
+@media print{.gopt.collapsed>.gopt-body{display:block}.gopt-toggle,.gopt-banner button{display:none}}
+</style>
+<script id="gopt-js">(function(){
+ var FROM=0;function FROMFN(){var h=document.querySelector('#gg-calc h2');return h&&h.dataset.sec?+h.dataset.sec:0}
+ function num(h){if(h.dataset&&h.dataset.sec)return +h.dataset.sec;var s=h.querySelector(':scope>.num,:scope>.n,:scope>.stepno');return s?parseInt(s.textContent,10):null}
+ function isHead(el){return el.nodeType===1&&el.matches('h2,h3')&&!el.closest('.tp-brand')&&num(el)!=null&&(el.tagName==='H2'||el.classList.contains('gsec'))}
+ function hasHead(el){if(el.nodeType!==1)return false;if(isHead(el))return true;var a=el.querySelectorAll('h2,h3');for(var i=0;i<a.length;i++)if(isHead(a[i]))return true;return false}
+ function block(h){
+  var hd=h.closest('.hd');
+  if(hd){var card=hd.closest('.card')||hd.parentElement;return {box:card,head:hd,h:h}}
+  var p=h.parentElement,others=[].slice.call(p.querySelectorAll('h2,h3')).filter(function(x){return x!==h&&isHead(x)});
+  if(p.firstElementChild===h&&!others.length&&!p.matches('body,.wrap,main,.main,.col,.container,.stack,.page'))return {box:p,head:h,h:h};
+  var w=document.createElement('div');p.insertBefore(w,h);var n=h,nodes=[];
+  while(n){if(n!==h&&n.nodeType===1&&(hasHead(n)||n.matches('footer,.foot,.gopt-banner,.takeaway,.gx-take')))break;nodes.push(n);n=n.nextSibling}
+  nodes.forEach(function(x){w.appendChild(x)});return {box:w,head:h,h:h};
+ }
+ function refresh(){window.dispatchEvent(new Event('resize'));try{if(window.GG)GG.render()}catch(e){}}
+ function setOpen(b,open){b.box.classList.toggle('collapsed',!open);b.btn.textContent=open?'Hide ▴':'Show ▾';b.btn.setAttribute('aria-expanded',open);if(open)setTimeout(refresh,30)}
+ function run(){
+  FROM=FROMFN();
+  if(!FROM||document.querySelector('.gopt-banner'))return;
+  var heads=[].slice.call(document.querySelectorAll('h2,h3')).filter(isHead).filter(function(h){return num(h)>=FROM});
+  if(!heads.length)return;
+  var first=heads[0];
+  // keep takeaways visible: move them in front of the optional part
+  var tks=[].slice.call(document.querySelectorAll('.takeaway,.gx-take')).filter(function(t){return first.compareDocumentPosition(t)&4});
+  var blocks=heads.map(block);
+  var banner=document.createElement('div');banner.className='gopt-banner';
+  banner.innerHTML='<span class="ob-t">Optional extensions</span><span class="ob-d">Sections 1–'+(FROM-1)+' above are the required part. The sections below go deeper and are voluntary: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  blocks[0].box.parentNode.insertBefore(banner,blocks[0].box);
+  tks.forEach(function(t){banner.parentNode.insertBefore(t,banner)});
+  blocks.forEach(function(b){
+   var top=b.head;while(top.parentElement&&top.parentElement!==b.box)top=top.parentElement;
+   var body=document.createElement('div');body.className='gopt-body';
+   while(top.nextSibling)body.appendChild(top.nextSibling);
+   b.box.appendChild(body);b.box.classList.add('gopt');
+   var hh=b.h;hh.classList.add('gopt-h');if(b.head!==hh)b.head.classList.add('gopt-h');
+   var pill=document.createElement('span');pill.className='gopt-pill';pill.textContent='Optional';
+   var btn=document.createElement('button');btn.type='button';btn.className='gopt-toggle';
+   hh.appendChild(pill);hh.appendChild(btn);b.btn=btn;
+   b.head.addEventListener('click',function(e){if(e.target.closest('a,input,select'))return;setOpen(b,b.box.classList.contains('collapsed'))});
+   setOpen(b,false);
+  });
+  var all=banner.querySelector('.ob-all');
+  all.addEventListener('click',function(){var open=blocks.some(function(b){return b.box.classList.contains('collapsed')});blocks.forEach(function(b){setOpen(b,open)});all.textContent=open?'Collapse all':'Expand all'});
+  function openFor(id){var t=id&&document.getElementById(id);if(!t)return;blocks.forEach(function(b){if(b.box.contains(t)&&b.box.classList.contains('collapsed'))setOpen(b,true)})}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(decodeURIComponent(a.getAttribute('href').slice(1)))},true);
+  if(location.hash)openFor(decodeURIComponent(location.hash.slice(1)));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Two-asset portfolio</td><td>Portfolio return and risk follow the Markowitz formulas with constant expected returns, volatilities and correlation; one investment period, returns summarised by mean and standard deviation.</td></tr><tr><td>Short sales</td><td>Without short selling, weights run from 0% to 100%; with short selling allowed, the weight in A runs from −50% to 150%.</td></tr><tr><td>Return model</td><td>Asset returns are jointly normal; correlations and volatilities are constant within each regime.</td></tr><tr><td>Large portfolios</td><td>Equal weights; all stocks share the same average volatility and pairwise correlation: σ<sub>p</sub> = σ √(1/N + (1 − 1/N) ρ).</td></tr><tr><td>Single-index part</td><td>Each stock: β × market + idiosyncratic noise; idiosyncratic risks are uncorrelated.</td></tr><tr><td>Sampling band</td><td>Random portfolios drawn from 500 stocks with lognormal volatilities, 300 draws per N; band = 5% to 95% of outcomes.</td></tr><tr><td>Crisis simulation</td><td>Daily returns for 20 stocks over 1,500 days; regimes switch randomly (average lengths as set); 60-day rolling windows; mean return 8% p.a. in calm times; 252 trading days per year.</td></tr><tr><td>Simulated paths</td><td>Monthly returns with √12 scaling of annual volatility; fixed random seeds for reproducibility.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

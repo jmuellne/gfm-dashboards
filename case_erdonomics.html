@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Erdonomics and the Turkish Lira — Nominal and Real Exchange Rates, Fisher Effect and Political Intervention</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --c1:#2f6f8f;   /* primary series / hedge instrument */
+    --c2:#c2731f;   /* base exposure / second series */
+    --c3:#1f7a4d;   /* overall / positive */
+    --c4:#7a4f9a;   /* fourth series */
+    --c5:#3457a6;   /* fifth series */
+    --loss:#b3402f; --gain:#1f7a4d;
+    --accent:#2f6f8f;
+    --warnbg:#fbf6ec; --warnline:#ecdcc0; --warnink:#9a6a16;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+  @media(max-width:600px){.wrap{padding:22px 16px 60px}}
+
+  /* Header */
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:8px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+  @media(max-width:600px){h1{font-size:24px}}
+  .sub{color:var(--muted);max-width:78ch;margin:0}
+  nav.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  nav.jump a{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;text-decoration:none;color:var(--muted);border:1px solid var(--rule-strong);border-radius:999px;padding:4px 11px;background:var(--panel)}
+  nav.jump a:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* Sections */
+  section.block{margin-top:40px;scroll-margin-top:12px}
+  h2.sec{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.2;margin:0 0 6px;font-weight:700;letter-spacing:-.005em}
+  h2.sec .n{font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:var(--ink);border-radius:6px;padding:3px 7px;letter-spacing:.04em}
+  p.lead{color:var(--muted);max-width:80ch;margin:0 0 18px}
+  h3.sub3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:28px 0 14px}
+  .prose p{margin:0 0 12px;max-width:80ch}
+  .prose ul{margin:0 0 12px;padding-left:20px;max-width:80ch}
+  .prose li{margin-bottom:4px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:860px){.two,.three{grid-template-columns:1fr}}
+
+  /* Cards */
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);min-width:0;position:relative}
+  .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  .card .hd h2,.card .hd h4{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .card .bd{padding:18px}
+  .card .bd.flush{padding:0}
+  .stack{display:flex;flex-direction:column;gap:22px;min-width:0}
+
+  /* Facts */
+  .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden;margin:0 0 18px}
+  @media(max-width:860px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .fact{background:var(--paper);padding:12px 14px;min-width:0}
+  .fact .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .fact .v{font-family:var(--mono);font-size:18px;font-weight:500;letter-spacing:-.01em}
+  .fact .u{font-size:11.5px;color:var(--faint)}
+
+  /* Timeline */
+  .timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--rule-strong)}
+  .timeline li{position:relative;margin:0 0 12px;padding-left:6px;font-size:14px}
+  .timeline li:before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  .timeline b{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:6px}
+
+  /* Lab layout */
+  .lab{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start}
+  @media(max-width:920px){.lab{grid-template-columns:minmax(0,1fr)}}
+  .rail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  @media(max-width:920px){.rail{position:static;max-height:none}}
+  fieldset{border:0;margin:0 0 18px;padding:0;display:grid;gap:12px}
+  fieldset:last-child{margin-bottom:0}
+  legend{font-family:var(--mono);font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;padding:0}
+  .ctl{display:grid;gap:2px}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .ctl output{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ctl small{color:var(--muted);font-size:12px;line-height:1.4}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:3px 0;height:22px}
+  input[type=number]{width:100%;font-family:var(--mono);font-size:14px;color:var(--ink);border:1px solid var(--rule-strong);border-radius:8px;padding:7px 10px;background:#fff}
+  select{font-family:var(--sans);font-size:14px;border:1px solid var(--rule-strong);border-radius:8px;padding:6px 8px;background:#fff;color:var(--ink);width:100%}
+  input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  button.chip{font:inherit;font-size:12.5px;border:1px solid var(--rule-strong);background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer;line-height:1.3}
+  button.chip:hover{border-color:var(--accent);color:var(--accent)}
+  button.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .segmented{display:flex;border:1px solid var(--rule-strong);border-radius:8px;overflow:hidden}
+  .segmented button{flex:1;appearance:none;border:0;background:#fff;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--muted);padding:8px 6px;transition:.15s;line-height:1.25}
+  .segmented button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .segmented button+button{border-left:1px solid var(--rule-strong)}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .switch input{width:16px;height:16px;accent-color:var(--accent)}
+
+  /* KPI readouts */
+  .readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .readout.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .readout.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(max-width:700px){.readout,.readout.r3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .ro{background:var(--paper);padding:12px 14px;min-width:0}
+  .ro .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .ro .v{font-family:var(--mono);font-size:19px;font-weight:500;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .ro .s{font-size:11.5px;color:var(--faint);font-family:var(--mono);margin-top:1px}
+  .ro.flag{background:var(--warnbg)} .ro.flag .v{color:var(--warnink)}
+  .pos{color:var(--gain)!important} .neg{color:var(--loss)!important}
+
+  /* Charts */
+  .chartwrap{position:relative}
+  svg.chart{display:block;width:100%;height:auto;font-family:var(--sans);overflow:visible}
+  svg.chart text{fill:var(--muted);font-size:11px}
+  svg.chart .mono{font-family:var(--mono)}
+  .chartscroll{overflow-x:auto}
+  .chartscroll svg{min-width:620px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;padding:12px 18px 0;font-size:13px;color:var(--ink)}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+  .legend i{width:22px;height:3px;border-radius:2px;display:inline-block}
+  .legend i.box{width:12px;height:12px;border-radius:3px}
+  .legend i.dash{height:0;border-top:3px dashed;background:none!important}
+  .readbar{display:flex;flex-wrap:wrap;gap:18px;padding:11px 18px;border-top:1px solid var(--rule);background:var(--panel);font-family:var(--mono);font-size:12.5px}
+  .readbar b{color:var(--muted);font-weight:500}
+  .readbar .val{font-weight:700}
+  .s1ctl{padding:4px 18px 14px}
+  .s1ctl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;font-weight:600}
+  .s1ctl .row .v{font-family:var(--mono);font-size:15px}
+  .s1ctl input[type=range]{accent-color:var(--ink)}
+  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:170px;z-index:5;line-height:1.5}
+  .tip .row{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px}
+  .riskbar{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border-top:1px solid var(--rule)}
+  .riskbar>div{background:#fff;padding:10px 18px;font-size:12.5px}
+  .riskbar .t{font-weight:700;font-size:13px;margin-bottom:3px;display:flex;align-items:center;gap:7px}
+  .riskbar .t i{width:18px;height:0;border-top:3px solid;display:inline-block}
+  .riskbar .l{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono)}
+  .riskbar .l b{color:var(--muted);font-weight:500;font-family:var(--sans)}
+  .riskwords{padding:12px 18px 16px;font-size:13.5px;color:var(--ink);border-top:1px solid var(--rule)}
+  .riskwords p{margin:0 0 6px}
+  @media(max-width:600px){.riskbar{grid-template-columns:1fr}}
+  .insights{display:grid;gap:6px;margin:0;padding:14px 18px 16px 36px;color:var(--ink);font-size:14px;border-top:1px solid var(--rule)}
+
+  /* Tables */
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:7px 11px;text-align:right;font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+  th{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--rule-strong);background:var(--panel)}
+  th:first-child,td:first-child{text-align:left}
+  td:first-child{font-family:var(--sans);font-size:13.5px}
+  tbody tr+tr td{border-top:1px solid var(--rule)}
+  td.pos{color:var(--gain)} td.neg{color:var(--loss)}
+  tr.hl td{background:#f4f8fb;font-weight:700}
+  tr.tot td{font-weight:700;border-top:2px solid var(--rule-strong)}
+  tr.grp td{background:var(--panel);font-family:var(--sans);font-weight:700;color:var(--accent);font-size:12.5px}
+  td.paper{color:var(--faint)}
+  .heat td,.heat th{text-align:center}
+  .heat td{cursor:pointer;font-size:12px;padding:6px 6px;border:1px solid #fff}
+  .heat td small{display:block;font-size:10px;opacity:.8}
+  .heat td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+  .heat th.rowh{text-align:left}
+
+  /* Formula boxes, notes */
+  .fbox{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;margin:0 0 14px;font-size:14px}
+  .fbox .lbl{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:6px}
+  .fbox p{margin:0 0 8px}
+  .fbox p:last-child{margin-bottom:0}
+  code,.formula{font-family:var(--mono);font-size:12.5px;background:var(--panel2);padding:2px 6px;border-radius:5px;color:#243d4d}
+  .formula.block{display:block;padding:10px 12px;margin:8px 0;line-height:1.7;white-space:pre-wrap;background:#fff;border:1px solid var(--rule)}
+  .note{display:flex;gap:12px;align-items:flex-start;background:var(--warnbg);border:1px solid var(--warnline);border-radius:10px;padding:12px 16px;margin:14px 0 0}
+  .note .mk{font-family:var(--mono);font-weight:700;color:var(--warnink);font-size:12.5px;flex:none;padding-top:1px}
+  .note p{margin:0;font-size:13.5px;color:#5b4a2c}
+  blockquote{margin:0 0 14px;padding:10px 14px;border-left:3px solid var(--accent);background:var(--panel2);font-size:14.5px;color:var(--ink);border-radius:0 8px 8px 0}
+  blockquote cite{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  /* Questions, takeaways, readings */
+  ol.qs{margin:0;padding-left:22px;display:grid;gap:8px;max-width:84ch}
+  ol.qs li{padding-left:4px}
+  details.ans{margin-top:4px;font-size:14px;color:var(--muted)}
+  details.ans summary{cursor:pointer;font-size:12.5px;font-family:var(--mono);color:var(--accent)}
+  details.ans p{margin:6px 0 0}
+  .takeaways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;counter-reset:tk}
+  @media(max-width:760px){.takeaways{grid-template-columns:1fr}}
+  .tk{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;counter-increment:tk}
+  .tk h4{margin:0 0 4px;font-size:15px}
+  .tk h4:before{content:counter(tk) ". ";font-family:var(--mono);color:var(--accent)}
+  .tk p{margin:0;font-size:14px;color:var(--ink)}
+  ul.reading{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  ul.reading li{padding:10px 14px;border:1px solid var(--rule);border-radius:10px;font-size:14px}
+  ul.reading .tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);margin-right:6px;vertical-align:1px}
+  ul.reading .why{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  abbr{text-decoration:none;border-bottom:1px dotted var(--faint);cursor:help}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  .two>*,.three>*{min-width:0}
+  .formula.block{overflow-x:auto}
+  .riskbar.r4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:700px){.riskbar.r4{grid-template-columns:1fr 1fr}}
+
+
+
+  /* step intros / outros */
+  .step-in,.step-out{border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .step-in{background:#f3f8fb;border-left:4px solid var(--accent);margin:0 0 22px}
+  .step-out{background:#f4f9f5;border-left:4px solid #1f7a4d;margin:26px 0 0}
+  .step-hd{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:10px 16px 0;color:var(--accent)}
+  .step-out .step-hd{color:#1f7a4d}
+  .step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 16px 14px}
+  @media(max-width:860px){.step-grid{grid-template-columns:1fr;gap:10px}}
+  .step-grid .t{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:2px}
+  .step-grid p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);max-width:none}
+  .step-out .cav .t{color:var(--warnink)}
+  @media print{.step-in,.step-out{break-inside:avoid}}
+  table.ep td{text-align:left;white-space:normal;font-family:var(--sans);font-size:13px;vertical-align:top}
+  table.ep th{text-align:left}
+
+  /* formula legends */
+  dl.flegend{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:2px 0 14px;padding:9px 14px 10px;background:#fff;border:1px dashed var(--rule-strong);border-radius:8px;font-size:12.5px;line-height:1.45;color:var(--ink)}
+  dl.flegend::before{content:"Legend";grid-column:1/-1;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:2px}
+  dl.flegend dt{font-family:var(--mono);font-size:12px;font-weight:500;color:#243d4d;white-space:nowrap}
+  dl.flegend dd{margin:0;color:var(--muted)}
+  @media(max-width:600px){dl.flegend{grid-template-columns:1fr}dl.flegend dt{margin-top:4px}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#FCEBD9;--gfm-pastel2:#FEF6EC;--gfm-ink:#A85F10;--gfm-bar:rgba(168,95,16,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style>
+  .opt-banner{margin-top:44px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed var(--rule-strong);border-radius:14px;background:var(--panel)}
+  .opt-banner .ob-t{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .opt-banner .ob-d{color:var(--muted);font-size:14px;flex:1 1 320px}
+  .opt-banner button,.opt-toggle{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;border:1px solid var(--rule-strong);border-radius:999px;padding:5px 12px;background:var(--paper);color:var(--ink);cursor:pointer}
+  .opt-banner button:hover,.opt-toggle:hover{border-color:var(--accent);color:var(--accent)}
+  section.block.opt{margin-top:18px;border:1px solid var(--rule);border-radius:14px;padding:16px 18px;background:var(--paper)}
+  section.block.opt.collapsed{background:var(--panel)}
+  section.block.opt > h2.sec{cursor:pointer;user-select:none}
+  section.block.opt > h2.sec .opt-pill{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 8px}
+  section.block.opt > h2.sec .opt-toggle{margin-left:auto;flex:0 0 auto}
+  section.block.opt.collapsed > p.lead{margin-bottom:0}
+  section.block.opt.collapsed > .opt-body{display:none}
+  section.block.opt > .opt-body{padding-top:4px}
+  nav.jump a.opt-link{border-style:dashed}
+  @media print{section.block.opt.collapsed > .opt-body{display:block}.opt-toggle,.opt-banner button{display:none}}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style><style id="erd-css">
+  .calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  @media(max-width:980px){.calc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:560px){.calc{grid-template-columns:1fr}}
+  .cstep{border:1px solid var(--rule);border-radius:10px;padding:10px 12px 11px;background:#fff;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .cno{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.25}
+  .cno span{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center}
+  .ceq{font-family:var(--mono);font-size:12px;background:var(--panel2);color:#243d4d;border-radius:6px;padding:6px 8px;line-height:1.6;overflow-x:auto}
+  .ceq .alt{color:var(--muted)}
+  .cres{font-family:var(--mono);font-size:20px;font-weight:500;letter-spacing:-.01em;color:var(--ink)}
+  .cres.pos{color:var(--gain)} .cres.neg{color:var(--loss)}
+  .cnote{font-size:12px;color:var(--muted);line-height:1.4}
+  .interp{margin-top:12px;padding:10px 14px;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 8px 8px 0;font-size:14px;line-height:1.5}
+  .three .fbox{margin:0}
+  .three{margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Case study dashboards"><a class="gfm-pill" href="index.html" title="Case study dashboards">Case Study</a><span class="gfm-pos">1 / 10</span><a class="gfm-lk" href="case_volkswagen.html">Next ›</a><a class="gfm-lk" href="index.html">All cases</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap" id="root">
+
+  <header class="top">
+    <p class="eyebrow">Global Financial Management · Case study 1 · S1 Currency markets</p>
+    <h1>Erdonomics and the Turkish lira: nominal and real exchange rates, inflation, interest rates and political intervention</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+    <p class="sub">Between the end of 2017 and October 2026 the US dollar went from 3.79 to 49.80 Turkish lira. The lira lost 92% of its dollar value. This dashboard asks one question: how much of that fall is inflation, and how much is politics? We answer it with three tools, always in the same three steps: the <b>concept</b>, the <b>formula</b>, and a <b>calculation</b> with the case data.</p>
+    <nav class="jump" aria-label="On this page"><a href="#case">1 · The case</a><a href="#real">2 · Nominal vs. real &amp; PPP</a><a href="#ife">3 · Interest rates &amp; Fisher</a><a href="#pol">4 · Political intervention</a><a href="#questions">5 · Working tasks</a><a href="#takeaways">6 · Takeaways</a><a href="#further">7 · Further reading</a></nav>
+  </header>
+
+  <!-- ================= 1 CASE ================= -->
+  <section class="block" id="case">
+    <h2 class="sec"><span class="n">1</span>The case in brief</h2>
+    <p class="lead">The full story is in the case file. Here are the numbers we need and the four turning points we come back to in part 4.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We collect the key numbers and follow the lira from the 2018 crisis to 50 lira per dollar in October 2026.</p></div><div class="c"><div class="t">Why this step</div><p>Turkey ran almost every exchange-rate experiment a government can run within ten years. That makes it a good laboratory for the theories of the session.</p></div><div class="c"><div class="t">What we want to learn</div><p>We want a first feeling for the two forces at work: very high inflation, and political decisions about interest rates, reserves and guarantees.</p></div></div></div>
+
+    <div class="facts">
+      <div class="fact"><div class="k">USD/TRY</div><div class="v">3.79 → 49.80</div><div class="u">end-2017 → end of Oct 2026</div></div>
+      <div class="fact"><div class="k">Turkish inflation (CPI, y/y)</div><div class="v">29.8%</div><div class="u">Oct 2026 · peak 85.5% in Oct 2022</div></div>
+      <div class="fact"><div class="k">Policy rate</div><div class="v">36%</div><div class="u">22 Oct 2026 · low of 8.5% in Feb 2023</div></div>
+      <div class="fact"><div class="k">US: inflation / Fed funds rate</div><div class="v">3.7% / 3.75–4%</div><div class="u">Sep 2026</div></div>
+    </div>
+
+    <div class="two">
+      <div class="prose">
+        <p><b>2018: the late reaction.</b> Cheap foreign money had financed a boom, and inflation reached double digits in 2017. President Erdoğan opposed higher interest rates, and the central bank reacted late. When the US doubled tariffs on Turkish steel in August 2018, the lira fell 20% in a day. Only a rate hike to 24% in September stopped the slide.</p>
+        <p><b>2021–23: low rates against high inflation.</b> In late 2021 the central bank cut its rate from 19% to 14% although inflation was rising. The lira lost 44% in 2021. To stop the panic, the government guaranteed lira deposits against depreciation (<b>KKM</b>) and the central bank sold dollars. In February 2023 the policy rate was 8.5% with inflation at 55%.</p>
+        <p><b>2023–26: the U-turn.</b> After the May 2023 elections, a new team raised the rate to 50% by March 2024 and let the lira lose value more slowly than prices rose. Two political and geopolitical shocks (the arrest of Istanbul's mayor in March 2025 and the Iran war in March 2026) were absorbed by selling about USD 50bn and 44bn of reserves.</p>
+      </div>
+      <div class="prose">
+        <h3 class="sub3" style="margin-top:0">Four turning points</h3>
+        <ul class="timeline">
+          <li><b>Aug–Sep 2018</b>US steel tariffs; lira −20% in a day. Rate hike to 24% a month later. <i>Lever: interest rate (late).</i></li>
+          <li><b>Sep–Dec 2021</b>Rate cut from 19% to 14% under political pressure; lira from 8.3 to over 17 per dollar. <i>Lever: interest rate.</i></li>
+          <li><b>Dec 2021 – 2023</b>KKM deposit guarantee (peak ≈ USD 140bn) and dollar sales; net reserves excluding swaps turn negative. <i>Levers: guarantee and reserves.</i></li>
+          <li><b>Jun 2023 – Mar 2024</b>U-turn: rate from 8.5% to 50%. Shocks in Mar 2025 and Mar 2026 absorbed with reserves. <i>Levers: interest rate and reserves.</i></li>
+        </ul>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We set up the facts: a lira that fell from 3.79 to 49.80 per dollar, inflation that peaked at 85.5%, and four political turning points.</p></div><div class="c"><div class="t">What we learned</div><p>The lira stabilised only when interest rates were above inflation (late 2018, since 2024). In between, guarantees and reserve sales bought time.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>Official inflation data are disputed in Turkey (the independent ENAG group reported 45% for October 2026). Reserve sales are economists' estimates from central bank data.</p></div></div></div>
+  </section>
+
+  <!-- ================= 2 NOMINAL VS REAL ================= -->
+  <section class="block" id="real">
+    <h2 class="sec"><span class="n">2</span>Part 1 · Nominal vs. real exchange rate and purchasing power parity</h2>
+    <p class="lead">Concept, formula, calculation. Pick a period: the worked calculation and both charts update.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We read the nominal rate correctly, correct it for inflation in both countries (real exchange rate) and compare it with the rate purchasing power parity (PPP) predicts.</p></div><div class="c"><div class="t">Why this step</div><p>"The lira hit a record low" and "the lira is too strong" were both said in 2025, and both were true. Only the difference between nominal and real resolves this.</p></div><div class="c"><div class="t">What we want to learn</div><p>How much of the lira's fall is explained by inflation, and how much is a real change that needs another explanation.</p></div></div></div>
+
+    <h3 class="sub3" style="margin-top:0">Concept and formula</h3>
+    <div class="three">
+      <div class="fbox"><div class="lbl">① Nominal exchange rate</div>
+        <p>USD/TRY = 49.80 means: one US dollar costs 49.80 lira. If S rises, the lira <b>depreciates</b>. The same move can be stated in two ways:</p>
+        <span class="formula block">%ΔS = S₁ / S₀ − 1
+lira value: S₀ / S₁ − 1</span>
+        <dl class="flegend"><dt>S₀, S₁</dt><dd>exchange rate (TRY per USD) at the start and at the end of the period</dd><dt>%ΔS</dt><dd>change of USD/TRY; positive = lira depreciation</dd><dt>S₀/S₁ − 1</dt><dd>change in the dollar value of one lira</dd></dl>
+        <p>2021: S rose from 7.43 to 13.28, +78.7%. The lira lost 44.1% of its dollar value. Same crash, two numbers.</p></div>
+      <div class="fbox"><div class="lbl">② Real exchange rate</div>
+        <p>The real rate compares <i>goods</i>, not money: how many Turkish baskets does one US basket buy?</p>
+        <span class="formula block">Q = S × P_US / P_TR
+1 + %ΔQ = (1 + %ΔS) × (1 + π_US) / (1 + π_TR)</span>
+        <dl class="flegend"><dt>Q</dt><dd>real exchange rate (index)</dd><dt>P_US, P_TR</dt><dd>price levels (consumer price index) in the US and in Turkey</dd><dt>π_US, π_TR</dt><dd>inflation in the US and in Turkey over the period</dd><dt>%ΔQ</dt><dd>change of Q: positive = <b>real depreciation</b> (Turkish goods cheaper); negative = <b>real appreciation</b></dd></dl></div>
+      <div class="fbox"><div class="lbl">③ Relative purchasing power parity (PPP)</div>
+        <p>If goods can be traded, the exchange rate should offset the inflation differential so that Q stays constant:</p>
+        <span class="formula block">S₁(PPP) = S₀ × (1 + π_TR) / (1 + π_US)
+approximation: %ΔS ≈ π_TR − π_US</span>
+        <dl class="flegend"><dt>S₁(PPP)</dt><dd>exchange rate at the end of the period predicted by PPP</dd><dt>π_TR − π_US</dt><dd>inflation differential</dd></dl>
+        <p>The gap between the actual and the PPP rate is exactly the real change: S₁ / S₁(PPP) − 1 = %ΔQ.</p></div>
+    </div>
+
+    <div class="lab" style="margin-top:8px">
+      <div class="card rail"><div class="hd"><h4>Period</h4><p>Year-end data; last point = end of October 2026</p></div><div class="bd">
+        <fieldset><legend>Presets</legend>
+          <div class="chips" id="aChips"><button class="chip" data-p="14,15">2025</button><button class="chip" data-p="10,11">2021</button><button class="chip" data-p="7,16">2017 → Oct 2026</button><button class="chip" data-p="11,16">2021 → Oct 2026</button></div>
+        </fieldset>
+        <fieldset><legend>Start and end</legend>
+          <div class="ctl"><label for="aBase">Start (end of year) <output id="aBaseo"></output></label><input type="range" id="aBase" min="0" max="15" step="1" value="14"><small>The start year is also the base year of the charts (Q = 100).</small></div>
+          <div class="ctl"><label for="aTo">End (end of year) <output id="aToo"></output></label><input type="range" id="aTo" min="1" max="16" step="1" value="15"></div>
+        </fieldset>
+      </div></div>
+      <div class="stack">
+        <div class="card"><div class="hd"><h4>Worked calculation</h4><p id="aCalcSub"></p></div><div class="bd">
+          <div class="calc" id="aCalc"></div>
+          <div class="interp" id="aInterp"></div>
+        </div></div>
+        <div class="card"><div class="hd"><h4>USD/TRY: actual vs. PPP</h4><p id="aSub"></p></div><div class="bd flush"><div class="chartwrap"><div class="chartscroll"><svg class="chart" id="aChart1" viewBox="0 0 820 310" role="img" aria-label="Actual and PPP-implied exchange rate"></svg></div><div class="tip" id="aTip1" hidden></div></div>
+          <div class="legend" id="aLeg1"></div><div style="height:12px"></div></div></div>
+        <div class="card"><div class="hd"><h4>Real exchange rate Q (start year = 100)</h4><p>Above 100: lira cheaper in real terms than in the start year (real depreciation). Below 100: real appreciation.</p></div><div class="bd flush"><div class="chartwrap"><div class="chartscroll"><svg class="chart" id="aChart2" viewBox="0 0 820 280" role="img" aria-label="Real exchange rate index"></svg></div><div class="tip" id="aTip2" hidden></div></div><div style="height:12px"></div></div></div>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We split the change of USD/TRY into the part explained by inflation (PPP) and the real change that remains.</p></div><div class="c"><div class="t">What we learned</div><p>2025: the lira lost 17.7% of its dollar value but appreciated 4.7% in real terms. 2017 → Oct 2026: inflation explains a move to 38.2 lira per dollar; the rest, up to 49.8, is a real depreciation of 30%. PPP is the long-run anchor; the swings around it need another explanation.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>Bilateral rate against the dollar with consumer prices only; trade-weighted real rates look similar but not identical. Year-end values hide swings within a year. The choice of start year matters for the level of Q, not for its changes.</p></div></div></div>
+  </section>
+
+  <!-- ================= 3 INTEREST RATES ================= -->
+  <section class="block" id="ife">
+    <h2 class="sec"><span class="n">3</span>Part 2 · Interest rates: the Fisher effect and the international Fisher effect</h2>
+    <p class="lead">Concept, formula, calculation. Pick a year: the worked calculation updates and the year is highlighted in the charts. You can also click a year in the lower chart.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We compute the real interest rate (Fisher effect), use the interest differential to forecast the lira (international Fisher effect) and check what a lira deposit actually earned in dollars.</p></div><div class="c"><div class="t">Why this step</div><p>Turkey's interest rates went from 8.5% to 50%. Whether such a rate is "high" depends on inflation, and on how much the lira falls.</p></div><div class="c"><div class="t">What we want to learn</div><p>That the international Fisher effect is a poor forecast in a single year, and that the sign of the real interest rate tells us in which direction it fails.</p></div></div></div>
+
+    <h3 class="sub3" style="margin-top:0">Concept and formula</h3>
+    <div class="three">
+      <div class="fbox"><div class="lbl">① Fisher effect: the real interest rate</div>
+        <p>A nominal interest rate compensates for inflation. What a saver really earns in goods is the real rate:</p>
+        <span class="formula block">(1 + i) = (1 + r) × (1 + π)
+r = (1 + i) / (1 + π) − 1 ≈ i − π</span>
+        <dl class="flegend"><dt>i</dt><dd>nominal interest rate (here: the policy rate)</dd><dt>π</dt><dd>inflation rate</dd><dt>r</dt><dd>real interest rate; negative = savers lose purchasing power</dd></dl>
+        <p>End-2022: r = 1.09 / 1.643 − 1 = −33.6%. End-2025: r = 1.38 / 1.309 − 1 = +5.4%.</p></div>
+      <div class="fbox"><div class="lbl">② International Fisher effect (IFE)</div>
+        <p>An investor can hold dollars at i_US or lira at i_TR. If both are to earn the same in expectation, the higher lira rate must be eaten up by an expected depreciation of the lira:</p>
+        <span class="formula block">E[S₁] = S₀ × (1 + i_TR) / (1 + i_US)
+predicted %ΔS ≈ i_TR − i_US</span>
+        <dl class="flegend"><dt>E[S₁]</dt><dd>expected USD/TRY in one year</dd><dt>S₀</dt><dd>USD/TRY today</dd><dt>i_TR, i_US</dt><dd>one-year interest rates on lira and on dollar deposits, set today</dd></dl></div>
+      <div class="fbox"><div class="lbl">③ The test: a lira deposit in dollars (carry trade)</div>
+        <p>Convert 1 USD into lira, deposit it at i_TR, convert back at the end of the year:</p>
+        <span class="formula block">USD return = (1 + i_TR) × S₀ / S₁ − 1
+excess return = USD return − i_US</span>
+        <dl class="flegend"><dt>S₁</dt><dd>actual USD/TRY at the end of the year</dd><dt>excess return</dt><dd>gain (+) or loss (−) against a dollar deposit; zero if the IFE holds exactly</dd></dl>
+        <p>If the lira falls by more than the differential, the deposit loses in dollars, and vice versa.</p></div>
+    </div>
+
+    <div class="lab" style="margin-top:8px">
+      <div class="card rail"><div class="hd"><h4>Year</h4><p>Rates set at the end of the previous year</p></div><div class="bd">
+        <fieldset><legend>Presets</legend>
+          <div class="chips" id="bChips"><button class="chip" data-y="2021">2021</button><button class="chip" data-y="2022">2022</button><button class="chip" data-y="2025">2025</button></div>
+        </fieldset>
+        <fieldset><legend>Year to test</legend>
+          <div class="ctl"><label for="bYear">Year <output id="bYearo"></output></label><input type="range" id="bYear" min="2011" max="2026" step="1" value="2025"><small>2026 covers January to October; rates and returns are scaled to ten months.</small></div>
+        </fieldset>
+      </div></div>
+      <div class="stack">
+        <div class="card"><div class="hd"><h4>Worked calculation</h4><p id="bCalcSub"></p></div><div class="bd">
+          <div class="calc c4" id="bCalc"></div>
+          <div class="interp" id="bInterp"></div>
+        </div></div>
+        <div class="card"><div class="hd"><h4>Interest rates, inflation and the real interest rate</h4><p>Real policy rate = (1 + policy rate) ÷ (1 + inflation) − 1, year-end values</p></div><div class="bd flush"><div class="chartwrap"><div class="chartscroll"><svg class="chart" id="bChart1" viewBox="0 0 820 300" role="img" aria-label="Policy rates and inflation"></svg></div><div class="tip" id="bTip1" hidden></div></div><div class="legend" id="bLeg1"></div><div style="height:12px"></div></div></div>
+        <div class="card"><div class="hd"><h4>Predicted vs. actual depreciation, and the excess return of a lira deposit</h4><p>Bars: rise of USD/TRY predicted by the interest differential and actual. Dots: excess return in USD of a lira deposit over a dollar deposit. Click a year.</p></div><div class="bd flush"><div class="chartwrap"><div class="chartscroll"><svg class="chart" id="bChart2" viewBox="0 0 820 320" role="img" aria-label="Predicted vs actual depreciation and excess return"></svg></div><div class="tip" id="bTip2" hidden></div></div><div class="legend" id="bLeg2"></div><div style="height:12px"></div></div></div>
+      </div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We computed real interest rates, the IFE forecast and the dollar return of a lira deposit, year by year.</p></div><div class="c"><div class="t">What we learned</div><p>2021 (real rate turning negative): predicted +16.7%, actual +78.7%; the lira deposit lost 34.8% against dollars. 2025 (positive real rate): predicted +41.1%, actual +21.5%; the lira deposit earned 16.9 percentage points more than dollars. The IFE fails year by year, and the sign of the real rate tells us which way.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>The policy rate is a proxy for what savers and investors earned; bank deposit rates and the effective funding rate differed by several points in some years. No transaction costs, taxes or capital controls.</p></div></div></div>
+  </section>
+
+  <!-- ================= 4 POLITICAL INTERVENTION ================= -->
+  <section class="block" id="pol">
+    <h2 class="sec"><span class="n">4</span>Part 3 · Political intervention: rates, guarantees and reserves</h2>
+    <p class="lead">Concept, formula, calculation. Politics does not show up in PPP. It shows up as the real change of the lira, the part PPP cannot explain.</p>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We name the three levers the Turkish government used, measure the lira's real change in each episode, and calculate the cost of two interventions: the KKM guarantee and reserve sales.</p></div><div class="c"><div class="t">Why this step</div><p>Parts 1 and 2 showed large deviations from PPP and from the IFE. Most of them line up with political decisions.</p></div><div class="c"><div class="t">What we want to learn</div><p>That intervention can delay or reverse a depreciation for a while, but that someone always pays: savers, taxpayers or the central bank's reserves.</p></div></div></div>
+
+    <h3 class="sub3" style="margin-top:0">Concept and formula</h3>
+    <div class="three">
+      <div class="fbox"><div class="lbl">Lever 1 · Interest rate under political pressure</div>
+        <p>The central bank sets the rate, but in Turkey the president pushed for low rates and governors were dismissed (2019, 2021). A rate below inflation means a negative real rate (part 2): savers and investors leave the lira.</p></div>
+      <div class="fbox"><div class="lbl">Lever 2 · Guarantees and controls</div>
+        <p>KKM (Dec 2021 – Aug 2025): the state paid lira depositors any depreciation above the deposit rate. Rules on FX loans (Decree 32) and caps on credit growth work similarly: they change flows without changing the interest rate.</p></div>
+      <div class="fbox"><div class="lbl">Lever 3 · FX reserves</div>
+        <p>The central bank sells dollars to meet the demand for dollars. This slows a depreciation as long as reserves last. Net reserves excluding swaps count only the dollars the bank actually owns.</p></div>
+    </div>
+    <div class="fbox"><div class="lbl">How we measure the effect: the real change against PPP</div>
+      <span class="formula block">%ΔS = (1 + inflation part) × (1 + real part) − 1      with   inflation part = (1 + π_TR)/(1 + π_US) − 1,   real part = %ΔQ = S₁ / S₁(PPP) − 1</span>
+      <dl class="flegend"><dt>inflation part</dt><dd>the rise of USD/TRY that PPP explains</dd><dt>real part</dt><dd>what is left: positive = the lira fell more than inflation explains (real depreciation); negative = less (real appreciation)</dd></dl></div>
+
+    <div class="lab" style="margin-top:8px">
+      <div class="card rail"><div class="hd"><h4>Episode</h4><p>One year each, year-end data</p></div><div class="bd">
+        <fieldset><legend>Choose an episode</legend>
+          <div class="chips" id="cChips"><button class="chip" data-y="2018">2018 late reaction</button><button class="chip" data-y="2021">2021 rate cuts</button><button class="chip" data-y="2022">2022 KKM &amp; reserves</button><button class="chip" data-y="2024">2024 U-turn</button><button class="chip" data-y="2025">2025 shock</button><button class="chip" data-y="2026">2026 shock</button></div>
+        </fieldset>
+      </div></div>
+      <div class="stack">
+        <div class="card"><div class="hd"><h4>Worked calculation: what did politics add?</h4><p id="cCalcSub"></p></div><div class="bd">
+          <div class="calc" id="cCalc"></div>
+          <div class="interp" id="cInterp"></div>
+        </div></div>
+        <div class="card"><div class="hd"><h4>Real change of the lira per year and the real interest rate</h4><p>Bars: %ΔQ, the part of the yearly change of USD/TRY that inflation does not explain. Line: real policy rate at year-end.</p></div><div class="bd flush"><div class="chartwrap"><div class="chartscroll"><svg class="chart" id="cChart" viewBox="0 0 820 320" role="img" aria-label="Real change of the lira and real interest rate"></svg></div><div class="tip" id="cTip" hidden></div></div><div class="legend" id="cLeg"></div><div style="height:12px"></div></div></div>
+      </div>
+    </div>
+
+    <h3 class="sub3">Calculation · Lever 2: what did the KKM guarantee cost?</h3>
+    <div class="two">
+      <div class="card"><div class="hd"><h4>KKM deposit guarantee</h4><p>One lira deposit, one year</p></div><div class="bd">
+        <div class="fbox" style="margin-bottom:12px"><span class="formula block">depositor return = max(i_dep, %ΔS)
+paid by the state = max(0, %ΔS − i_dep) × deposit</span>
+          <dl class="flegend" style="margin-bottom:0"><dt>i_dep</dt><dd>interest rate the bank pays on the lira deposit</dd><dt>%ΔS</dt><dd>rise of USD/TRY over the year (lira depreciation)</dd></dl></div>
+        <div class="ctl"><label for="kDep">Deposit rate i_dep <output id="kDepo"></output></label><input type="range" id="kDep" min="5" max="50" step="1" value="17"></div>
+        <div class="ctl"><label for="kS">Rise of USD/TRY over the year <output id="kSo"></output></label><input type="range" id="kS" min="-10" max="80" step="1" value="30"></div>
+        <div class="ctl"><label for="kA">Deposit (TRY) <output id="kAo"></output></label><input type="range" id="kA" min="100000" max="5000000" step="100000" value="1000000"></div>
+      </div></div>
+      <div class="card"><div class="hd"><h4>Result</h4><p id="kSub"></p></div><div class="bd flush">
+        <div class="readout r2" id="kRO" style="border-radius:0;border-left:0;border-right:0;border-top:0"></div>
+        <div class="insights" id="kIns"></div></div></div>
+    </div>
+
+    <h3 class="sub3">Calculation · Lever 3: how long do reserves last?</h3>
+    <div class="two">
+      <div class="card"><div class="hd"><h4>Reserve sales in a shock</h4><p>Defaults: March 2026</p></div><div class="bd">
+        <div class="fbox" style="margin-bottom:12px"><span class="formula block">months of cover = net reserves excl. swaps / sales per month</span>
+          <dl class="flegend" style="margin-bottom:0"><dt>net reserves excl. swaps</dt><dd>FX and gold the central bank owns, minus what it owes to banks and minus dollars borrowed through swaps</dd><dt>sales per month</dt><dd>dollars sold to the market to slow the depreciation</dd></dl></div>
+        <div class="chips" id="rChips" style="margin-bottom:10px"><button class="chip" data-r="85,44">Mar 2026</button><button class="chip" data-r="65,50">Mar 2025</button></div>
+        <div class="ctl"><label for="rR">Net reserves excl. swaps before the shock (USD bn) <output id="rRo"></output></label><input type="range" id="rR" min="0" max="120" step="5" value="85"></div>
+        <div class="ctl"><label for="rS">Sales per month (USD bn) <output id="rSo"></output></label><input type="range" id="rS" min="5" max="80" step="1" value="44"></div>
+      </div></div>
+      <div class="card"><div class="hd"><h4>Result</h4><p>What reserves can and cannot do</p></div><div class="bd flush">
+        <div class="readout r2" id="rRO" style="border-radius:0;border-left:0;border-right:0;border-top:0"></div>
+        <div class="insights" id="rIns"></div>
+        <div class="tablewrap" style="border-top:1px solid var(--rule)"><table class="ep">
+          <thead><tr><th>Episode</th><th>Reserves used</th><th>Rate response</th><th>Lira</th></tr></thead>
+          <tbody>
+            <tr><td>Sep–Dec 2021</td><td>large, partly via state banks</td><td>cut by 5 pp</td><td>−44% in 2021</td></tr>
+            <tr><td>2022–May 2023</td><td>net reserves excl. swaps fall to ≈ −USD 60–70bn</td><td>cuts to 8.5%</td><td>held by KKM and sales</td></tr>
+            <tr><td>Mar–Apr 2025</td><td>≈ USD 50bn in a month</td><td>+2 pp emergency, then 46%</td><td>≈ −4%</td></tr>
+            <tr><td>Mar 2026</td><td>≈ USD 44bn in a month</td><td>cuts paused; effective rate 40%</td><td>managed crawl kept</td></tr>
+          </tbody></table></div></div></div>
+    </div>
+    <div class="step-out" role="note"><div class="step-hd">✓ Step recap</div><div class="step-grid"><div class="c"><div class="t">What we did and why</div><p>We measured the real change of the lira in each episode and priced two interventions: the deposit guarantee and reserve sales.</p></div><div class="c"><div class="t">What we learned</div><p>2021: rate cuts against inflation made the lira fall 40.5% more than inflation explains. 2022: with a real rate of −34%, KKM and dollar sales still held the lira 8.7% below its PPP rate, at a cost of about USD 60bn for KKM and negative net reserves. Since 2024 positive real rates do the work, and reserves only bridge shocks.</p></div><div class="c cav"><div class="t">Caveats and limitations</div><p>A year-by-year decomposition cannot prove cause and effect; the US tariffs (2018), Covid (2020) and the Iran war (2026) also moved the lira. KKM cost and reserve figures are estimates.</p></div></div></div>
+  </section>
+
+  <!-- ================= 5 QUESTIONS ================= -->
+  <section class="block" id="questions">
+    <h2 class="sec"><span class="n">5</span>Working tasks</h2>
+    <div class="step-in" role="note"><div class="step-hd">▶ In this step</div><div class="step-grid"><div class="c"><div class="t">What we do</div><p>We answer the four working tasks of the case file in groups and check every number in the dashboard.</p></div><div class="c"><div class="t">Why this step</div><p>Each task asks for a concept, a formula and a calculation, the same three steps as the dashboard.</p></div><div class="c"><div class="t">What we want to learn</div><p>To explain an exchange-rate move with inflation, interest rates and politics, using numbers rather than adjectives.</p></div></div></div>
+    <ol class="qs">
+      <li><b>Nominal vs. real.</b> By how much did USD/TRY rise in 2025? How much of its dollar value did the lira lose? Compute the change of the real exchange rate. Did Turkish goods become cheaper or more expensive for Americans?
+        <details class="ans"><summary>Check in the dashboard</summary><p>Part 1, preset "2025": +21.5%; −17.7%; %ΔQ = 1.215 × 1.027 / 1.309 − 1 = −4.7% (real appreciation: more expensive).</p></details></li>
+      <li><b>Purchasing power parity.</b> Which USD/TRY rate did PPP predict for end-2025? And for October 2026, starting from end-2017? How much of the lira's fall since 2017 is explained by inflation?
+        <details class="ans"><summary>Check in the dashboard</summary><p>Part 1: 35.36 × 1.309 / 1.027 = 45.07 (actual 42.95). From 2017: 3.79 × 13.69 / 1.36 = 38.2 (actual 49.8): inflation explains the move to 38.2, the rest is a real depreciation of 30%.</p></details></li>
+      <li><b>Fisher effect and international Fisher effect.</b> Compute Turkey's real policy rate at the end of 2022 and of 2025. Use the IFE to forecast USD/TRY for 2021 and for 2025 and compare with the actual rate. What did a lira deposit earn in dollars? Why did the IFE fail in opposite directions?
+        <details class="ans"><summary>Check in the dashboard</summary><p>Part 2: r = −33.6% and +5.4%. 2021: E[S₁] = 8.67, actual 13.28, excess return −34.8%. 2025: E[S₁] = 49.91, actual 42.95, excess return +16.9%.</p></details></li>
+      <li><b>Political intervention.</b> Choose one intervention: the 2021 rate cuts, the KKM guarantee or the reserve sales of 2025–26. What was decided, through which channel did it work, what did it do to the real exchange rate, and who paid?
+        <details class="ans"><summary>Check in the dashboard</summary><p>Part 3: episodes 2021, 2022, 2025/2026; the KKM and reserve calculators.</p></details></li>
+    </ol>
+  </section>
+
+  <!-- ================= 6 TAKEAWAYS ================= -->
+  <section class="block" id="takeaways">
+    <h2 class="sec"><span class="n">6</span>Key takeaways</h2>
+    <div class="takeaways">
+      <div class="tk"><h4>Nominal is not real</h4><p>In 2025 the lira lost 17.7% of its dollar value and still appreciated 4.7% in real terms, because Turkish prices rose faster than the exchange rate.</p></div>
+      <div class="tk"><h4>PPP is the long-run anchor</h4><p>From 2017 to October 2026 inflation explains a rise of USD/TRY from 3.79 to 38.2. The rest, to 49.8, and all the swings in between, need another explanation.</p></div>
+      <div class="tk"><h4>The real interest rate drives the flows</h4><p>At −34% (2022) savers fled the lira; at +5% (2025) they came back. The IFE fails year by year, and the sign of the real rate tells you which way.</p></div>
+      <div class="tk"><h4>Intervention shifts the bill</h4><p>Rate cuts in 2021 added a 40.5% real depreciation. KKM and reserve sales then held the lira, at a cost of about USD 60bn and a negative reserve buffer. Reserves buy weeks, not a new equilibrium.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 7 FURTHER ================= -->
+  <section class="block" id="further">
+    <h2 class="sec"><span class="n">7</span>Further reading</h2>
+    <p class="lead">Sources and background for students who want to go deeper.</p>
+    <ul class="reading">
+      <li><span class="tag">Case</span>Mini-case "Erdonomics and the Turkish lira", Global Financial Management, 2026 edition.<span class="why">The case text this dashboard is built on.</span></li>
+      <li><span class="tag">Data</span>Central Bank of the Republic of Türkiye (CBRT): policy rates, reserves (EVDS); TurkStat consumer prices; US BLS; Federal Reserve.<span class="why">The original sources of the series used here.</span></li>
+      <li><span class="tag">Theory</span>Rogoff, K. (1996). The purchasing power parity puzzle. <i>Journal of Economic Literature</i>, 34(2), 647–668.<span class="why">Why real exchange rates move so much and return to PPP so slowly.</span></li>
+      <li><span class="tag">Theory</span>Fama, E.F. (1984). Forward and spot exchange rates. <i>Journal of Monetary Economics</i>, 14(3), 319–338.<span class="why">The classic evidence that high-interest currencies do not depreciate as much as the interest differential predicts.</span></li>
+      <li><span class="tag">Dashboard</span>Carry trade vs. covered interest arbitrage (GFM calculation dashboards).<span class="why">Part 2 is the Turkish version of the carry-trade dashboard.</span></li>
+    </ul>
+  </section>
+
+  <div class="footer"><span>Data: CBRT, TurkStat, US BLS, Federal Reserve; press reports (Reuters, Bloomberg). Year-end values; 2026 = end of October (Turkish CPI Jan–Oct 27.5%; US CPI Jan–Oct estimated at 3.2%). Reserve sales are economists' estimates.</span><span>Global Financial Management · Team Puck</span></div>
+</div>
+
+
+<script>
+/* ===== shared helpers (identical in every case dashboard) ===== */
+const $=id=>document.getElementById(id);
+const nf=(x,d=0)=>(Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(x,d=0)=>{const r=Math.abs(x)<0.5*Math.pow(10,-d);return (r?'':x>0?'+':'−')+nf(Math.abs(x),d);};
+const mn=(x,d=0)=>(x<0&&Math.abs(x)>=0.5*Math.pow(10,-d)?'−':'')+nf(Math.abs(x),d);   // minus sign, no plus
+const pc=(x,d=1)=>nf(x*100,d)+'%';
+const spc=(x,d=1)=>sg(x*100,d)+'%';
+const cls=(x,t=1e-9)=>x<-t?'neg':x>t?'pos':'';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function niceStep(span,n){const s0=span/n,mag=Math.pow(10,Math.floor(Math.log10(s0)));return [1,2,2.5,5,10].map(f=>f*mag).find(s=>s>=s0)||10*mag;}
+function niceTicks(lo,hi,n=6){if(!(hi>lo)){hi=lo+1;}const st=niceStep(hi-lo,n);const t=[];for(let v=Math.floor(lo/st+1e-9)*st;v<=hi+st*1e-6;v+=st)t.push(+v.toFixed(10));if(t[t.length-1]<hi-1e-9)t.push(+(t[t.length-1]+st).toFixed(10));return t;}
+function bindRange(id,fmt,cb){const el=$(id),o=$(id+'o');const f=()=>{if(o)o.textContent=fmt(parseFloat(el.value));};el.addEventListener('input',()=>{f();cb();});f();return el;}
+function val(id){return parseFloat($(id).value);}
+function setVal(id,v){const el=$(id);el.value=v;el.dispatchEvent(new Event('input'));}
+function press(groupSel,btn){document.querySelectorAll(groupSel).forEach(b=>b.setAttribute('aria-pressed',b===btn));}
+function tipAt(tip,host,ev,html){tip.innerHTML=html;tip.hidden=false;const b=host.getBoundingClientRect();let lx=ev.clientX-b.left+14;if(lx>b.width-220)lx=ev.clientX-b.left-230;tip.style.left=Math.max(4,lx)+'px';tip.style.top=(ev.clientY-b.top+12)+'px';}
+function svgPt(svg,ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* Generic line chart. o = {W,H,m:{l,r,t,b}, x:{lo,hi,ticks,fmt,label}, y:{lo,hi,fmt,label,pad}, series:[{pts,color,width,dash,opacity,area}], vlines:[{x,label,color,dy}], bands:[{x0,x1,fill,label}], zero:true}
+   Returns scales {X,Y,lo,hi,svgStr}. Writes into svg element unless o.noWrite. */
+function lineChart(svg,o){
+  const W=o.W||820,H=o.H||380,m=Object.assign({l:64,r:24,t:22,b:44},o.m||{});
+  let ylo=o.y&&o.y.lo!==undefined?o.y.lo:Infinity, yhi=o.y&&o.y.hi!==undefined?o.y.hi:-Infinity;
+  if(!(o.y&&o.y.lo!==undefined&&o.y.hi!==undefined)){
+    o.series.forEach(s=>s.pts.forEach(p=>{if(isFinite(p[1])){if(!(o.y&&o.y.lo!==undefined))ylo=Math.min(ylo,p[1]);if(!(o.y&&o.y.hi!==undefined))yhi=Math.max(yhi,p[1]);}}));
+    if(o.zero!==false){ylo=Math.min(ylo,0);yhi=Math.max(yhi,0);}
+    const pad=(yhi-ylo)*((o.y&&o.y.pad)!==undefined?o.y.pad:0.06)||1;if(!(o.y&&o.y.lo!==undefined))ylo-=pad;if(!(o.y&&o.y.hi!==undefined))yhi+=pad;
+  }
+  const yt=niceTicks(ylo,yhi,o.y&&o.y.n||6);if(!(o.y&&o.y.fixed)){ylo=Math.min(ylo,yt[0]);yhi=Math.max(yhi,yt[yt.length-1]);}
+  const X=x=>m.l+(x-o.x.lo)/(o.x.hi-o.x.lo)*(W-m.l-m.r), Y=y=>m.t+(yhi-y)/(yhi-ylo)*(H-m.t-m.b);
+  const yf=(o.y&&o.y.fmt)||(v=>nf(v)), xf=o.x.fmt||(v=>nf(v,2));
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
+  (o.bands||[]).forEach(b=>{s+=`<rect x="${X(b.x0)}" y="${m.t}" width="${X(b.x1)-X(b.x0)}" height="${H-m.t-m.b}" fill="${b.fill||'var(--panel)'}"/>`;if(b.label)s+=`<text x="${X(b.x0)+6}" y="${m.t+13}" font-size="10.5">${b.label}</text>`;});
+  yt.forEach(t=>{if(t<ylo-1e-9||t>yhi+1e-9)return;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text class="mono" x="${m.l-8}" y="${Y(t)+4}" text-anchor="end" font-size="10.5">${yf(t)}</text>`;});
+  (o.x.ticks||niceTicks(o.x.lo,o.x.hi,8)).forEach(t=>{if(t<o.x.lo-1e-9||t>o.x.hi+1e-9)return;s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)" stroke-dasharray="${o.x.grid===false?'0':'2 3'}" opacity="${o.x.grid===false?0:1}"/><text class="mono" x="${X(t)}" y="${H-m.b+17}" text-anchor="middle" font-size="10.5">${xf(t)}</text>`;});
+  if(ylo<0&&yhi>0)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  (o.vlines||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${m.t}" y2="${H-m.b}" stroke="${v.color||'var(--muted)'}" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>`;if(v.label)s+=`<text x="${X(v.x)+5}" y="${m.t+13+(v.dy||0)}" font-size="10.5" style="fill:${v.color||'var(--muted)'};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px">${v.label}</text>`;});
+  if(o.under)s+=o.under(X,Y);
+  o.series.forEach(se=>{const pts=se.pts.filter(p=>isFinite(p[1]));if(!pts.length)return;const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+    if(se.area)s+=`<path d="${d} L${X(pts[pts.length-1][0]).toFixed(1)} ${Y(se.areaBase||0)} L${X(pts[0][0]).toFixed(1)} ${Y(se.areaBase||0)} Z" fill="${se.area}" stroke="none"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.width||2}" ${se.dash?`stroke-dasharray="${se.dash}"`:''} opacity="${se.opacity||1}" stroke-linejoin="round"/>`;
+    if(se.dots)pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${se.dots}" fill="${se.color}" stroke="#fff" stroke-width="1.5"/>`);});
+  if(o.over)s+=o.over(X,Y);
+  if(o.y&&o.y.label)s+=`<text x="${m.l-48}" y="${m.t}" font-size="10.5" transform="rotate(-90 ${m.l-48} ${m.t})" text-anchor="end" style="dominant-baseline:hanging">${o.y.label}</text>`;
+  if(o.x.label)s+=`<text x="${(W+m.l-m.r)/2}" y="${H-6}" font-size="10.5" text-anchor="middle">${o.x.label}</text>`;
+  s+=`<rect class="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" style="cursor:crosshair"/><g class="dyn" style="pointer-events:none"></g>`;
+  if(!o.noWrite)svg.innerHTML=s;
+  return {X,Y,lo:ylo,hi:yhi,W,H,m,inv:px=>o.x.lo+(px-m.l)/(W-m.l-m.r)*(o.x.hi-o.x.lo)};
+}
+/* crosshair hover on a lineChart: fn(xValue) returns {svg:string, tip:html} */
+function hover(svg,sc,tip,fn,onClick){
+  const hit=svg.querySelector('.hit'),dyn=svg.querySelector('.dyn'),host=svg.closest('.chartwrap')||svg.parentNode;
+  if(!hit)return;
+  hit.addEventListener('mousemove',ev=>{const p=svgPt(svg,ev);const x=sc.inv(p.x);const r=fn(x);dyn.innerHTML=r.svg||'';if(tip&&r.tip)tipAt(tip,host,ev,r.tip);});
+  hit.addEventListener('mouseleave',()=>{dyn.innerHTML='';if(tip)tip.hidden=true;if(fn.leave)fn.leave();});
+  if(onClick)hit.addEventListener('click',ev=>{const p=svgPt(svg,ev);onClick(sc.inv(p.x));});
+}
+function legend(el,items){el.innerHTML=items.map(it=>`<span><i class="${it.box?'box':it.dash?'dash':''}" style="${it.dash?'border-color':'background'}:${it.c};${it.h?'height:'+it.h+'px':''}"></i>${it.t}</span>`).join('');}
+function normCdf(x){const t=1/(1+0.2316419*Math.abs(x)),d=0.3989422804014327*Math.exp(-x*x/2);let p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>0?1-p:p;}
+
+
+/* ===== Case 1: Erdonomics and the Turkish lira (simplified edition) ===== */
+(function(){
+const C1='var(--c1)',C2='var(--c2)',C3='var(--c3)',C4='var(--c4)',LOSS='var(--loss)',INK='var(--ink)',MUT='var(--muted)';
+
+/* ---------- data (year-end; last point = end of October 2026) ---------- */
+const Y =[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026.83];
+const YL=Y.map(y=>y>2026?'Oct 2026':String(y));
+const S =[1.54,1.89,1.78,2.15,2.33,2.92,3.52,3.79,5.29,5.95,7.43,13.28,18.70,29.48,35.36,42.95,49.8];   // USD/TRY
+const TR=[6.40,10.45,6.16,7.40,8.17,8.81,8.53,11.92,20.30,11.84,14.60,36.08,64.27,64.77,44.38,30.89,27.52]; // CPI Dec y/y; 2026 = Jan–Oct
+const US=[1.5,3.0,1.7,1.5,0.8,0.7,2.1,2.1,1.9,2.3,1.4,7.0,6.5,3.4,2.9,2.7,3.2];                         // CPI Dec y/y; 2026 = est. Jan–Oct
+const TR12=[6.40,10.45,6.16,7.40,8.17,8.81,8.53,11.92,20.30,11.84,14.60,36.08,64.27,64.77,44.38,30.89,29.77]; // 12-month rate (real-rate calculation)
+const US12=[1.5,3.0,1.7,1.5,0.8,0.7,2.1,2.1,1.9,2.3,1.4,7.0,6.5,3.4,2.9,2.7,3.7];
+const PR=[6.5,5.75,5.5,4.5,8.25,7.5,8.0,8.0,24.0,12.0,17.0,14.0,9.0,42.5,47.5,38.0,36.0];               // policy rate (1-week repo), year-end
+const FF=[0.25,0.25,0.25,0.25,0.25,0.5,0.75,1.5,2.5,1.75,0.25,0.25,4.5,5.5,4.5,3.75,4.0];             // Fed funds upper bound, year-end
+const N=Y.length, FRAC=i=>i===N-1?10/12:1;
+const yfmt=v=>v>2026.5?'Oct 26':String(Math.round(v));
+const XT=[2010,2012,2014,2016,2018,2020,2022,2024,2026];
+const EPIS=[{x0:2017.6,x1:2018.8,label:'2018'},{x0:2020.7,x1:2021.95,label:'2021'},{x0:2023.4,x1:2024.3,label:'U-turn'}];
+const PT=[1],PU=[1];for(let i=1;i<N;i++){PT.push(PT[i-1]*(1+TR[i]/100));PU.push(PU[i-1]*(1+US[i]/100));}
+const rr=Y.map((y,i)=>(1+PR[i]/100)/(1+TR12[i]/100)-1);          // Turkish real policy rate, year-end
+const ru=Y.map((y,i)=>(1+FF[i]/100)/(1+US12[i]/100)-1);
+const idxOf=yr=>yr>=2026?N-1:Y.indexOf(yr);
+const f2=x=>nf(x,2), f3=x=>nf(x,3);
+function nearest(x){let k=0;Y.forEach((y,i)=>{if(Math.abs(y-x)<Math.abs(Y[k]-x))k=i;});return k;}
+/* worked-calculation cards */
+function steps(el,arr){el.innerHTML=arr.map((s,k)=>`<div class="cstep"><div class="cno"><span>${k+1}</span>${s.t}</div><div class="ceq">${s.eq}</div><div class="cres ${s.c||''}">${s.res}</div>${s.note?`<div class="cnote">${s.note}</div>`:''}</div>`).join('');}
+function yearOne(i){const f=FRAC(i);return{f,
+  iT:Math.pow(1+PR[i-1]/100,f)-1, iU:Math.pow(1+FF[i-1]/100,f)-1};}
+function bYear(i){const {iT,iU}=yearOne(i);const E=S[i-1]*(1+iT)/(1+iU);const pred=E/S[i-1]-1, act=S[i]/S[i-1]-1;
+  const usd=(1+iT)*S[i-1]/S[i]-1;return{iT,iU,E,pred,act,usd,ex:usd-iU};}
+function dQ(i){const inf=(1+TR[i]/100)/(1+US[i]/100)-1;const ppp=S[i-1]*(1+inf);return{inf,ppp,real:S[i]/ppp-1,nom:S[i]/S[i-1]-1};}
+
+/* ================= Part 1: nominal vs. real, PPP ================= */
+function labA(){
+  let b=+$('aBase').value, t=+$('aTo').value; if(t<=b){t=b+1;$('aTo').value=t;}
+  $('aBaseo').textContent='end-'+YL[b]; $('aToo').textContent=(t===N-1?'':'end-')+YL[t];
+  document.querySelectorAll('#aChips .chip').forEach(c=>{const[x,z]=c.dataset.p.split(',').map(Number);c.setAttribute('aria-pressed',x===b&&z===t);});
+  const S0=S[b],S1=S[t],gT=PT[t]/PT[b],gU=PU[t]/PU[b],one=(t===b+1);
+  const nom=S1/S0-1, inf=gT/gU-1, ppp=S0*gT/gU, real=S1/ppp-1;
+  const per=one?YL[t]:`end-${YL[b]} → ${t===N-1?'':'end-'}${YL[t]}`;
+  $('aCalcSub').textContent=`Period: ${per}. ${one?'One year':`${nf(Y[t]-Y[b],t===N-1?1:0)} years`}, inflation ${one?'over the year':'compounded year by year'}.`;
+  const infEq=one?`1 + π_TR = ${f3(gT)}<br>1 + π_US = ${f3(gU)}<br>ratio = ${f3(gT)} / ${f3(gU)}`:`Turkish prices × ${f3(gT)}<br>US prices × ${f3(gU)}<br>ratio = ${f3(gT)} / ${f3(gU)}`;
+  steps($('aCalc'),[
+    {t:'Nominal change',eq:`%ΔS = ${f2(S1)} / ${f2(S0)} − 1`,res:spc(nom,1),note:`Lira value: ${f2(S0)} / ${f2(S1)} − 1 = ${spc(S0/S1-1,1)}`},
+    {t:'Inflation in both countries',eq:infEq,res:f3(gT/gU),note:one?`π_TR = ${nf(gT*100-100,1)}%, π_US = ${nf(gU*100-100,1)}%: USD/TRY should rise by ${spc(inf,1)}`:`compounded: USD/TRY should rise by ${spc(inf,1)}`},
+    {t:'PPP rate',eq:`S₁(PPP) = ${f2(S0)} × ${f3(gT)} / ${f3(gU)}`,res:f2(ppp),note:`Actual: ${f2(S1)}`},
+    {t:'Real change',eq:`%ΔQ = ${f2(S1)} / ${f2(ppp)} − 1<br><span class="alt">= ${f3(1+nom)} × ${f3(gU)} / ${f3(gT)} − 1</span>`,res:spc(real,1),c:real>0?'neg':'pos',note:real>0?'real depreciation: Turkish goods cheaper':'real appreciation: Turkish goods more expensive'}
+  ]);
+  $('aInterp').innerHTML=`<b>Reading:</b> the lira lost ${pc(1-S0/S1,1)} of its dollar value (USD/TRY ${spc(nom,1)}). Inflation alone would have taken USD/TRY to ${f2(ppp)}. `+
+    (real<0?`The lira ended <b>stronger</b> than that: a real appreciation of ${pc(-real,1)}. Turkish prices rose faster than the exchange rate, so Turkish goods became more expensive for Americans, even though the lira fell.`
+           :`The lira ended <b>weaker</b> than that: a real depreciation of ${pc(real,1)}. The lira fell by more than inflation explains, so Turkish goods became cheaper for Americans.`);
+  // chart 1
+  const rel=i=>(PT[i]/PT[b])/(PU[i]/PU[b]);
+  const pp=Y.map((y,i)=>i>=b?S[b]*rel(i):NaN), Q=Y.map((y,i)=>100*(S[i]/S[b])/rel(i));
+  $('aSub').textContent=`The PPP path starts at the actual rate at end-${YL[b]} (${f2(S[b])}) and grows with the Turkish/US inflation differential.`;
+  const sc=lineChart($('aChart1'),{H:310,x:{lo:2010,hi:2027,ticks:XT,fmt:yfmt},y:{lo:0,label:'TRY per USD',fmt:v=>nf(v)},
+    vlines:[{x:Y[b],label:'start',color:MUT},{x:Y[t],label:'end',color:INK,dy:16}],bands:EPIS.map(e=>({...e,fill:'#f6f1e6'})),
+    series:[{pts:Y.map((y,i)=>[y,pp[i]]),color:C2,width:2.2,dash:'6 4'},{pts:Y.map((y,i)=>[y,S[i]]),color:C1,width:2.6,dots:2.5}]});
+  legend($('aLeg1'),[{t:'Actual USD/TRY',c:C1},{t:'PPP rate from the start year',c:C2,dash:1},{t:'Crisis / turning point',c:'#efe4cc',box:1}]);
+  hover($('aChart1'),sc,$('aTip1'),x=>{const i=nearest(x);return{svg:`<line x1="${sc.X(Y[i])}" x2="${sc.X(Y[i])}" y1="${sc.m.t}" y2="${sc.H-sc.m.b}" stroke="${INK}" stroke-dasharray="2 3"/><circle cx="${sc.X(Y[i])}" cy="${sc.Y(S[i])}" r="5" fill="${C1}"/>`,
+    tip:`<b>${YL[i]}</b><div class="row"><span>Actual</span><span>${f2(S[i])}</span></div>${i>=b?`<div class="row"><span>PPP</span><span>${f2(pp[i])}</span></div><div class="row"><span>Actual vs. PPP</span><span>${spc(S[i]/pp[i]-1)}</span></div>`:''}<div class="row"><span>TR inflation</span><span>${nf(TR[i],1)}%</span></div><div class="row"><span>US inflation</span><span>${nf(US[i],1)}%</span></div>`};});
+  // chart 2
+  const sc2=lineChart($('aChart2'),{H:280,x:{lo:2010,hi:2027,ticks:XT,fmt:yfmt},y:{fmt:v=>nf(v)},zero:false,
+    bands:EPIS.map(e=>({...e,fill:'#f6f1e6'})),vlines:[{x:Y[b],color:MUT},{x:Y[t],color:INK}],
+    under:(X,Yc)=>`<line x1="${X(2010)}" x2="${X(2027)}" y1="${Yc(100)}" y2="${Yc(100)}" stroke="${INK}" stroke-width="1.2"/>`,
+    series:[{pts:Y.map((y,i)=>[y,Q[i]]),color:C4,width:2.6,dots:2.5}]});
+  hover($('aChart2'),sc2,$('aTip2'),x=>{const i=nearest(x);return{svg:`<circle cx="${sc2.X(Y[i])}" cy="${sc2.Y(Q[i])}" r="5" fill="${C4}"/>`,tip:`<b>${YL[i]}</b><div class="row"><span>Q (end-${YL[b]} = 100)</span><span>${nf(Q[i],0)}</span></div>`};});
+}
+
+/* ================= Part 2: Fisher and international Fisher ================= */
+function labB(){
+  const yr=+$('bYear').value, i=idxOf(yr), r=bYear(i);
+  $('bYearo').textContent=YL[i];
+  document.querySelectorAll('#bChips .chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.y===yr));
+  const part=i===N-1;
+  $('bCalcSub').textContent=`Year ${YL[i]}${part?' (ten months)':''}. Rates set at end-${YL[i-1]}: Turkey ${nf(PR[i-1],2)}%, US ${nf(FF[i-1],2)}%${part?' a year, scaled to ten months':''}.`;
+  steps($('bCalc'),[
+    {t:`Real rate (Fisher), end-${YL[i].replace('Oct 2026','Oct 26')}`,eq:`r = ${f3(1+PR[i]/100)} / ${f3(1+TR12[i]/100)} − 1`,res:spc(rr[i],1),c:rr[i]<0?'neg':'pos',note:`policy rate ${nf(PR[i],2)}%, inflation ${nf(TR12[i],1)}%`},
+    {t:'IFE forecast',eq:`E[S₁] = ${f2(S[i-1])} × ${f3(1+r.iT)} / ${f3(1+r.iU)}`,res:f2(r.E),note:`predicted %ΔS = ${spc(r.pred,1)}`},
+    {t:'Actual',eq:`S₁ = ${f2(S[i])}<br>%ΔS = ${f2(S[i])} / ${f2(S[i-1])} − 1`,res:spc(r.act,1),note:`surprise: ${sg(100*(r.act-r.pred),1)} pp ${r.act>r.pred?'(lira fell more)':'(lira fell less)'}`},
+    {t:'Lira deposit in USD',eq:`${f3(1+r.iT)} × ${f2(S[i-1])} / ${f2(S[i])} − 1`,res:spc(r.usd,1),c:r.ex<0?'neg':'pos',note:`vs. dollar deposit ${pc(r.iU,1)}: excess ${spc(r.ex,1)}`}
+  ]);
+  $('bInterp').innerHTML=`<b>Reading:</b> the interest differential predicted that USD/TRY would rise by ${pc(r.pred,1)}; it rose by ${pc(r.act,1)}. `+
+    (r.act>r.pred?`The lira fell <b>more</b> than the differential, so the high lira rate did not compensate: a dollar investor in lira lost ${pc(-r.ex,1)} against a dollar deposit.`
+                 :`The lira fell <b>less</b> than the differential, so the high lira rate more than compensated: a dollar investor in lira earned ${pc(r.ex,1)} more than with a dollar deposit (carry trade).`)+
+    ` The real policy rate at the end of the year was ${spc(rr[i],1)}.`;
+  // chart 1
+  const sc=lineChart($('bChart1'),{H:300,x:{lo:2010,hi:2027,ticks:XT,fmt:yfmt},y:{fmt:v=>nf(v)+'%'},
+    bands:[{x0:2021,x1:2023.45,fill:'#f9ece9',label:'negative real rates'}],vlines:[{x:Y[i],color:INK}],
+    series:[{pts:Y.map((y,k)=>[y,TR12[k]]),color:LOSS,width:1.8,opacity:.75},{pts:Y.map((y,k)=>[y,PR[k]]),color:C1,width:2.2},{pts:Y.map((y,k)=>[y,rr[k]*100]),color:INK,width:2.8,dots:2.5},{pts:Y.map((y,k)=>[y,ru[k]*100]),color:C2,width:1.6,dash:'5 4'}]});
+  legend($('bLeg1'),[{t:'Turkish inflation',c:LOSS},{t:'Turkish policy rate',c:C1},{t:'Turkish real policy rate',c:INK},{t:'US real policy rate',c:C2,dash:1}]);
+  hover($('bChart1'),sc,$('bTip1'),x=>{const k=nearest(x);return{svg:`<line x1="${sc.X(Y[k])}" x2="${sc.X(Y[k])}" y1="${sc.m.t}" y2="${sc.H-sc.m.b}" stroke="${INK}" stroke-dasharray="2 3"/>`,tip:`<b>${YL[k]}</b><div class="row"><span>Policy rate</span><span>${nf(PR[k],2)}%</span></div><div class="row"><span>Inflation</span><span>${nf(TR12[k],1)}%</span></div><div class="row"><span>Real rate TR</span><span>${spc(rr[k],1)}</span></div><div class="row"><span>Real rate US</span><span>${spc(ru[k],1)}</span></div>`};});
+  // chart 2
+  const R=[];for(let k=1;k<N;k++)R.push(Object.assign({k,x:k===N-1?2026:Y[k]},bYear(k)));
+  const sc2=lineChart($('bChart2'),{H:320,x:{lo:2010.4,hi:2026.6,ticks:[2011,2013,2015,2017,2019,2021,2023,2025],fmt:v=>String(v),grid:false},y:{fmt:v=>nf(v)+'%',lo:-45,hi:85},
+    bands:[{x0:(i===N-1?2026:Y[i])-0.5,x1:(i===N-1?2026:Y[i])+0.5,fill:'#eef5f9'}],
+    under:(X,Yc)=>R.map(q=>{const w=(X(1)-X(0))*0.32;const x=X(q.x);const yp=Yc(q.pred*100),ya=Yc(q.act*100),y0=Yc(0);
+      return `<rect x="${x-w-1}" y="${Math.min(yp,y0)}" width="${w}" height="${Math.abs(y0-yp)}" fill="${C2}" opacity=".55"/><rect x="${x+1}" y="${Math.min(ya,y0)}" width="${w}" height="${Math.abs(y0-ya)}" fill="${C1}" opacity=".8"/>`;}).join(''),
+    series:[{pts:R.map(q=>[q.x,q.ex*100]),color:'transparent',width:1}],
+    over:(X,Yc)=>R.map(q=>`<circle cx="${X(q.x)}" cy="${Yc(q.ex*100)}" r="4.5" fill="${q.ex>=0?'var(--gain)':'var(--loss)'}" stroke="#fff" stroke-width="1.5"/>`).join('')});
+  legend($('bLeg2'),[{t:'Predicted rise of USD/TRY (interest differential)',c:C2,box:1},{t:'Actual rise of USD/TRY',c:C1,box:1},{t:'Excess return of a lira deposit in USD (gain / loss)',c:C3,box:1}]);
+  hover($('bChart2'),sc2,$('bTip2'),x=>{let q=R[0];R.forEach(z=>{if(Math.abs(z.x-x)<Math.abs(q.x-x))q=z;});return{svg:'',tip:`<b>${YL[q.k]}</b> <span style="color:var(--muted)">(click to select)</span><div class="row"><span>Predicted</span><span>${spc(q.pred)}</span></div><div class="row"><span>Actual</span><span>${spc(q.act)}</span></div><div class="row"><span>Excess return</span><span>${spc(q.ex)}</span></div>`};},
+    xv=>{let q=R[0];R.forEach(z=>{if(Math.abs(z.x-xv)<Math.abs(q.x-xv))q=z;});$('bYear').value=Math.min(2026,Math.round(q.x));labB();});
+}
+
+/* ================= Part 3: political intervention ================= */
+const EP={
+  2018:{h:'2018 · Late reaction',lever:'Interest rate (late)',txt:'The central bank kept rates low under political pressure while inflation reached 20%. After the US tariffs in August the lira crashed; the hike to 24% in September came late but stopped the slide.'},
+  2021:{h:'2021 · Rate cuts against inflation',lever:'Interest rate',txt:'Under pressure from the president the central bank cut its rate from 19% to 14% between September and December, while inflation rose to 36%. The real rate turned deeply negative and savers and investors left the lira.'},
+  2022:{h:'2022 · KKM guarantee and dollar sales',lever:'Guarantee and reserves',txt:'Rates were cut further to 9% with inflation at 64%: a real rate of −34%. Yet the lira fell by less than inflation. The KKM guarantee kept savers in lira, and the central bank sold dollars it partly did not own: net reserves excluding swaps fell to about −USD 60–70bn by 2023.'},
+  2024:{h:'2024 · The U-turn',lever:'Interest rate',txt:'After the 2023 elections the rate was raised from 8.5% to 50% (March 2024). With a positive real rate, the central bank let the lira fall more slowly than prices rose: a deliberate real appreciation to bring inflation down.'},
+  2025:{h:'2025 · Political shock absorbed',lever:'Reserves and interest rate',txt:'The arrest of Istanbul mayor İmamoğlu in March triggered capital flight. The central bank sold about USD 50bn in a month and raised the rate to 46%. The lira lost only about 4% in the episode.'},
+  2026:{h:'2026 · Geopolitical shock absorbed',lever:'Reserves',txt:'When the Iran war began on 28 February, the central bank sold about USD 44bn in a month and paused rate cuts. The managed crawl continued.'}};
+let cSel=2021;
+function labC(){
+  const i=idxOf(cSel), d=dQ(i), e=EP[cSel];
+  document.querySelectorAll('#cChips .chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.y===cSel));
+  $('cCalcSub').innerHTML=`<b>${e.h}</b> · lever: ${e.lever}`;
+  const gT=1+TR[i]/100,gU=1+US[i]/100;
+  steps($('cCalc'),[
+    {t:'Real rate: before → after',eq:`end-${YL[i-1]}: ${f3(1+PR[i-1]/100)} / ${f3(1+TR12[i-1]/100)} − 1<br>end-${YL[i].replace('Oct 2026','Oct 26')}: ${f3(1+PR[i]/100)} / ${f3(1+TR12[i]/100)} − 1`,res:`${spc(rr[i-1],1)} → ${spc(rr[i],1)}`,c:rr[i]<0?'neg':'pos'},
+    {t:'Inflation part (PPP)',eq:`S₁(PPP) = ${f2(S[i-1])} × ${f3(gT)} / ${f3(gU)}`,res:f2(d.ppp),note:`USD/TRY should rise ${spc(d.inf,1)}`},
+    {t:'Actual',eq:`%ΔS = ${f2(S[i])} / ${f2(S[i-1])} − 1`,res:spc(d.nom,1),note:`lira value ${spc(S[i-1]/S[i]-1,1)}`},
+    {t:'Real part (not inflation)',eq:`%ΔQ = ${f2(S[i])} / ${f2(d.ppp)} − 1`,res:spc(d.real,1),c:d.real>0?'neg':'pos',note:d.real>0?'lira fell more than inflation explains':'lira fell less than inflation explains'}
+  ]);
+  $('cInterp').innerHTML=`<b>What happened:</b> ${e.txt} <b>In numbers:</b> inflation explains a rise of USD/TRY to ${f2(d.ppp)}; the actual rate was ${f2(S[i])}, a real ${d.real>0?'depreciation':'appreciation'} of ${pc(Math.abs(d.real),1)}.`;
+  const B=[];for(let k=1;k<N;k++)B.push({k,x:k===N-1?2026:Y[k],...dQ(k)});
+  const sc=lineChart($('cChart'),{H:320,x:{lo:2010.4,hi:2026.6,ticks:[2011,2013,2015,2017,2019,2021,2023,2025],fmt:v=>String(v),grid:false},y:{fmt:v=>nf(v)+'%',lo:-40,hi:45},
+    bands:[{x0:(i===N-1?2026:Y[i])-0.5,x1:(i===N-1?2026:Y[i])+0.5,fill:'#eef5f9'}],
+    under:(X,Yc)=>B.map(q=>{const w=(X(1)-X(0))*0.55;const x=X(q.x),y=Yc(q.real*100),y0=Yc(0);return `<rect x="${x-w/2}" y="${Math.min(y,y0)}" width="${w}" height="${Math.abs(y0-y)}" fill="${q.real>0?LOSS:C1}" opacity="${q.k===i?.95:.6}"/>`;}).join(''),
+    series:[{pts:B.map(q=>[q.x,rr[q.k]*100]),color:INK,width:2.4,dots:2.5}]});
+  legend($('cLeg'),[{t:'Real depreciation (lira fell more than inflation)',c:LOSS,box:1},{t:'Real appreciation (lira fell less)',c:C1,box:1},{t:'Real policy rate, year-end',c:INK}]);
+  hover($('cChart'),sc,$('cTip'),x=>{let q=B[0];B.forEach(z=>{if(Math.abs(z.x-x)<Math.abs(q.x-x))q=z;});return{svg:'',tip:`<b>${YL[q.k]}</b><div class="row"><span>USD/TRY</span><span>${spc(q.nom,1)}</span></div><div class="row"><span>Inflation part</span><span>${spc(q.inf,1)}</span></div><div class="row"><span>Real part %ΔQ</span><span>${spc(q.real,1)}</span></div><div class="row"><span>Real rate (end)</span><span>${spc(rr[q.k],1)}</span></div>`};});
+}
+function labK(){
+  const i=val('kDep')/100,d=val('kS')/100,A=val('kA');
+  $('kDepo').textContent=nf(i*100)+'%';$('kSo').textContent=spc(d,0);$('kAo').textContent='TRY '+nf(A);
+  const bank=i*A, state=Math.max(0,d-i)*A, ret=Math.max(i,d), usdK=(1+ret)/(1+d)-1, usdNo=(1+i)/(1+d)-1;
+  $('kSub').textContent=`Deposit TRY ${nf(A)} at ${nf(i*100)}%, USD/TRY ${spc(d,0)} over the year`;
+  $('kRO').innerHTML=[['Interest paid by the bank','TRY '+nf(bank),`${nf(i*100)}% × ${nf(A)}`,0],['Top-up paid by the state','TRY '+nf(state),`max(0, ${nf(d*100)}% − ${nf(i*100)}%) × ${nf(A)}`,-state],
+    ['Depositor return in USD, with KKM',spc(usdK,1),`(1 + ${nf(ret*100)}%) / (1 + ${nf(d*100)}%) − 1`,usdK],['Depositor return in USD, without KKM',spc(usdNo,1),`(1 + ${nf(i*100)}%) / (1 + ${nf(d*100)}%) − 1`,usdNo]]
+    .map(r=>`<div class="ro"><div class="k">${r[0]}</div><div class="v ${cls(r[3])}">${r[1]}</div><div class="s">${r[2]}</div></div>`).join('');
+  const big=140*Math.max(0,d-i)/(1+d);
+  const ins=[];
+  if(d>i){ins.push(`<li>The lira fell by more than the deposit rate, so the guarantee pays: the state tops up ${pc(d-i,0)} of the deposit, TRY ${nf(state)}. Without KKM the saver would have lost ${pc(-usdNo,1)} in dollars; with KKM the dollar value is protected.</li>`);
+    ins.push(`<li>Scale: KKM balances peaked at about USD 140bn. A top-up of ${pc(d-i,0)} on that stock costs about USD ${nf(big,0)}bn in one year (140 × ${nf((d-i)*100)}% ÷ ${f2(1+d)}). The total cost of the scheme, 2021–25, is estimated at about USD 60bn.</li>`);}
+  else ins.push(`<li>The lira fell by less than the deposit rate, so the guarantee costs nothing: the bank's interest is enough. KKM is cheap in calm years and expensive exactly when the lira crashes.</li>`);
+  ins.push(`<li>The guarantee did not remove the currency risk. It moved it from savers to the state budget, i.e. to taxpayers, and weakened the interest rate as a policy tool.</li>`);
+  $('kIns').innerHTML=ins.join('');
+}
+function labR(){
+  const R=val('rR'),Sx=val('rS');$('rRo').textContent='USD '+nf(R)+'bn';$('rSo').textContent='USD '+nf(Sx)+'bn';
+  document.querySelectorAll('#rChips .chip').forEach(c=>{const[a,z]=c.dataset.r.split(',').map(Number);c.setAttribute('aria-pressed',a===R&&z===Sx);});
+  const m=R/Sx;
+  $('rRO').innerHTML=[['Months of cover',nf(m,1),`${nf(R)} / ${nf(Sx)}`,m<2?-1:0],['Buffer used in one month',pc(Math.min(1,Sx/Math.max(R,1e-9)),0),`${nf(Sx)} / ${nf(R)}`,0]]
+    .map(r=>`<div class="ro ${r[0]==='Months of cover'&&m<2?'flag':''}"><div class="k">${r[0]}</div><div class="v ${cls(r[3])}">${r[1]}</div><div class="s">${r[2]}</div></div>`).join('');
+  $('rIns').innerHTML=`<li>At USD ${nf(Sx)}bn a month, net reserves of USD ${nf(R)}bn last about ${nf(m,1)} months. That is enough to calm a panic, not to hold an exchange rate that inflation and interest rates do not support.</li><li>That is why the central bank combined the sales with tighter money (rate to 46% in 2025, effective rate 40% in 2026). Reserves buy time; the real interest rate decides where the lira settles.</li>`;
+}
+
+/* ---------- wiring ---------- */
+['aBase','aTo'].forEach(id=>$(id).addEventListener('input',labA));
+document.querySelectorAll('#aChips .chip').forEach(c=>c.onclick=()=>{const[x,z]=c.dataset.p.split(',');$('aBase').value=x;$('aTo').value=z;labA();});
+$('bYear').addEventListener('input',labB);
+document.querySelectorAll('#bChips .chip').forEach(c=>c.onclick=()=>{$('bYear').value=c.dataset.y;labB();});
+document.querySelectorAll('#cChips .chip').forEach(c=>c.onclick=()=>{cSel=+c.dataset.y;labC();});
+['kDep','kS','kA'].forEach(id=>$(id).addEventListener('input',labK));
+['rR','rS'].forEach(id=>$(id).addEventListener('input',labR));
+document.querySelectorAll('#rChips .chip').forEach(c=>c.onclick=()=>{const[a,z]=c.dataset.r.split(',');$('rR').value=a;$('rS').value=z;labR();});
+labA();labB();labC();labK();labR();
+})();
+
+</script>
+<script>
+(function(){
+  var FROM = 7;
+  var secs = [].slice.call(document.querySelectorAll('section.block')).filter(function(s){
+    var n = s.querySelector(':scope > h2.sec .n'); return n && parseInt(n.textContent,10) >= FROM;
+  });
+  if (!secs.length) return;
+  function setOpen(s, open){
+    s.classList.toggle('collapsed', !open);
+    var b = s.querySelector(':scope > h2.sec .opt-toggle');
+    if (b){ b.textContent = open ? 'Hide ▴' : 'Show ▾'; b.setAttribute('aria-expanded', open); }
+    if (open) window.dispatchEvent(new Event('resize'));
+  }
+  secs.forEach(function(s){
+    var h = s.querySelector(':scope > h2.sec');
+    var body = document.createElement('div'); body.className = 'opt-body';
+    var keep = h.nextElementSibling && h.nextElementSibling.matches('p.lead') ? h.nextElementSibling : h;
+    while (keep.nextSibling) body.appendChild(keep.nextSibling);
+    s.appendChild(body);
+    body.id = (s.id || 'opt') + '-body';
+    var pill = document.createElement('span'); pill.className = 'opt-pill'; pill.textContent = 'Optional';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'opt-toggle';
+    btn.setAttribute('aria-controls', body.id);
+    h.appendChild(pill); h.appendChild(btn);
+    s.classList.add('opt');
+    h.addEventListener('click', function(e){ setOpen(s, s.classList.contains('collapsed')); });
+    setOpen(s, false);
+  });
+  var banner = document.createElement('div'); banner.className = 'opt-banner';
+  banner.innerHTML = '<span class="ob-t">Optional</span><span class="ob-d">Not needed for the working tasks.</span><button type="button" class="ob-all">Expand all</button>';
+  secs[0].parentNode.insertBefore(banner, secs[0]);
+  var allBtn = banner.querySelector('.ob-all');
+  allBtn.addEventListener('click', function(){
+    var open = secs.some(function(s){ return s.classList.contains('collapsed'); });
+    secs.forEach(function(s){ setOpen(s, open); });
+    allBtn.textContent = open ? 'Collapse all' : 'Expand all';
+  });
+  function openFor(id){
+    var t = id && document.getElementById(id); if (!t) return;
+    var s = t.closest('section.block.opt'); if (s && s.classList.contains('collapsed')) setOpen(s, true);
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    var id = a.getAttribute('href').slice(1), t = id && document.getElementById(id);
+    if (t && t.closest('section.block.opt')){
+      if (a.closest('nav.jump')) a.classList.add('opt-link');
+      a.addEventListener('click', function(){ openFor(id); });
+    }
+  });
+  if (location.hash) { openFor(decodeURIComponent(location.hash.slice(1))); }
+})();
+</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Data</td><td>Year-end USD/TRY rates, Turkish and US CPI inflation (December, year on year), the CBRT policy rate and the Fed funds rate (upper bound), 2010 to October 2026; 2026 covers ten months (Turkish CPI Jan–Oct 27.5%, US CPI Jan–Oct estimated at 3.2%; the real-rate calculation uses the 12-month rates of 29.8% and 3.7%).</td></tr><tr><td>Real exchange rate and PPP</td><td>Bilateral rate against the US dollar, deflated with consumer prices; PPP rate = start rate × cumulative Turkish inflation ÷ cumulative US inflation. The real change is the gap between the actual and the PPP rate.</td></tr><tr><td>Fisher and international Fisher effect</td><td>Real rate = (1 + policy rate) ÷ (1 + 12-month inflation) − 1 at year-end. IFE forecast and lira-deposit return use the policy rate and the Fed funds rate set at the end of the previous year, held for one year (2026: ten months); no transaction costs, taxes or capital controls.</td></tr><tr><td>KKM and reserves</td><td>One-year deposit with the guarantee max(deposit rate, depreciation); the scale calculation applies the top-up to the peak stock of USD 140bn. Months of cover = net reserves excluding swaps ÷ monthly sales; reserve figures are approximate.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><<script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+/body>
+</html>

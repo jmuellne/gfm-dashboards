@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade-off Theory, Tax Shields & Hedging</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --ink:#1a2433; --muted:#5b6778; --rule:#dfe4ea; --panel:#f5f7f9; --excel:#ececec; --excel-ink:#3b4350;
+  --c1:#1f6f8b; --c2:#c27c0e; --c3:#1a2433; --loss:#b3364a; --gain:#2e7d4f; --focus:#1f6f8b; --soft1:#e3eff4; --soft2:#f8eedd;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Georgia,serif;font-size:17px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+.kicker{font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 6px}
+.kicker.gfm{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.72rem;letter-spacing:.18em;font-weight:400}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.45rem;margin:56px 0 10px;font-weight:700;line-height:1.2;display:flex;align-items:baseline;gap:10px}
+h2 .stepno{font-family:"JetBrains Mono",monospace;font-size:.95rem;color:#fff;background:var(--ink);border-radius:50%;
+  min-width:1.75em;height:1.75em;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;transform:translateY(-2px)}
+h3{font-size:1.1rem;margin:24px 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:74ch}
+.lede{color:var(--muted);font-size:1.15rem;max-width:none;padding-bottom:18px;border-bottom:2px solid var(--ink);margin-bottom:0}
+.mono,code,.num{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.88em;background:var(--panel);padding:1px 5px;border-radius:3px}
+a{color:var(--c1)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.muted{color:var(--muted)}
+.pos{color:var(--gain)} .neg{color:var(--loss)}
+
+/* step intro / outro */
+.stepin,.stepout{margin:12px 0 18px;padding:12px 16px;border-radius:0 6px 6px 0;font-size:.97rem}
+.stepin{background:var(--soft1);border-left:4px solid var(--c1)}
+.stepout{background:#f3f6f3;border-left:4px solid var(--gain);margin-top:24px}
+.stepin p,.stepout p{margin:0 0 6px;max-width:none}
+.stepin p:last-child,.stepout p:last-child{margin-bottom:0}
+.stepin .tg,.stepout .tg{font-family:"JetBrains Mono",monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-right:6px}
+.stepin .tg{color:var(--c1)} .stepout .tg{color:var(--gain)}
+.stepout ul{margin:4px 0 6px;padding-left:20px}
+.stepout li{margin:2px 0}
+
+/* Excel alignment */
+.excelstrip{display:flex;gap:14px;align-items:flex-start;margin:20px 0 0;padding:12px 16px;border:1px solid var(--rule);border-left:4px solid #217346;border-radius:0 6px 6px 0;background:#f6faf7;font-size:.97rem}
+.excelstrip .xl{font-family:"JetBrains Mono",monospace;font-weight:600;color:#fff;background:#217346;border-radius:4px;padding:2px 7px;font-size:.8rem;flex:0 0 auto;margin-top:2px}
+.excelstrip p{margin:0}
+.cell{font-family:"JetBrains Mono",monospace;font-size:.74rem;color:#217346;border:1px solid #b9d6c4;background:#f6faf7;border-radius:3px;padding:0 4px;white-space:nowrap;font-weight:600;vertical-align:1px}
+.cell.no{color:var(--muted);border-color:var(--rule);background:#fff}
+
+/* callouts */
+.callout{margin:18px 0;padding:14px 16px;background:var(--panel);border-radius:6px}
+.callout p:last-child{margin-bottom:0}
+.callout.key{border-left:4px solid var(--c1);border-radius:0 6px 6px 0}
+.callout.warn{border-left:4px solid var(--c2);border-radius:0 6px 6px 0}
+.callout .lab{font-weight:700;display:block;margin-bottom:4px}
+details{border:1px solid var(--rule);border-radius:6px;margin:10px 0;background:var(--bg)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"+";font-family:"JetBrains Mono",monospace;color:var(--muted);width:1em;flex:0 0 auto}
+details[open]>summary::before{content:"−"}
+details>.inner{padding:0 16px 12px 38px}
+dl.gloss{display:grid;grid-template-columns:minmax(150px,max-content) 1fr;gap:8px 18px;margin:0}
+dl.gloss dt{font-weight:600}
+dl.gloss dd{margin:0}
+
+/* inputs */
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 18px;margin:16px 0 8px;padding:16px;background:var(--excel);border-radius:6px}
+.inputs label{display:flex;justify-content:space-between;gap:6px;font-size:.9rem;color:var(--excel-ink);margin-bottom:4px;font-weight:600}
+.inputs input[type=number]{width:100%;font:inherit;font-family:"JetBrains Mono",monospace;font-size:.98rem;padding:7px 8px;border:1px solid #c9cfd6;border-radius:4px;background:var(--bg);color:var(--ink)}
+.inputs .hint{font-size:.82rem;color:var(--muted);margin-top:3px;line-height:1.35}
+.derived{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0 0;font-size:.97rem;color:var(--muted)}
+.derived b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--ink);margin:10px 0 2px;height:28px}
+input[type=range].kick{accent-color:var(--loss)}
+input[type=range].hedge{accent-color:var(--c1)}
+.ticks{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-family:"JetBrains Mono",monospace}
+
+.s1box{margin:18px 0 6px;padding:16px 18px;border:2px solid var(--ink);border-radius:8px}
+.s1box.red{border-color:var(--loss)} .s1box.teal{border-color:var(--c1)}
+.s1head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.s1head .big{font-family:"JetBrains Mono",monospace;font-size:2.3rem;font-weight:600;line-height:1}
+.s1head .unit{color:var(--muted)}
+.sliders2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sliders2 .s1box{margin:12px 0 4px}
+
+/* buttons */
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button.btn{font:inherit;font-size:.93rem;font-weight:600;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:999px;padding:6px 14px;cursor:pointer}
+button.btn:hover{border-color:var(--ink)}
+button.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid #cdd6de;border-radius:10px;overflow:hidden;background:var(--panel);margin:6px 0 0}
+.seg button{appearance:none;border:0;background:transparent;cursor:pointer;font-family:Georgia,serif;font-weight:600;font-size:14px;color:var(--muted);padding:7px 16px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* results */
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:20px 0 0}
+.res{border-top:3px solid var(--rule);padding:10px 2px 0}
+.res .name{font-weight:600}
+.res .val{font-family:"JetBrains Mono",monospace;font-size:1.5rem;font-weight:600;margin:2px 0;line-height:1.2}
+.res .sub{font-size:.9rem;color:var(--muted)}
+.res.r1{border-color:var(--c2)} .res.r2{border-color:var(--loss)} .res.r3{border-color:var(--ink)} .res.r4{border-color:var(--c1)}
+.bigresult{margin:22px 0 0;padding:18px 20px;border-radius:8px;background:var(--panel);display:flex;flex-wrap:wrap;gap:10px 34px;align-items:center}
+.bigresult .val{font-family:"JetBrains Mono",monospace;font-size:2.1rem;font-weight:600;line-height:1}
+.bigresult .lab{font-size:.92rem;color:var(--muted)}
+.arrow{font-family:"JetBrains Mono",monospace;color:var(--muted);font-size:1.4rem}
+
+/* charts */
+.chartbox{margin:10px 0 0;width:100%}
+.chartbox svg{display:block;width:100%;height:auto;overflow:visible}
+.chartbox.wide{overflow-x:auto}
+.chartbox.wide svg{min-width:680px}
+svg text{font-family:Georgia,serif;fill:var(--muted)}
+.charttitle{font-weight:600;margin:18px 0 0;font-size:1rem}
+.chartsub{font-size:.9rem;color:var(--muted);margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.92rem;color:var(--muted);margin:6px 0 0}
+.sw{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.sw.box{width:12px;height:12px;border-radius:2px}
+.sw.dash:not([style]){background:repeating-linear-gradient(90deg,#8a95a3 0 6px,transparent 6px 10px)}
+
+/* tables */
+.tblwrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.86rem;line-height:1.3}
+td.n,th.n{text-align:right}
+td.n{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+td.f{font-family:"JetBrains Mono",monospace;font-size:.8rem;color:var(--muted);white-space:nowrap}
+tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
+tr.hl td{background:#fff6e5}
+tr.sec td{background:var(--panel);font-weight:600;font-size:.88rem;color:var(--muted)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.formula{font-family:"JetBrains Mono",monospace;font-size:.98rem;padding:12px 16px;background:var(--panel);border-radius:6px;overflow-x:auto;white-space:nowrap;margin:12px 0}
+.takeaways{margin:14px 0;padding:0 0 0 20px}
+.takeaways li{margin:6px 0}
+.roadmap{counter-reset:r;list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.roadmap li{counter-increment:r;padding:12px 14px;background:var(--panel);border-radius:6px;font-size:.95rem}
+.roadmap li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.roadmap b{display:block}
+footer{margin-top:60px;padding-top:14px;border-top:1px solid var(--rule);font-size:.88rem;color:var(--muted)}
+footer p{max-width:none}
+footer ol{padding-left:20px;margin:6px 0}
+@media (max-width:760px){
+  body{font-size:16px}
+  .wrap{padding:20px 16px 48px}
+  h1{font-size:1.65rem}
+  h2{font-size:1.25rem;margin-top:40px}
+  .grid2,.sliders2{grid-template-columns:1fr}
+  .bigresult .val{font-size:1.7rem}
+  details>.inner{padding:0 14px 12px 14px}
+  dl.gloss{grid-template-columns:1fr;gap:2px 0}
+  dl.gloss dd{margin-bottom:8px}
+  .s1head .big{font-size:1.9rem}
+}
+@media print{.btnrow,input[type=range]{display:none}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">17 / 22</span><a class="gfm-lk" href="capital_structure_agency.html">‹ Prev</a><a class="gfm-lk" href="portfolio_diversification.html">Next ›</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap">
+
+<p class="kicker gfm">Global Financial Management · Capital structure · Risk management</p>
+<h1>Trade-off theory: tax shields, financial distress and hedging</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+<p class="lede">Debt saves taxes, so more debt seems better. But too much debt makes a company fragile, and fragility is expensive. This page lets you build the trade-off step by step: first the tax shield, then the costs of financial distress that create an optimal capital structure, and finally hedging, which lets a company carry more debt safely.</p>
+
+<div class="excelstrip"><span class="xl">XLSX</span>
+<p>Study version at home: the Excel file on tax shields and trade-off theory, sheet <b>“1.9.2 Trade-off Theory”</b>. Step 2 uses the same grey inputs and the same starting values. The small green labels (e.g. <span class="cell">D16</span>) tell you which Excel cell a number belongs to. Steps 3 and 4 go beyond the Excel sheet; their inputs are marked <span class="cell no">not in Excel</span>.</p></div>
+
+<!-- ========== 1 ========== -->
+<h2><span class="stepno">1</span>The question</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Set up the problem: why should a company care how it is financed?</p>
+<p><span class="tg">Why</span>Modigliani and Miller showed that, in a perfect world without taxes, the mix of debt and equity does not change firm value. The real world has taxes and the real world has bankruptcies. Trade-off theory (Kraus &amp; Litzenberger, 1973) puts these two forces against each other.</p>
+<p><span class="tg">What you will learn</span>How a tax shield is calculated, why it raises the return on equity, why there is still an optimal amount of debt, and how risk management moves that optimum.</p>
+</div>
+
+<p>Two companies own exactly the same factory. They earn the same operating profit (EBIT). The only difference is how they are financed:</p>
+<ul class="takeaways">
+<li><b>Company A</b> is financed with 100% equity. It pays no interest.</li>
+<li><b>Company B</b> is financed with 30% equity and 70% debt. It pays interest to its lenders.</li>
+</ul>
+<p>Interest is a cost that reduces taxable profit; dividends are not. So Company B pays less tax, and that money stays with its investors. This saving is called the <b>tax shield</b>. If debt only had advantages, every company would be financed with (almost) 100% debt. They are not. This page shows why.</p>
+
+<ol class="roadmap">
+<li><b>The question</b>What are we comparing?</li>
+<li><b>Tax shields</b>Company A vs. Company B, as in Excel.</li>
+<li><b>Financial distress</b>When debt gets expensive and the optimum appears.</li>
+<li><b>Hedging</b>Less risk, more debt capacity, higher ROE.</li>
+<li><b>Evidence</b>What German companies do (Bock, 2013).</li>
+</ol>
+
+<details>
+<summary>Words you need (click to open)</summary>
+<div class="inner"><dl class="gloss">
+<dt>Capital structure</dt><dd>The mix of debt and equity a company uses to finance its assets.</dd>
+<dt>Debt ratio</dt><dd>Debt ÷ total capital. A debt ratio of 70% means 700 of every 1,000 come from lenders.</dd>
+<dt>EBIT</dt><dd>Earnings before interest and taxes: the operating profit, before anyone is paid for providing capital.</dd>
+<dt>ROA (before tax)</dt><dd>EBIT ÷ total capital. How profitable the factory is, independent of how it is financed.</dd>
+<dt>Tax shield</dt><dd>Taxes saved because interest is tax-deductible: tax rate × interest paid.</dd>
+<dt>ROE</dt><dd>Return on equity: net income (here, the dividend) ÷ equity. What shareholders earn on their money.</dd>
+<dt>Leverage effect</dt><dd>If the factory earns more than the interest rate (ROA &gt; r<sub>D</sub>), borrowing raises ROE. If it earns less, borrowing lowers ROE.</dd>
+<dt>Financial distress</dt><dd>A situation in which the company struggles to pay its lenders. It is costly <i>before</i> any bankruptcy: lawyers and advisers (direct costs), lost customers, suppliers who want cash up front, staff who leave, managers who cut good projects (indirect costs).</dd>
+<dt>Optimal capital structure</dt><dd>The debt ratio at which firm value is highest. Equivalent: the debt ratio at which the cost of capital (WACC) is lowest.</dd>
+<dt>Hedging</dt><dd>Using forwards, options, swaps or other tools to make cash flows less volatile, e.g. against exchange-rate, commodity or interest-rate risk.</dd>
+</dl></div>
+</details>
+
+<div class="stepout">
+<p><span class="tg">Takeaway</span>Debt has one clear advantage (taxes) and one growing disadvantage (risk of distress). The rest of the page measures both.</p>
+</div>
+
+<!-- ========== 2 ========== -->
+<h2><span class="stepno">2</span>Tax shields: Company A vs. Company B</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Rebuild the Excel comparison. You choose the debt ratio of Company B, the tax rate, the interest rate and the profitability.</p>
+<p><span class="tg">Why</span>This isolates the tax effect. There is no risk of distress yet, so we see the pure advantage of debt.</p>
+<p><span class="tg">What you will learn</span>How big the tax shield is, why total income to all investors rises with debt, and when debt raises or lowers ROE.</p>
+</div>
+
+<p>Change the grey boxes just like the grey cells in Excel. Leave them as they are for the first run.</p>
+<div class="inputs">
+  <div><label for="in-K">Total capital <span class="cell">C7 / D7</span></label>
+    <input type="number" id="in-K" value="1000" step="100" min="100">
+    <div class="hint">Same for both companies.</div></div>
+  <div><label for="in-mu">EBIT <span class="cell">C10 / D10</span></label>
+    <input type="number" id="in-mu" value="100" step="5" min="0">
+    <div class="hint">Operating profit. This is the profitability lever.</div></div>
+  <div><label for="in-rD">Interest rate, % <span class="cell">C6</span></label>
+    <input type="number" id="in-rD" value="8" step="0.5" min="0" max="30">
+    <div class="hint">What lenders charge per year.</div></div>
+  <div><label for="in-t">Tax rate, % <span class="cell">D6</span></label>
+    <input type="number" id="in-t" value="25" step="1" min="0" max="60">
+    <div class="hint">Corporate income tax.</div></div>
+</div>
+<div class="derived">
+  <span>ROA before tax = EBIT ÷ capital: <b id="d-roa">–</b></span>
+  <span>Interest rate r<sub>D</sub>: <b id="d-rd">–</b></span>
+  <span id="d-lev">–</span>
+</div>
+
+<div class="s1box">
+  <div class="s1head"><span class="muted">Debt ratio of Company B <span class="cell">D11</span></span>
+    <span class="big" id="dv2">70%</span><span class="unit" id="dv2u">debt 700 · equity 300</span></div>
+  <input type="range" class="dslider" id="sl-d2" min="0" max="95" step="1" value="70" aria-label="Debt ratio of Company B">
+  <div class="ticks"><span>0% · like Company A</span><span>50%</span><span>95%</span></div>
+</div>
+
+<div class="tblwrap"><table id="tbl2">
+<thead><tr><th></th><th class="n">Company A<br><span class="muted" style="font-weight:400">100% equity</span></th><th class="n">Company B<br><span class="muted" style="font-weight:400" id="th-b">30% equity, 70% debt</span></th><th>Excel formula (column D)</th></tr></thead>
+<tbody></tbody></table></div>
+
+<div class="results">
+  <div class="res r1"><div class="name">Tax shield per year <span class="cell">D18</span></div><div class="val" id="r2-ts">–</div><div class="sub" id="r2-tss">tax rate × interest</div></div>
+  <div class="res r3"><div class="name">ROE Company A <span class="cell">C16</span></div><div class="val" id="r2-roea">–</div><div class="sub">dividend ÷ equity</div></div>
+  <div class="res r4"><div class="name">ROE Company B <span class="cell">D16</span></div><div class="val" id="r2-roeb">–</div><div class="sub" id="r2-roebs">dividend ÷ equity</div></div>
+</div>
+
+<div class="grid2">
+  <div>
+    <p class="charttitle">Income to all investors, for every debt ratio</p>
+    <p class="chartsub">Dividends + interest. The amber area is the tax shield.</p>
+    <div class="chartbox" id="ch2a"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--c2)"></span>Company B (levered)</span><span><span class="sw dash"></span>Company A (unlevered)</span></div>
+  </div>
+  <div>
+    <p class="charttitle">Return on equity, for every debt ratio</p>
+    <p class="chartsub">The dot is Company B with your debt ratio.</p>
+    <div class="chartbox" id="ch2b"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--c1)"></span>ROE of Company B</span><span><span class="sw dash"></span>ROE of Company A</span></div>
+  </div>
+</div>
+
+<h3>Why ROE moves: the leverage formula</h3>
+<div class="formula">ROE = (1 − t) × [ ROA + (ROA − r<sub>D</sub>) × D/E ]</div>
+<div class="callout key" id="explain2"></div>
+
+<div class="stepout">
+<p><span class="tg">What we did</span>We compared two identical factories that differ only in financing.</p>
+<ul>
+<li>The tax shield equals <b>tax rate × interest</b>. It grows in a straight line with debt.</li>
+<li>Total income to shareholders and creditors rises by exactly the tax shield: the state takes less.</li>
+<li>ROE rises with debt only if the factory earns more than the interest rate (ROA &gt; r<sub>D</sub>). Try EBIT = 60 to see it fall.</li>
+</ul>
+<p><span class="tg">Caveat</span>So far, debt is a free lunch, and the best capital structure would be close to 100% debt. That is clearly not what we see in practice. Something is missing: risk.</p>
+</div>
+
+<!-- ========== 3 ========== -->
+<h2><span class="stepno">3</span>Costs of financial distress: the optimum appears</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Add the cost of being fragile. EBIT is no longer a sure number: it moves up and down from year to year. In bad years, a heavily indebted company cannot cover its interest and gets into distress, which costs money. You decide <b>when these costs kick in</b> and <b>how painful</b> they are.</p>
+<p><span class="tg">Why</span>This is the second half of trade-off theory. Without it, the theory predicts 100% debt.</p>
+<p><span class="tg">What you will learn</span>How tax benefits and distress costs together create a hump in firm value (and a U-shape in the cost of capital), and where the optimal debt ratio lies.</p>
+</div>
+
+<details>
+<summary>How the model works (click to open)</summary>
+<div class="inner">
+<p>Each year, EBIT is uncertain: on average it equals the EBIT from step 2, with a standard deviation σ (the <b>EBIT volatility</b>). The company is in <b>distress</b> in any year in which EBIT is lower than the interest it owes. This happens with probability</p>
+<div class="formula">p(distress) = N( (interest − EBIT) ÷ σ )</div>
+<p>where N is the standard normal distribution. In a distress year, the company loses an amount <b>L</b> (lost customers, supplier terms, advisers, fire sales). So the <b>expected cost of distress per year</b> is p × L. It is a cost like any other and reduces taxable profit.</p>
+<p><b>When do costs kick in?</b> We say costs “kick in” at the debt ratio where a bad year, one that happens <b>once every 20 years</b> (5% probability), no longer covers the interest. Below that, distress is rare; above it, distress costs grow quickly. Moving the red slider sets this point; the page then works out the EBIT volatility that goes with it (and the other way around).</p>
+<p><b>Firm value.</b> We value the yearly income to all investors as a perpetuity, discounted at the return investors require on the unlevered firm, r<sub>U</sub>:</p>
+<div class="formula">V = [ (EBIT − p·L)(1 − t) + t · interest ] ÷ r<sub>U</sub> = V<sub>U</sub> + PV(tax shield) − PV(distress costs)</div>
+<p>Discounting the tax shield at r<sub>U</sub> fits a company that keeps its debt ratio constant (Harris &amp; Pringle, 1985). With r<sub>U</sub> = 7.5% and the Excel numbers, the all-equity firm is worth exactly 1,000, the same as its total capital.</p>
+</div>
+</details>
+
+<div class="inputs">
+  <div><label for="in-sig">EBIT volatility σ <span class="cell no">not in Excel</span></label>
+    <input type="number" id="in-sig" value="41.3" step="1" min="1">
+    <div class="hint">Standard deviation of yearly EBIT. Linked to the red slider below.</div></div>
+  <div><label for="in-L">Cost per distress year L <span class="cell no">not in Excel</span></label>
+    <input type="number" id="in-L" value="100" step="10" min="0">
+    <div class="hint">How painful distress is. 100 = one full year of average EBIT.</div></div>
+  <div><label for="in-rU"><span>Required return r<sub>U</sub>, %</span> <span class="cell no">not in Excel</span></label>
+    <input type="number" id="in-rU" value="7.5" step="0.5" min="1" max="30">
+    <div class="hint">Return investors require on the all-equity firm. Converts yearly income into value.</div></div>
+</div>
+<div class="derived">
+  <span>Value with 100% equity, no distress V<sub>U</sub>: <b id="d-vu">–</b></span>
+  <span>Bad year (1 in 20) EBIT: <b id="d-bad">–</b></span>
+</div>
+
+<div class="sliders2">
+<div class="s1box red">
+  <div class="s1head"><span class="muted">Distress costs kick in at</span>
+    <span class="big" id="kv3">40%</span><span class="unit">debt ratio</span></div>
+  <input type="range" class="kick" id="sl-k" min="5" max="90" step="1" value="40" aria-label="Debt ratio at which distress costs kick in">
+  <div class="ticks"><span>5% · risky firm</span><span>safe firm · 90%</span></div>
+</div>
+<div class="s1box">
+  <div class="s1head"><span class="muted">Your debt ratio</span>
+    <span class="big" id="dv3">70%</span></div>
+  <input type="range" class="dslider" id="sl-d3" min="0" max="95" step="1" value="70" aria-label="Debt ratio">
+  <div class="ticks"><span>0%</span><span>same slider as in step 2</span><span>95%</span></div>
+</div>
+</div>
+
+<div class="results">
+  <div class="res r1"><div class="name">PV of tax shields</div><div class="val" id="r3-ts">–</div><div class="sub" id="r3-tss">–</div></div>
+  <div class="res r2"><div class="name">PV of distress costs</div><div class="val" id="r3-cfd">–</div><div class="sub" id="r3-cfds">–</div></div>
+  <div class="res r3"><div class="name">Firm value at your debt ratio</div><div class="val" id="r3-v">–</div><div class="sub" id="r3-vs">–</div></div>
+  <div class="res r4"><div class="name">Expected ROE at your debt ratio</div><div class="val" id="r3-roe">–</div><div class="sub" id="r3-roes">–</div></div>
+</div>
+
+<div class="bigresult">
+  <div><div class="lab">Optimal debt ratio</div><div class="val" id="b3-d">–</div></div>
+  <div><div class="lab">Maximum firm value</div><div class="val" id="b3-v">–</div></div>
+  <div><div class="lab">Lowest WACC</div><div class="val" id="b3-w">–</div></div>
+  <div><div class="lab">Expected ROE at the optimum</div><div class="val" id="b3-roe">–</div></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px">
+  <div><p class="charttitle">The trade-off, as on the lecture slide</p>
+  <p class="chartsub" id="ch3sub">Firm value for every debt ratio. Red area = what distress costs take away from the tax shield.</p></div>
+  <div class="seg" role="group" aria-label="Chart view"><button id="v-val" aria-pressed="true">Firm value</button><button id="v-wacc" aria-pressed="false">Cost of capital (WACC)</button></div>
+</div>
+<div class="chartbox wide" id="ch3"></div>
+<div class="legend" id="lg3"></div>
+
+<div class="grid2">
+  <div>
+    <p class="charttitle">At the margin: one more percentage point of debt</p>
+    <p class="chartsub">Value gained from extra tax shield vs. value lost to extra distress costs. The optimum is where the lines cross.</p>
+    <div class="chartbox" id="ch3m"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--c2)"></span>Marginal tax benefit</span><span><span class="sw" style="background:var(--loss)"></span>Marginal distress cost</span></div>
+  </div>
+  <div>
+    <p class="charttitle">Expected ROE, with and without distress costs</p>
+    <p class="chartsub">Distress costs eat into the dividend, so ROE stops rising.</p>
+    <div class="chartbox" id="ch3r"></div>
+    <div class="legend"><span><span class="sw dash"></span>Tax shield only (step 2)</span><span><span class="sw" style="background:var(--ink)"></span>With distress costs</span></div>
+  </div>
+</div>
+
+<div class="callout key" id="explain3"></div>
+
+<div class="stepout">
+<p><span class="tg">What we did</span>We let EBIT fluctuate and charged a cost in every year in which EBIT did not cover the interest.</p>
+<ul>
+<li>At low debt ratios distress is rare, so each extra unit of debt mainly adds tax shield: firm value rises.</li>
+<li>Past the kick-in point, distress becomes likely and its cost rises faster than the tax shield: firm value falls.</li>
+<li>The optimum is where the <b>marginal</b> distress cost equals the <b>marginal</b> tax benefit. It is usually a bit to the right of the kick-in point.</li>
+<li>Firm value is a hump; the cost of capital (WACC) is the mirror image: a U-shape with its lowest point at the same debt ratio.</li>
+</ul>
+<p><span class="tg">Caveats</span>The model is a teaching simplification: debt is constant and never repaid, losses get full tax relief, lenders do not raise the interest rate as debt grows, and there are no personal taxes or agency costs. Real optima are fuzzier, but the logic is the same.</p>
+</div>
+
+
+<!-- ========== DETERMINANTS (optional) ========== -->
+<style id="tdx-css">
+.tdx-tbl{width:100%;border-collapse:collapse;font-size:.93rem;margin:10px 0 14px}
+.tdx-tbl th,.tdx-tbl td{border-bottom:1px solid #e4e9ee;padding:7px 9px;text-align:left;vertical-align:top}
+.tdx-tbl th{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:#5b6b7a;background:#f7f9fb}
+.tdx-up{color:#2e7d4f;font-weight:700;white-space:nowrap}.tdx-dn{color:#b3364a;font-weight:700;white-space:nowrap}
+.tdx-grid{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start;margin:12px 0}
+@media(max-width:900px){.tdx-grid{grid-template-columns:1fr}}
+.tdx-ctl{background:#f7f9fb;border:1px solid #e4e9ee;border-radius:10px;padding:12px 14px}
+.tdx-ctl h4{margin:10px 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:#5b6b7a}
+.tdx-ctl h4:first-child{margin-top:0}
+.tdx-f{margin:7px 0}.tdx-f label{display:flex;justify-content:space-between;font-size:.9rem;gap:8px}
+.tdx-f label b{font-family:"JetBrains Mono",monospace;font-size:.85rem;white-space:nowrap}
+.tdx-f input{width:100%}
+.tdx-f .tdx-h{font-size:.78rem;color:#6b7785;line-height:1.3}
+.tdx-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tdx-k.big{border-color:#16202a}.tdx-k.big .v{font-size:1.35rem}
+.tdx-k.ts .v{color:#c27c0e}.tdx-k.dc .v{color:#b3364a}.tdx-k.ag .v{color:#6b4c9a}
+@media(max-width:700px){.tdx-kpis{grid-template-columns:repeat(2,1fr)}}
+.tdx-k{border:1px solid #e4e9ee;border-radius:8px;padding:8px 10px;background:#fff}
+.tdx-k .n{font-size:.76rem;color:#5b6b7a}.tdx-k .v{font-family:"JetBrains Mono",monospace;font-size:1.15rem;font-weight:700}
+.tdx-k .s{font-size:.78rem;color:#6b7785}
+.tdx-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.tdx-chart .charttitle{margin:4px 0 2px}
+.tdx-leg{display:flex;flex-wrap:wrap;gap:14px;font-size:.86rem;margin:4px 0 8px}
+.tdx-leg span{display:inline-flex;align-items:center;gap:6px}
+.tdx-leg i{display:inline-block;width:22px;height:3px;border-radius:2px}
+.tdx-read{border-left:4px solid var(--c1,#1f6f8b);background:#f4f8fa;padding:9px 13px;border-radius:4px;font-size:.95rem}
+.tdx-btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tdx-btns button{font:inherit;font-size:.85rem;border:1px solid #c9d0d8;background:#fff;border-radius:999px;padding:4px 11px;cursor:pointer}
+.tdx-btns button:hover{border-color:var(--c1,#1f6f8b);color:var(--c1,#1f6f8b)}
+</style>
+
+<h2><span class="stepno">D1</span>Determinants of financial distress costs</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Open up the distress-cost term of section 3. Expected distress costs are the <b>probability</b> of getting into distress times the <b>loss</b> it causes: E[distress costs] = P(distress) × magnitude of distress costs.</p>
+<p><span class="tg">Why</span>Trade-off theory sets debt where the marginal tax benefit equals the marginal expected cost of distress (plus agency costs). Anything that makes distress more likely or more expensive moves that optimum, which is why airlines, biotech firms and utilities carry very different amounts of debt.</p>
+<p><span class="tg">What you will learn</span>Which company characteristics raise the probability of distress, which raise the loss given distress, and how each shifts the optimal debt ratio.</p>
+</div>
+<h3>What makes distress more likely</h3>
+<table class="tdx-tbl"><thead><tr><th>Determinant</th><th>Mechanism</th><th>Optimal debt</th></tr></thead><tbody>
+<tr><td><b>Operating leverage</b> (degree of operating leverage, DOL)</td><td>High fixed operating costs relative to variable costs amplify swings in EBIT, so in a downturn there is less left to cover interest.</td><td class="tdx-dn">lower ↓</td></tr>
+<tr><td><b>Business risk and cash-flow volatility</b></td><td>Cyclical industries (aviation, semiconductors, construction) swing more in demand and margins than defensive ones (utilities, consumer staples).</td><td class="tdx-dn">lower ↓</td></tr>
+<tr><td><b>Profitability and operating margins</b></td><td>High, stable margins give a larger cash buffer against earnings shocks.</td><td class="tdx-up">higher ↑</td></tr>
+<tr><td><b>Firm size and diversification</b></td><td>Large firms spread over products and regions have smoother aggregate cash flows and better access to capital markets.</td><td class="tdx-up">higher ↑</td></tr>
+<tr><td><b>Liquidity and cash reserves</b></td><td>Cash and marketable securities cover payments when earnings dip temporarily.</td><td class="tdx-up">higher ↑</td></tr>
+</tbody></table>
+<h3>What makes distress more expensive (loss given distress)</h3>
+<table class="tdx-tbl"><thead><tr><th>Determinant</th><th>Mechanism</th><th>Optimal debt</th></tr></thead><tbody>
+<tr><td><b>Intangible assets</b> (R&amp;D, brands, IP, human capital)</td><td>They lose most of their value in bankruptcy because they cannot be separated and sold. Tangible assets such as real estate or standard equipment keep their collateral value.</td><td class="tdx-dn">lower ↓</td></tr>
+<tr><td><b>Asset specificity and illiquidity</b></td><td>Specialised assets (aircraft, oil rigs, custom plants) sell at steep fire-sale discounts, above all when the whole industry is in trouble and the natural buyers are short of cash too.</td><td class="tdx-dn">lower ↓</td></tr>
+<tr><td><b>Customer and supplier reliance</b> (indirect costs)</td><td>Customers who rely on warranties, service or tickets sold in advance walk away at the first sign of distress; suppliers demand cash on delivery.</td><td class="tdx-dn">lower ↓</td></tr>
+<tr><td><b>Competitive pressure</b></td><td>Healthy rivals cut prices to push a weakened competitor out of the market and take its customers.</td><td class="tdx-dn">lower ↓</td></tr>
+</tbody></table>
+
+<h3>Try it: vary the distress-cost determinants</h3>
+<div class="tdx-grid">
+ <div class="tdx-ctl" id="tdxCtlA"></div>
+ <div>
+  <div class="tdx-kpis" id="tdxKA"></div>
+  <p class="charttitle">Firm value and the debt ratio (as in section 3)</p>
+  <div class="tdx-chart" id="tdxChA"></div>
+  <div class="legend" id="tdxLgA"></div>
+  <div class="tdx-read" id="tdxRdA"></div>
+ </div>
+</div>
+<details><summary>How the tool works (click to open)</summary><div class="inner">
+<p>A stylised version of the model in section 3. As there, the all-equity firm is worth V<sub>U</sub> = 1,000, and firm value is V = V<sub>U</sub> + PV(tax shield) − PV(distress costs) ± agency effects, plotted against the debt ratio D/V. All value effects below are in % of V<sub>U</sub>.</p>
+<p><b>Probability of distress.</b> Each year, operating profit (EBIT, in % of firm value) is normally distributed with mean equal to the profitability you set and a standard deviation of cash-flow volatility × DOL × 6%, reduced by up to 40% for large, diversified firms. The firm is in distress when EBIT plus half of its cash reserves falls short of its debt service (20% of debt per year: interest plus repayments). The probability over five years is 1 − (1 − p)<sup>5</sup>; only the part caused by debt (the probability minus the probability without any debt) counts as a cost of debt.</p>
+<p><b>Magnitude.</b> Loss given distress = 5% + 25% × (1 − asset tangibility) + 10% × specificity + 10% × customer reliance + 8% × competitive pressure, in % of firm value.</p>
+<p><b>Taxes and agency</b> (set in the next section): PV of the tax shield = T* × D/V × (1 − 0.8 × NDTS × D/V); debt-overhang cost = 0.20 × growth × (D/V)²; free-cash-flow discipline benefit = 0.12 × FCF × [1 − (1 − D/V)²]. The optimum is the debt ratio with the highest firm value. In the chart, the orange line adds the benefits of debt to V<sub>U</sub> (tax shield and free-cash-flow discipline), the red area shows the costs of debt (expected distress costs and debt overhang), and the black line is what remains: the levered firm value, exactly as in section 3.</p>
+</div></details>
+
+<h2><span class="stepno">D2</span>Taxes, agency costs and the optimal debt ratio</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Add the other determinants of trade-off theory: the tax side (corporate, personal and non-debt tax shields) and the agency costs of equity and of debt. Then put all determinants together in one table and one tool.</p>
+<p><span class="tg">Why</span>The tax shield is the benefit of debt; distress and agency costs of debt are its costs; the discipline debt imposes on managers with free cash flow is a second benefit. Only together do they explain why mature, cash-rich firms borrow more than young, fast-growing ones.</p>
+<p><span class="tg">What you will learn</span>How tax rates, non-debt tax shields, growth opportunities and free cash flow shift the optimal debt ratio, and how to predict the leverage of a company from its characteristics.</p>
+</div>
+<table class="tdx-tbl"><thead><tr><th>Determinant</th><th>Mechanism</th><th>Optimal debt</th></tr></thead><tbody>
+<tr><td><b>Corporate tax rate</b></td><td>The interest tax shield (interest × T<sub>c</sub>) is worth more.</td><td class="tdx-up">higher ↑</td></tr>
+<tr><td><b>Non-debt tax shields</b> (depreciation, amortisation, R&amp;D credits)</td><td>They already reduce taxable income, so less is left for interest to shield (DeAngelo &amp; Masulis, 1980).</td><td class="tdx-dn">lower ↓</td></tr>
+<tr><td><b>Personal taxes</b> (Miller, 1977)</td><td>If investors pay more tax on interest income than on equity income, lenders demand more and the net advantage of corporate debt shrinks: T* = 1 − (1 − T<sub>c</sub>)(1 − T<sub>e</sub>) / (1 − T<sub>d</sub>).</td><td class="tdx-dn">lower ↓ (higher tax on interest)</td></tr>
+<tr><td><b>Free cash flow</b> (mature firms; Jensen, 1986)</td><td>Debt forces managers to pay out cash instead of spending it on empire building: a lower agency cost of equity.</td><td class="tdx-up">higher ↑</td></tr>
+<tr><td><b>Growth opportunities</b> (Myers, 1977)</td><td>Debt overhang: existing creditors capture part of the payoff of new projects, so shareholders underinvest; with risky debt they may also shift into riskier assets.</td><td class="tdx-dn">lower ↓</td></tr>
+</tbody></table>
+<h3>Summary: impact on the optimal debt ratio</h3>
+<table class="tdx-tbl"><thead><tr><th>Determinant (higher level)</th><th>Optimal debt</th><th>Main mechanism</th></tr></thead><tbody>
+<tr><td>Operating leverage</td><td class="tdx-dn">lower ↓</td><td>Higher EBIT volatility → higher default probability</td></tr>
+<tr><td>Cash-flow volatility</td><td class="tdx-dn">lower ↓</td><td>Higher probability of missing debt service</td></tr>
+<tr><td>Intangible or specialised assets</td><td class="tdx-dn">lower ↓</td><td>More value destroyed in bankruptcy and fire sales</td></tr>
+<tr><td>Growth opportunities</td><td class="tdx-dn">lower ↓</td><td>High indirect distress costs and debt-overhang agency costs</td></tr>
+<tr><td>Non-debt tax shields</td><td class="tdx-dn">lower ↓</td><td>Less taxable income left to shield with interest</td></tr>
+<tr><td>Tangible collateral</td><td class="tdx-up">higher ↑</td><td>Higher recovery value → lower distress costs</td></tr>
+<tr><td>Firm size</td><td class="tdx-up">higher ↑</td><td>Lower default probability, lower proportional bankruptcy costs</td></tr>
+<tr><td>Corporate tax rate</td><td class="tdx-up">higher ↑</td><td>Larger interest tax shield</td></tr>
+<tr><td>Free cash flow (mature firms)</td><td class="tdx-up">higher ↑</td><td>Debt reduces managerial waste (agency costs of equity)</td></tr>
+</tbody></table>
+
+<h3>Try it: all determinants together</h3>
+<div class="tdx-btns" id="tdxPresets"></div>
+<div class="tdx-grid">
+ <div class="tdx-ctl" id="tdxCtlB"></div>
+ <div>
+  <div class="tdx-kpis" id="tdxKB"></div>
+  <p class="charttitle">Firm value and the debt ratio (as in section 3)</p>
+  <div class="tdx-chart" id="tdxChB"></div>
+  <div class="legend" id="tdxLgB"></div>
+  <div class="tdx-read" id="tdxRdB"></div>
+ </div>
+</div>
+<p class="muted" style="font-size:.9rem">Both tools share the same company: a change in one section also moves the optimum in the other. Figures are illustrative; the model is a teaching device, not an estimate for a real firm. Sources: DeAngelo &amp; Masulis (1980), <i>Journal of Financial Economics</i> 8(1); Jensen (1986), <i>American Economic Review</i> 76(2); Miller (1977), <i>Journal of Finance</i> 32(2); Myers (1977), <i>Journal of Financial Economics</i> 5(2).</p>
+
+<script>
+(function(){
+ const BASE={dol:2,vol:30,m:10,size:50,cash:5,tang:50,spec:30,cust:30,comp:30,tc:25,td:25,te:15,ndts:30,g:30,f:30};
+ const S=Object.assign({},BASE);
+ const A=[['Probability of distress',[['dol','Operating leverage (DOL)',1,4,0.1,v=>v.toFixed(1)+'×','Fixed vs. variable operating costs'],['vol','Cash-flow volatility',10,60,1,v=>v+'%','Business risk of the industry'],['m','Profitability (EBIT / firm value)',3,25,0.5,v=>v.toFixed(1)+'%','Average operating margin'],['size','Size and diversification',0,100,5,v=>v+'%','0 = small single-product firm, 100 = large diversified group'],['cash','Cash reserves (% of firm value)',0,30,1,v=>v+'%','Liquidity buffer']]],
+   ['Magnitude of distress costs',[['tang','Asset tangibility',0,100,5,v=>v+'%','Share of tangible, saleable assets'],['spec','Asset specificity',0,100,5,v=>v+'%','How specialised and illiquid the assets are'],['cust','Customer and supplier reliance',0,100,5,v=>v+'%','Warranties, service, prepayments'],['comp','Competitive pressure',0,100,5,v=>v+'%','Rivals that exploit weakness']]]];
+ const B=[['Taxes',[['tc','Corporate tax rate T<sub>c</sub>',0,40,1,v=>v+'%',''],['td','Personal tax on interest T<sub>d</sub>',0,50,1,v=>v+'%',''],['te','Personal tax on equity income T<sub>e</sub>',0,40,1,v=>v+'%',''],['ndts','Non-debt tax shields',0,100,5,v=>v+'%','Depreciation, amortisation, R&amp;D credits']]],
+   ['Agency costs',[['g','Growth opportunities',0,100,5,v=>v+'%','Value of future investment options'],['f','Free cash flow',0,100,5,v=>v+'%','Mature, cash-rich business']]],
+   ['Distress (summary)',[['vol','Cash-flow volatility',10,60,1,v=>v+'%',''],['tang','Asset tangibility',0,100,5,v=>v+'%','']]]];
+ const PRE={'Start values':{},'Utility':{dol:1.4,vol:8,m:10,size:80,cash:3,tang:90,spec:40,cust:10,comp:10,g:10,f:60,ndts:40},'Airline':{dol:3,vol:35,m:9,size:60,cash:12,tang:70,spec:80,cust:80,comp:70,g:30,f:20,ndts:60},'Biotech start-up':{dol:2.5,vol:60,m:4,size:5,cash:25,tang:10,spec:70,cust:60,comp:40,g:95,f:0,ndts:70},'Mature consumer goods':{dol:1.6,vol:18,m:14,size:85,cash:5,tang:50,spec:20,cust:20,comp:40,g:15,f:75,ndts:30}};
+ const N=x=>{const t=1/(1+0.2316419*Math.abs(x)),d=0.3989423*Math.exp(-x*x/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+ function model(s,L){
+  const sd=Math.max(0.012,(s.vol/100)*s.dol*0.06*(1-0.4*s.size/100)), buf=s.m/100+0.5*s.cash/100;
+  const P=x=>1-Math.pow(1-N((0.20*x-buf)/sd),5), p5=Math.max(0,P(L)-P(0));
+  const M=0.05+0.25*(1-s.tang/100)+0.10*s.spec/100+0.10*s.cust/100+0.08*s.comp/100;
+  const T=1-(1-s.tc/100)*(1-s.te/100)/(1-s.td/100);
+  const tax=T*L*(1-0.8*(s.ndts/100)*L), dist=p5*M, agd=0.20*(s.g/100)*L*L, age=0.12*(s.f/100)*(1-(1-L)*(1-L));
+  return {p5,M,T,tax,dist,agd,age,net:tax-dist-agd+age};
+ }
+ function opt(s){let b=-1e9,Ls=0;for(let i=0;i<=90;i++){const L=i/100,v=model(s,L).net;if(v>b){b=v;Ls=L}}return {L:Ls,v:b}}
+ function ctl(el,groups){el.innerHTML=groups.map(([h,fs])=>'<h4>'+h+'</h4>'+fs.map(([k,l,mn,mx,st,fmt,hint])=>`<div class="tdx-f"><label><span>${l}</span><b data-o="${k}"></b></label><input type="range" min="${mn}" max="${mx}" step="${st}" value="${S[k]}" data-k="${k}">${hint?'<div class="tdx-h">'+hint+'</div>':''}</div>`).join('')).join('');}
+ const FMT={};A.concat(B).forEach(([h,fs])=>fs.forEach(f=>FMT[f[0]]=f[5]));
+ const pc=x=>(x*100).toFixed(1)+'%';
+
+function niceStep(span,n){const s0=span/n,mag=10**Math.floor(Math.log10(s0)),e=s0/mag;return mag*(e>=7.5?10:e>=3.5?5:e>=1.5?2:1);}
+function niceRange(lo,hi,n=5){if(!isFinite(lo)||!isFinite(hi))return[0,1];if(hi-lo<1e-9){const a=Math.abs(hi)||1;lo-=a*0.05;hi+=a*0.05;}
+  const st=niceStep(hi-lo,n);return[Math.floor(lo/st-1e-9)*st,Math.ceil(hi/st+1e-9)*st];}
+function chart(id,o){
+  const W=o.w||560,H=o.h||330,m={l:o.ml||60,r:o.mr||20,t:18,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const X=v=>m.l+(v-o.x0)/(o.x1-o.x0)*iw,Y=v=>m.t+(1-(v-o.y0)/(o.y1-o.y0))*ih;
+  const cy=v=>Math.max(-2000,Math.min(2000,Y(v)));
+  const path=pts=>{let s='',pen=false;for(const [x,y] of pts){if(!isFinite(y)){pen=false;continue;}s+=(pen?'L':'M')+X(x).toFixed(1)+','+cy(y).toFixed(1);pen=true;}return s;};
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||''}"><defs><clipPath id="cp-${id}"><rect x="${m.l}" y="${m.t-2}" width="${iw}" height="${ih+4}"/></clipPath></defs>`;
+  const st=niceStep(o.y1-o.y0,o.yn||5);
+  for(let v=Math.ceil(o.y0/st-1e-9)*st;v<=o.y1+1e-9;v+=st){const y=Y(v);
+    s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y}" y2="${y}" stroke="${Math.abs(v)<st*1e-6?'#b8c0ca':'#eef1f4'}"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="12">${o.yf(v)}</text>`;}
+  for(const v of o.xt){const x=X(v);s+=`<line x1="${x}" x2="${x}" y1="${m.t+ih}" y2="${m.t+ih+5}" stroke="#b8c0ca"/><text x="${x}" y="${m.t+ih+19}" text-anchor="middle" font-size="12">${o.xf(v)}</text>`;}
+  s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="#b8c0ca"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${m.t+ih}" stroke="#b8c0ca"/>`;
+  if(o.xl)s+=`<text x="${m.l+iw/2}" y="${H-6}" text-anchor="middle" font-size="13">${o.xl}</text>`;
+  if(o.yl)s+=`<text transform="translate(14,${m.t+ih/2}) rotate(-90)" text-anchor="middle" font-size="13">${o.yl}</text>`;
+  s+=`<g clip-path="url(#cp-${id})">`;
+  for(const a of o.areas||[]){const up=a.u.filter(p=>isFinite(p[1])),lo=a.l.filter(p=>isFinite(p[1]));
+    s+=`<path d="${path(up)}L${lo.slice().reverse().map(([x,y])=>X(x).toFixed(1)+','+cy(y).toFixed(1)).join('L')}Z" fill="${a.fill}" opacity="${a.op||0.2}" stroke="none"/>`;}
+  for(const h of o.hl||[])s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.col}" stroke-width="${h.w||1.5}" ${h.dash?`stroke-dasharray="${h.dash}"`:''}/>`;
+  for(const l of o.lines||[])s+=`<path d="${path(l.pts)}" fill="none" stroke="${l.col}" stroke-width="${l.w||2}" ${l.dash?`stroke-dasharray="${l.dash}"`:''} stroke-linejoin="round"/>`;
+  s+='</g>';
+  for(const v of o.vl||[]){if(!isFinite(v.x)||v.x<o.x0||v.x>o.x1)continue;const x=X(v.x);
+    s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ih}" stroke="${v.col}" stroke-width="${v.w||1.3}" stroke-dasharray="${v.dash||'4 4'}"/>`;
+    if(v.lab){const right=v.side?v.side==='right':x<m.l+iw*0.72;s+=`<text x="${x+(right?6:-6)}" y="${m.t+12+(v.dy||0)}" text-anchor="${right?'start':'end'}" font-size="12" font-weight="600" style="fill:${v.col}">${v.lab}</text>`;}}
+  for(const d of o.dots||[]){if(!isFinite(d.y)||d.y<o.y0||d.y>o.y1)continue;
+    s+=`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r||5.5}" fill="${d.fill||d.col}" stroke="${d.col}" stroke-width="2"/>`;
+    if(d.lab)s+=`<text x="${X(d.x)+(d.dx||8)}" y="${Y(d.y)+(d.dy||-9)}" text-anchor="${d.anchor||'start'}" font-size="12" font-weight="600" style="fill:${d.col}">${d.lab}</text>`;}
+  for(const t of o.txt||[]){if(!isFinite(t.y)||t.y<o.y0||t.y>o.y1)continue;
+    s+=`<text x="${X(t.x)}" y="${Y(t.y)+(t.dy||0)}" text-anchor="${t.anchor||'end'}" font-size="12" ${t.b?'font-weight="600"':''} style="fill:${t.col}">${t.s}</text>`;}
+  document.getElementById(id).innerHTML=s+'</svg>';
+}
+const C={ink:'#1a2433',c1:'#1f6f8b',c2:'#c27c0e',loss:'#b3364a',grey:'#8a95a3',gain:'#2e7d4f'};
+const XT=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9],XF=v=>Math.round(v*100)+'%';
+ const VU=1000,f0=v=>Math.round(v).toLocaleString('en-US');
+ function draw(id,s,o,ob){
+  const Ls=[];for(let i=0;i<=90;i++)Ls.push(i/100);const R=Ls.map(L=>model(s,L));
+  const top=R.map((r,i)=>[Ls[i],VU*(1+r.tax+r.age)]),low=R.map((r,i)=>[Ls[i],VU*(1+r.net)]),Vo=VU*(1+o.v),tEnd=top[top.length-1][1];
+  const [y0,y1]=niceRange(Math.max(Math.min(...low.map(p=>p[1])),VU-(tEnd-VU)*1.2,VU*0.7),Math.max(tEnd,Vo,VU*1.05));
+  const vl=[{x:o.L,col:C.ink,dash:'2 3',lab:'optimum '+Math.round(o.L*100)+'%'}];
+  if(ob&&Math.abs(ob.L-o.L)>0.001)vl.push({x:ob.L,col:C.grey,dash:'5 4',lab:'start '+Math.round(ob.L*100)+'%',dy:16});
+  chart(id,{w:660,h:400,ml:62,x0:0,x1:0.9,y0,y1,xt:XT,xf:XF,yf:v=>f0(v),xl:'Debt ratio (leverage)',yl:'Firm value',
+   areas:[{u:top,l:low,fill:C.loss,op:0.16}],
+   lines:[{pts:[[0,VU],[0.9,VU]],col:C.grey,dash:'6 4',w:1.6},{pts:top,col:C.c2,w:2},{pts:low,col:C.ink,w:3}],
+   vl,dots:[{x:o.L,y:Vo,col:C.ink,r:6}],
+   txt:[{x:0.89,y:tEnd,s:'V<tspan dy="3" font-size="9">U</tspan><tspan dy="-3"> + benefits of debt</tspan>',col:C.c2,dy:-8,b:1},
+        {x:0.12,y:VU,s:'firm value with 100% equity',col:C.grey,dy:16,anchor:'start'}],
+   aria:'Firm value versus debt ratio'});
+ }
+ const LEG='<span><span class="sw" style="background:repeating-linear-gradient(90deg,#8a95a3 0 6px,transparent 6px 10px)"></span>Firm value, 100% equity</span><span><span class="sw" style="background:var(--c2)"></span>+ benefits of debt (tax shield, FCF discipline)</span><span><span class="sw box" style="background:var(--loss);opacity:.35"></span>Costs of debt (financial distress, debt overhang)</span><span><span class="sw" style="background:var(--ink);height:4px"></span>Firm value (levered)</span>';
+ function render(){
+  document.querySelectorAll('#tdxCtlA [data-o],#tdxCtlB [data-o]').forEach(b=>b.textContent=FMT[b.dataset.o](+S[b.dataset.o]));
+  document.querySelectorAll('#tdxCtlA input,#tdxCtlB input').forEach(i=>{if(+i.value!==+S[i.dataset.k])i.value=S[i.dataset.k]});
+  const o=opt(S),ob=opt(BASE),r=model(S,o.L);
+  const sg=x=>Math.abs(x)<0.5?'0':(x>0?'+':'−')+f0(Math.abs(x));
+  const kp=`<div class="tdx-k big"><div class="n">Optimal debt ratio D/V</div><div class="v">${Math.round(o.L*100)}%</div><div class="s">start: ${Math.round(ob.L*100)}% · D/E ${(o.L/(1-o.L)).toFixed(2)}</div></div>
+   <div class="tdx-k big"><div class="n">Maximum firm value</div><div class="v">${f0(VU*(1+o.v))}</div><div class="s">V<sub>U</sub> = 1,000 · start: ${f0(VU*(1+ob.v))}</div></div>
+   <div class="tdx-k"><div class="n">Net tax advantage T*</div><div class="v">${pc(r.T)}</div><div class="s">per € of debt, after personal taxes</div></div>
+   <div class="tdx-k ts"><div class="n">PV of tax shield at optimum</div><div class="v">${sg(VU*r.tax)}</div><div class="s">T* × D, less non-debt tax shields</div></div>
+   <div class="tdx-k dc"><div class="n">PV of distress costs at optimum</div><div class="v">${sg(-VU*r.dist)}</div><div class="s">P ${pc(r.p5)} × loss ${pc(r.M)} of V<sub>U</sub></div></div>
+   <div class="tdx-k ag"><div class="n">Agency effects at optimum</div><div class="v">${sg(VU*(r.age-r.agd))}</div><div class="s">FCF discipline ${sg(VU*r.age)} · debt overhang ${sg(-VU*r.agd)}</div></div>`;
+  ['A','B'].forEach(k=>{document.getElementById('tdxK'+k).innerHTML=kp;draw('tdxCh'+k,S,o,ob);document.getElementById('tdxLg'+k).innerHTML=LEG});
+  const dir=o.L>ob.L+0.005?'higher than':(o.L<ob.L-0.005?'lower than':'the same as');
+  document.getElementById('tdxRdA').innerHTML=`With these characteristics the firm can carry <b>${Math.round(o.L*100)}%</b> debt, ${dir} the starting firm (${Math.round(ob.L*100)}%). At the optimum the five-year probability of distress is ${pc(r.p5)} and distress would destroy ${pc(r.M)} of firm value, so the PV of distress costs is ${f0(VU*r.dist)}. Raise volatility or operating leverage and the hump peaks earlier; raise asset tangibility and the red area grows more slowly, so the hump moves right.`;
+  document.getElementById('tdxRdB').innerHTML=`At the optimum, firm value is <b>${f0(VU*(1+o.v))}</b>: 1,000 ${sg(VU*r.tax)} tax shield ${sg(-VU*r.dist)} distress costs ${sg(VU*(r.age-r.agd))} agency effects. The net tax advantage of debt after personal taxes is T* = 1 − (1 − ${S.tc}%)(1 − ${S.te}%) / (1 − ${S.td}%) = ${pc(r.T)}. Try the presets: a utility (stable, tangible, mature) supports far more debt than a biotech start-up (volatile, intangible, growth options).`;
+ }
+ ctl(document.getElementById('tdxCtlA'),A);ctl(document.getElementById('tdxCtlB'),B);
+ document.getElementById('tdxPresets').innerHTML=Object.keys(PRE).map(k=>`<button type="button" data-p="${k}">${k}</button>`).join('');
+ document.getElementById('tdxPresets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(S,BASE,PRE[b.dataset.p]);render()});
+ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&e.target.closest('#tdxCtlA,#tdxCtlB')){S[k]=+e.target.value;render()}});
+ render();
+})();
+</script>
+
+<!-- ========== 4 ========== -->
+<h2><span class="stepno">4</span>Hedging: less risk, more debt, higher ROE</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Give the company a hedging programme (forwards, options, swaps). Part of the EBIT volatility comes from exchange rates, commodity prices or interest rates and can be hedged. You choose how much of it the company hedges.</p>
+<p><span class="tg">Why</span>Smith &amp; Stulz (1985) argue that hedging creates value because it lowers the probability of financial distress. A company that is less likely to get into trouble can borrow more and use more tax shield.</p>
+<p><span class="tg">What you will learn</span>How hedging moves the kick-in point and the optimum to the right, and what this does to firm value and ROE.</p>
+</div>
+
+<div class="inputs">
+  <div><label for="in-e">Hedgeable share of volatility, % <span class="cell no">not in Excel</span></label>
+    <input type="number" id="in-e" value="50" step="5" min="0" max="100">
+    <div class="hint">How much of σ comes from FX, commodity or interest-rate risk. The rest (e.g. demand) cannot be hedged.</div></div>
+  <div><label for="in-ch">Hedging cost per year <span class="cell no">not in Excel</span></label>
+    <input type="number" id="in-ch" value="1" step="0.5" min="0">
+    <div class="hint">At a 100% hedge ratio: premiums, bid-ask spreads, staff. Scales with the hedge ratio.</div></div>
+</div>
+
+<div class="sliders2">
+<div class="s1box teal">
+  <div class="s1head"><span class="muted">Hedge ratio</span>
+    <span class="big" id="hv4">100%</span><span class="unit">of hedgeable risk</span></div>
+  <input type="range" class="hedge" id="sl-h" min="0" max="100" step="5" value="100" aria-label="Hedge ratio">
+  <div class="ticks"><span>0% · no hedging</span><span>full hedge · 100%</span></div>
+</div>
+<div class="s1box">
+  <div class="s1head"><span class="muted">Your debt ratio</span>
+    <span class="big" id="dv4">70%</span></div>
+  <input type="range" class="dslider" id="sl-d4" min="0" max="95" step="1" value="70" aria-label="Debt ratio">
+  <div class="ticks"><span>0%</span><span>same slider as in steps 2 and 3</span><span>95%</span></div>
+</div>
+</div>
+<div class="derived">
+  <span>EBIT volatility: <b id="d4-s">–</b></span>
+  <span>Distress costs kick in at: <b id="d4-k">–</b></span>
+  <span>Probability of distress at your debt ratio: <b id="d4-p">–</b></span>
+</div>
+
+<div class="tblwrap"><table id="tbl4">
+<thead><tr><th>At the optimal debt ratio</th><th class="n">Unhedged</th><th class="n">Hedged</th><th class="n">Change</th></tr></thead>
+<tbody></tbody></table></div>
+
+<div class="bigresult" id="big4"></div>
+
+<p class="charttitle">Firm value with and without hedging</p>
+<p class="chartsub">Hedging lowers the distress curve. The optimum moves right, to more debt and a higher value.</p>
+<div class="chartbox wide" id="ch4"></div>
+<div class="legend"><span><span class="sw dash"></span>V<sub>U</sub> + PV(tax shield)</span><span><span class="sw" style="background:var(--ink)"></span>Firm value, unhedged</span><span><span class="sw" style="background:var(--c1);height:4px"></span>Firm value, hedged</span></div>
+
+<div class="grid2">
+  <div>
+    <p class="charttitle">Why it works: the EBIT distribution</p>
+    <p class="chartsub" id="ch4dsub">The vertical line is the interest bill at your debt ratio. Area to its left = probability of distress.</p>
+    <div class="chartbox" id="ch4d"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--ink)"></span>Unhedged EBIT</span><span><span class="sw" style="background:var(--c1)"></span>Hedged EBIT</span><span><span class="sw" style="background:var(--loss)"></span>Interest</span></div>
+  </div>
+  <div>
+    <p class="charttitle">Expected ROE with and without hedging</p>
+    <p class="chartsub">Dots mark each optimum.</p>
+    <div class="chartbox" id="ch4r"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--ink)"></span>Unhedged</span><span><span class="sw" style="background:var(--c1)"></span>Hedged</span></div>
+  </div>
+</div>
+
+<div class="callout key" id="explain4"></div>
+
+<div class="stepout">
+<p><span class="tg">What we did</span>We reduced EBIT volatility with a hedging programme and recomputed the trade-off.</p>
+<ul>
+<li>Hedging narrows the EBIT distribution, so a given interest bill is less likely to go unpaid.</li>
+<li>The kick-in point and the optimal debt ratio move to the right: the company can <b>substitute hedging for equity</b>.</li>
+<li>More debt means more tax shield and, as long as ROA &gt; r<sub>D</sub>, a higher ROE at the optimum.</li>
+</ul>
+<p><span class="tg">Caveats</span>Hedging is not free, and only part of the risk is hedgeable. Higher ROE at the optimum does not mean shareholders are “richer for free”: they carry more financial risk per euro of equity. The value gain comes only from the extra tax shield net of distress and hedging costs. Over-hedging (hedging cash flows that never come) adds risk instead of removing it.</p>
+</div>
+
+<!-- ========== 5 ========== -->
+<h2><span class="stepno">5</span>Evidence: German companies (Bock, 2013)</h2>
+<div class="stepin">
+<p><span class="tg">What we do</span>Compare the model with real data from Bock (2013), who surveyed risk managers and finance executives of companies in the DAX, MDAX, SDAX and TecDAX.</p>
+<p><span class="tg">Why</span>The model says hedging should go together with higher debt. Does it in practice?</p>
+<p><span class="tg">What you will learn</span>What the evidence shows and where the model and the data differ.</p>
+</div>
+
+<p>Bock scored 48 companies on eight elements of risk management (maximum 40 points). Companies with at least 75% of the maximum score form the group with <b>more extensive</b> risk management (34 companies); the rest form the group with <b>less extensive</b> risk management (14 companies).</p>
+
+<div class="tblwrap"><table>
+<thead><tr><th>Mean values (Bock 2013, Table 4)</th><th class="n">More extensive<br>risk management</th><th class="n">Less extensive<br>risk management</th><th class="n">p-value</th><th>Trade-off reading</th></tr></thead>
+<tbody>
+<tr class="hl"><td>Debt ratio (total debt ÷ total assets)</td><td class="n">0.67</td><td class="n">0.52</td><td class="n">0.001</td><td>More risk management, more debt</td></tr>
+<tr><td>EBIT volatility</td><td class="n">0.48</td><td class="n">1.01</td><td class="n">0.002</td><td>Roughly half the volatility (our hedge default)</td></tr>
+<tr><td>Cash-flow volatility</td><td class="n">0.48</td><td class="n">1.16</td><td class="n">0.006</td><td>Smoother cash flows</td></tr>
+<tr><td>Debt maturity (long-term debt ÷ total assets)</td><td class="n">0.34</td><td class="n">0.20</td><td class="n">0.001</td><td>Longer debt: less refinancing risk</td></tr>
+<tr><td>Cash ratio</td><td class="n">0.27</td><td class="n">0.68</td><td class="n">0.018</td><td>Less need for a cash buffer</td></tr>
+<tr><td>Interest coverage ratio</td><td class="n">6.15</td><td class="n">6.74</td><td class="n">0.874</td><td>Lower, but not significant</td></tr>
+</tbody></table></div>
+<p class="muted" style="font-size:.9rem">Group comparison with Wilcoxon rank-sum tests. Derivatives users (40 companies) vs. non-users (8) show the same direction for the debt ratio (0.65 vs. 0.52, p = 0.068).</p>
+
+<div class="grid2">
+<div>
+<p class="charttitle">Debt ratios: data and model</p>
+<p class="chartsub">Model bars update with your inputs above.</p>
+<div class="chartbox" id="ch5"></div>
+</div>
+<div>
+<h3 style="margin-top:18px">The regression</h3>
+<p>Bock regresses the debt ratio on the risk-management score (scaled 0 to 1) and controls (Table 7):</p>
+<div class="formula" style="white-space:normal">Debt ratio = 0.539 + <b>0.281</b>·RM score − 0.195·Asset tangibility − 0.043·Market-to-book + …</div>
+<p>The risk-management coefficient is positive and significant at 5% (t = 2.36). Read it like this: a company that moves from a risk-management score of 50% to 90% has, on average, a debt ratio about <b class="mono">0.281 × 0.40 ≈ 11</b> percentage points higher. The negative market-to-book coefficient fits trade-off theory too: firms whose value lies in growth options (which are lost in distress) borrow less.</p>
+</div>
+</div>
+
+<div class="callout warn" id="explain5"></div>
+
+<div class="stepout">
+<p><span class="tg">What we learned</span>Companies with more extensive risk management have lower EBIT and cash-flow volatility and higher debt ratios, just as the model predicts: risk management works as a substitute for equity and raises debt capacity.</p>
+<p><span class="tg">Caveats</span>The study shows a correlation in a small sample (48 firms) from one survey. Large companies both hedge more and borrow more; size and other differences may drive part of the result. The model is not calibrated to these firms; compare the direction, not the exact numbers.</p>
+</div>
+
+<!-- ========== 6 ========== -->
+<h2><span class="stepno">6</span>Try this</h2>
+<p>Each button changes the inputs on the whole page. Then scroll up and look at the charts, or read the note.</p>
+<div class="btnrow" id="presets">
+  <button class="btn on" data-p="base">Start values</button>
+  <button class="btn" data-p="lowprof">Low profitability (EBIT 70)</button>
+  <button class="btn" data-p="hightax">High tax rate (40%)</button>
+  <button class="btn" data-p="notax">No taxes</button>
+  <button class="btn" data-p="risky">Risky firm (kick-in 20%)</button>
+  <button class="btn" data-p="painful">Very costly distress (L = 250)</button>
+  <button class="btn" data-p="nohedge">No hedging</button>
+  <button class="btn" data-p="costly">Expensive hedging (cost 10)</button>
+</div>
+<div class="callout warn" id="presetnote"></div>
+
+<!-- ========== 7 ========== -->
+<h2><span class="stepno">7</span>Check yourself</h2>
+<div id="checks"></div>
+
+<h3>Key points</h3>
+<ul class="takeaways">
+<li>The tax shield per year is <b>tax rate × interest</b>. It makes the pie for shareholders and creditors bigger, because the state takes less.</li>
+<li>Debt raises ROE only if the business earns more than the interest rate (ROA &gt; r<sub>D</sub>).</li>
+<li>Costs of financial distress grow faster than the tax shield at high debt ratios. The optimum is where the marginal cost equals the marginal benefit: firm value is highest and WACC lowest.</li>
+<li>Hedging lowers cash-flow volatility and therefore expected distress costs. The optimal debt ratio, the tax shield and the ROE at the optimum rise.</li>
+<li>German evidence (Bock, 2013): firms with more extensive risk management have lower volatility and higher debt ratios (0.67 vs. 0.52).</li>
+</ul>
+
+<footer>
+<p>Source: own calculation. Step 2 is aligned with the course Excel file, sheet “1.9.2 Trade-off Theory”. Steps 3–4 use a stylised model (normally distributed EBIT, distress whenever EBIT &lt; interest, perpetual constant debt ratio). All numbers are deterministic; no random draws.</p>
+<ol>
+<li>Bock, J. M. (2013). Evidence from German companies of effects of corporate risk management on capital structure decisions. <i>Journal of Applied Corporate Finance</i>, 25(4), 97–103.</li>
+<li>Harris, R. S., &amp; Pringle, J. J. (1985). Risk-adjusted discount rates: Extensions from the average-risk case. <i>Journal of Financial Research</i>, 8(3), 237–244.</li>
+<li>Kraus, A., &amp; Litzenberger, R. H. (1973). A state-preference model of optimal financial leverage. <i>Journal of Finance</i>, 28(4), 911–922.</li>
+<li>Modigliani, F., &amp; Miller, M. H. (1963). Corporate income taxes and the cost of capital: A correction. <i>American Economic Review</i>, 53(3), 433–443.</li>
+<li>Smith, C. W., &amp; Stulz, R. M. (1985). The determinants of firms’ hedging policies. <i>Journal of Financial and Quantitative Analysis</i>, 20(4), 391–405.</li>
+</ol>
+</footer>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const Z95=1.6448536269514722;           // 1-in-20 bad year: 5% quantile of N(0,1)
+const BASE={K:1000,mu:100,rD:0.08,t:0.25,d:0.70,kick:0.40,L:100,rU:0.075,h:1.0,e:0.50,ch:1.0};
+const S={view:'value'};
+
+/* ---------- maths ---------- */
+function erf(x){ // Abramowitz & Stegun 7.1.26, |error| < 1.5e-7
+  const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+  return s*y;}
+const Phi=x=>0.5*(1+erf(x/Math.SQRT2));
+const pdf=x=>Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI);
+const sigH=hed=>Math.max(1e-6,S.sig*(1-(hed?S.h*S.e:0)));
+function model(d,hed,noDistress){
+  const s=sigH(hed),D=d*S.K,E=(1-d)*S.K,I=S.rD*D;
+  const z=(I-S.mu)/s,p=noDistress?0:Phi(z),C=p*S.L,H=hed?S.h*S.ch:0;
+  const EBT=S.mu-C-H-I,tax=S.t*EBT,NI=EBT-tax,Tot=NI+I,V=Tot/S.rU;
+  const dPVC=noDistress?0:(1-S.t)/S.rU*S.L*pdf(z)*S.rD*S.K/s; // d PV(CFD) / d(debt ratio)
+  return {d,s,D,E,I,p,C,H,EBT,tax,NI,ROE:E>0?NI/E:NaN,Tot,V,TS:S.t*I,PVTS:S.t*I/S.rU,PVC:C*(1-S.t)/S.rU,PVH:H*(1-S.t)/S.rU,WACC:S.mu*(1-S.t)/V,dPVC};
+}
+const VU0=()=>S.mu*(1-S.t)/S.rU;
+const MB=()=>S.t*S.rD*S.K/S.rU;           // d PV(TS) / d(debt ratio)
+const GRID=Array.from({length:381},(_,i)=>i*0.0025); // 0 … 95 %
+function curve(hed,noD){return GRID.map(d=>model(d,hed,noD));}
+function optimum(arr){let b=arr[0];for(const r of arr)if(r.V>b.V+1e-9)b=r;return b;}
+const kickOf=s=>S.rD*S.K>0?(S.mu-Z95*s)/(S.rD*S.K):Infinity;
+
+/* ---------- formatting ---------- */
+const nf=(x,dp=1)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:dp}):'–';
+const nf0=x=>isFinite(x)?Math.round(x).toLocaleString('en-US'):'–';
+const pc=(x,dp=1)=>isFinite(x)?(x*100).toFixed(dp)+'%':'–';
+const pp=(x,dp=0)=>(x>=0?'+':'−')+Math.abs(x*100).toFixed(dp)+' pp';
+const sg=(x,dp=0)=>(x>=0?'+':'−')+nf(Math.abs(x),dp);
+const kickTxt=k=>!isFinite(k)?'never':k<0?'0% (even without debt)':k>0.95?'beyond 95%':pc(k,0);
+const optTxt=o=>o.d>=0.9499?'≥ 95% (corner)':pc(o.d,1);
+
+/* ---------- SVG chart ---------- */
+function niceStep(span,n){const s0=span/n,mag=10**Math.floor(Math.log10(s0)),e=s0/mag;return mag*(e>=7.5?10:e>=3.5?5:e>=1.5?2:1);}
+function niceRange(lo,hi,n=5){if(!isFinite(lo)||!isFinite(hi))return[0,1];if(hi-lo<1e-9){const a=Math.abs(hi)||1;lo-=a*0.05;hi+=a*0.05;}
+  const st=niceStep(hi-lo,n);return[Math.floor(lo/st-1e-9)*st,Math.ceil(hi/st+1e-9)*st];}
+function chart(id,o){
+  const W=o.w||560,H=o.h||330,m={l:o.ml||60,r:o.mr||20,t:18,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const X=v=>m.l+(v-o.x0)/(o.x1-o.x0)*iw,Y=v=>m.t+(1-(v-o.y0)/(o.y1-o.y0))*ih;
+  const cy=v=>Math.max(-2000,Math.min(2000,Y(v)));
+  const path=pts=>{let s='',pen=false;for(const [x,y] of pts){if(!isFinite(y)){pen=false;continue;}s+=(pen?'L':'M')+X(x).toFixed(1)+','+cy(y).toFixed(1);pen=true;}return s;};
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||''}"><defs><clipPath id="cp-${id}"><rect x="${m.l}" y="${m.t-2}" width="${iw}" height="${ih+4}"/></clipPath></defs>`;
+  const st=niceStep(o.y1-o.y0,o.yn||5);
+  for(let v=Math.ceil(o.y0/st-1e-9)*st;v<=o.y1+1e-9;v+=st){const y=Y(v);
+    s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y}" y2="${y}" stroke="${Math.abs(v)<st*1e-6?'#b8c0ca':'#eef1f4'}"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="12">${o.yf(v)}</text>`;}
+  for(const v of o.xt){const x=X(v);s+=`<line x1="${x}" x2="${x}" y1="${m.t+ih}" y2="${m.t+ih+5}" stroke="#b8c0ca"/><text x="${x}" y="${m.t+ih+19}" text-anchor="middle" font-size="12">${o.xf(v)}</text>`;}
+  s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="#b8c0ca"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${m.t+ih}" stroke="#b8c0ca"/>`;
+  if(o.xl)s+=`<text x="${m.l+iw/2}" y="${H-6}" text-anchor="middle" font-size="13">${o.xl}</text>`;
+  if(o.yl)s+=`<text transform="translate(14,${m.t+ih/2}) rotate(-90)" text-anchor="middle" font-size="13">${o.yl}</text>`;
+  s+=`<g clip-path="url(#cp-${id})">`;
+  for(const a of o.areas||[]){const up=a.u.filter(p=>isFinite(p[1])),lo=a.l.filter(p=>isFinite(p[1]));
+    s+=`<path d="${path(up)}L${lo.slice().reverse().map(([x,y])=>X(x).toFixed(1)+','+cy(y).toFixed(1)).join('L')}Z" fill="${a.fill}" opacity="${a.op||0.2}" stroke="none"/>`;}
+  for(const h of o.hl||[])s+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.col}" stroke-width="${h.w||1.5}" ${h.dash?`stroke-dasharray="${h.dash}"`:''}/>`;
+  for(const l of o.lines||[])s+=`<path d="${path(l.pts)}" fill="none" stroke="${l.col}" stroke-width="${l.w||2}" ${l.dash?`stroke-dasharray="${l.dash}"`:''} stroke-linejoin="round"/>`;
+  s+='</g>';
+  for(const v of o.vl||[]){if(!isFinite(v.x)||v.x<o.x0||v.x>o.x1)continue;const x=X(v.x);
+    s+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ih}" stroke="${v.col}" stroke-width="${v.w||1.3}" stroke-dasharray="${v.dash||'4 4'}"/>`;
+    if(v.lab){const right=v.side?v.side==='right':x<m.l+iw*0.72;s+=`<text x="${x+(right?6:-6)}" y="${m.t+12+(v.dy||0)}" text-anchor="${right?'start':'end'}" font-size="12" font-weight="600" style="fill:${v.col}">${v.lab}</text>`;}}
+  for(const d of o.dots||[]){if(!isFinite(d.y)||d.y<o.y0||d.y>o.y1)continue;
+    s+=`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${d.r||5.5}" fill="${d.fill||d.col}" stroke="${d.col}" stroke-width="2"/>`;
+    if(d.lab)s+=`<text x="${X(d.x)+(d.dx||8)}" y="${Y(d.y)+(d.dy||-9)}" text-anchor="${d.anchor||'start'}" font-size="12" font-weight="600" style="fill:${d.col}">${d.lab}</text>`;}
+  for(const t of o.txt||[]){if(!isFinite(t.y)||t.y<o.y0||t.y>o.y1)continue;
+    s+=`<text x="${X(t.x)}" y="${Y(t.y)+(t.dy||0)}" text-anchor="${t.anchor||'end'}" font-size="12" ${t.b?'font-weight="600"':''} style="fill:${t.col}">${t.s}</text>`;}
+  $(id).innerHTML=s+'</svg>';
+}
+const XT=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9],XF=v=>Math.round(v*100)+'%';
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C={ink:'#1a2433',c1:'#1f6f8b',c2:'#c27c0e',loss:'#b3364a',grey:'#8a95a3',gain:'#2e7d4f'};
+const clampRange=(vals,lo,hi)=>{const f=vals.filter(isFinite);return niceRange(Math.max(lo,Math.min(...f)),Math.min(hi,Math.max(...f)));};
+
+/* ---------- inputs ---------- */
+const num=(id,div=1,min=-Infinity)=>{const v=parseFloat($(id).value);return isFinite(v)?Math.max(min,v)/div:null;};
+function readInputs(){
+  const K=num('in-K',1,1),mu=num('in-mu',1,0),rD=num('in-rD',100,0),t=num('in-t',100,0),L=num('in-L',1,0),rU=num('in-rU',100,0.001),
+        sig=num('in-sig',1,0.5),e=num('in-e',100,0),ch=num('in-ch',1,0);
+  if(K!==null)S.K=K; if(mu!==null)S.mu=mu; if(rD!==null)S.rD=rD; if(t!==null)S.t=Math.min(t,0.99);
+  if(L!==null)S.L=L; if(rU!==null)S.rU=rU; if(sig!==null)S.sig=sig; if(e!==null)S.e=Math.min(e,1); if(ch!==null)S.ch=ch;
+}
+function writeInputs(){
+  $('in-K').value=S.K;$('in-mu').value=S.mu;$('in-rD').value=+(S.rD*100).toFixed(3);$('in-t').value=+(S.t*100).toFixed(3);
+  $('in-L').value=S.L;$('in-rU').value=+(S.rU*100).toFixed(3);$('in-sig').value=+S.sig.toFixed(1);
+  $('in-e').value=+(S.e*100).toFixed(1);$('in-ch').value=S.ch;
+}
+function setSigFromKick(k){S.sig=Math.max(0.5,(S.mu-S.rD*S.K*k)/Z95);}
+function syncSliders(){
+  const dv=Math.round(S.d*100);
+  document.querySelectorAll('.dslider').forEach(el=>{el.value=dv;});
+  ['dv2','dv3','dv4'].forEach(id=>$(id).textContent=dv+'%');
+  const k=kickOf(S.sig);$('sl-k').value=Math.max(5,Math.min(90,Math.round((isFinite(k)?k:0.9)*100)));
+  $('kv3').textContent=kickTxt(k);
+  $('sl-h').value=Math.round(S.h*100);$('hv4').textContent=Math.round(S.h*100)+'%';
+}
+
+/* ---------- step 2 ---------- */
+function render2(){
+  const a=model(0,false,true),b=model(S.d,false,true),roa=S.mu/S.K;
+  $('d-roa').textContent=pc(roa);$('d-rd').textContent=pc(S.rD);
+  $('d-lev').innerHTML=roa>S.rD+1e-12?'<b class="pos" style="font-family:inherit">ROA &gt; r<sub>D</sub>: borrowing raises ROE</b>':roa<S.rD-1e-12?'<b class="neg" style="font-family:inherit">ROA &lt; r<sub>D</sub>: borrowing lowers ROE</b>':'<b style="font-family:inherit">ROA = r<sub>D</sub>: borrowing leaves ROE unchanged</b>';
+  $('dv2u').textContent=`debt ${nf0(b.D)} · equity ${nf0(b.E)}`;
+  $('th-b').textContent=`${Math.round((1-S.d)*100)}% equity, ${Math.round(S.d*100)}% debt`;
+  const rows=[
+    ['Total capital',a.D+a.E,b.D+b.E,'input','D7'],
+    ['Equity',a.E,b.E,'input','D8'],
+    ['Debt',a.D,b.D,'input','D9'],
+    ['EBIT',S.mu,S.mu,'input','D10'],
+    ['Debt ratio',0,S.d,'input','D11','pct'],
+    [`Interest paid (${pc(S.rD,1)} p.a.)`,a.I,b.I,'=D7*(D11*C6)','D12'],
+    ['EBT',a.EBT,b.EBT,'=D10-D12','D13'],
+    [`Tax (${pc(S.t,0)})`,a.tax,b.tax,'=D13*$D$6','D14'],
+    ['Dividend to shareholders',a.NI,b.NI,'=D13-D14','D15'],
+    ['Return on equity for shareholders',a.ROE,b.ROE,'=D15/D8','D16','pct','hl'],
+    ['Total income shareholders & creditors',a.Tot,b.Tot,'=D15+D12','D17',null,'tot'],
+    ['Tax shield',NaN,b.Tot-a.Tot,'=D17-C17','D18',null,'hl'],
+  ];
+  $('tbl2').tBodies[0].innerHTML=rows.map(([l,va,vb,f,c,fmt,cls])=>{
+    const F=v=>!isFinite(v)?'':fmt==='pct'?pc(v,1):nf(v,1);
+    return `<tr class="${cls||''}"><td>${l} <span class="cell">${c}</span></td><td class="n">${F(va)}</td><td class="n">${F(vb)}</td><td class="f">${f}</td></tr>`;}).join('');
+  $('r2-ts').textContent=nf(b.TS,1);$('r2-tss').textContent=`${pc(S.t,0)} × ${nf(b.I,1)} interest`;
+  $('r2-roea').textContent=pc(a.ROE);$('r2-roeb').textContent=pc(b.ROE);
+  $('r2-roebs').innerHTML=`${b.ROE>=a.ROE?'+':'−'}${Math.abs((b.ROE-a.ROE)*100).toFixed(1)} pp vs. Company A`;
+  // charts
+  const ds=GRID.map(d=>model(d,false,true));
+  const A0=a.Tot,top=ds.map(r=>[r.d,r.Tot]),base=ds.map(r=>[r.d,A0]);
+  const [y0,y1]=niceRange(A0-(ds[ds.length-1].Tot-A0)*0.25,ds[ds.length-1].Tot);
+  chart('ch2a',{x0:0,x1:0.95,y0,y1,xt:XT,xf:XF,yf:v=>nf(v,1),xl:'Debt ratio',yl:'Income per year',
+    areas:[{u:top,l:base,fill:C.c2,op:0.22}],
+    lines:[{pts:base,col:C.grey,dash:'6 4',w:1.8},{pts:top,col:C.c2,w:2.5}],
+    vl:[{x:S.d,col:C.ink,dash:'2 4'}],
+    dots:[{x:S.d,y:b.Tot,col:C.c2,fill:'#fff',lab:`tax shield ${nf(b.TS,1)}`,anchor:S.d>0.6?'end':'start',dx:S.d>0.6?-10:10,dy:-10},{x:0,y:A0,col:C.grey,fill:'#fff',r:4.5}],
+    aria:'Total income to investors versus debt ratio'});
+  const ro=ds.map(r=>[r.d,r.ROE]),[ry0,ry1]=clampRange(ro.map(p=>p[1]).concat([0]),-0.3,0.6);
+  chart('ch2b',{x0:0,x1:0.95,y0:ry0,y1:ry1,xt:XT,xf:XF,yf:v=>pc(v,0),xl:'Debt ratio',yl:'Return on equity',
+    hl:[{y:a.ROE,col:C.grey,dash:'6 4'}],lines:[{pts:ro,col:C.c1,w:2.5}],
+    dots:[{x:S.d,y:b.ROE,col:C.c1,lab:pc(b.ROE),dx:-10,dy:-10,anchor:'end'}],aria:'ROE versus debt ratio'});
+  const DE=b.E>0?b.D/b.E:NaN;
+  $('explain2').innerHTML=`<span class="lab">With your numbers</span><p>The factory earns ROA = <b class="mono">${pc(roa)}</b> before tax and the lenders charge r<sub>D</sub> = <b class="mono">${pc(S.rD)}</b>. ${roa>S.rD?`Every euro borrowed earns ${pc(roa)} and costs ${pc(S.rD)}; the difference goes to the shareholders, so ROE <b class="pos">rises</b> with debt.`:roa<S.rD?`Every euro borrowed earns only ${pc(roa)} but costs ${pc(S.rD)}; the shareholders pay the difference, so ROE <b class="neg">falls</b> with debt, although the tax shield is still positive.`:'Borrowing earns exactly what it costs, so ROE does not change.'}</p>
+  <div class="formula">ROE = (1 − ${nf(S.t,2)}) × [ ${pc(roa)} + (${pc(roa)} − ${pc(S.rD)}) × ${nf(b.D,0)}/${nf(b.E,0)} ] = <b>${pc(b.ROE)}</b></div>
+  <p>The tax shield is <b class="mono">${pc(S.t,0)} × ${nf(b.I,1)} = ${nf(b.TS,1)}</b> per year. ${S.t===0?'With no taxes, there is no tax shield: total income is the same for both companies, exactly as in Modigliani &amp; Miller (1958).':'Total income to all investors is higher by exactly this amount: the state takes less, investors keep more.'}</p>`;
+}
+
+/* ---------- step 3 ---------- */
+function render3(){
+  const vu=VU0(),U=curve(false),T=curve(false,true),o=optimum(U),m=model(S.d,false),mt=model(S.d,false,true),k=kickOf(S.sig);
+  $('d-vu').textContent=nf0(vu);$('d-bad').textContent=nf(S.mu-Z95*S.sig,1);
+  $('r3-ts').textContent=nf0(m.PVTS);$('r3-tss').textContent=`tax shield ${nf(m.TS,1)} per year ÷ ${pc(S.rU)}`;
+  $('r3-cfd').textContent=nf0(m.PVC);$('r3-cfds').textContent=`p(distress) ${pc(m.p)} × L ${nf0(S.L)} = ${nf(m.C,1)} per year`;
+  $('r3-v').textContent=nf0(m.V);$('r3-vs').textContent=`${nf0(vu)} + ${nf0(m.PVTS)} − ${nf0(m.PVC)}`;
+  $('r3-roe').textContent=pc(m.ROE);$('r3-roes').textContent=`without distress costs: ${pc(mt.ROE)}`;
+  $('b3-d').textContent=optTxt(o);$('b3-v').textContent=nf0(o.V);$('b3-w').textContent=pc(o.WACC,2);$('b3-roe').textContent=pc(o.ROE);
+  const vl=[{x:k,col:C.loss,lab:'costs kick in '+pc(k,0),side:k>o.d-0.12?'left':'right'},{x:o.d,col:C.ink,dash:'2 3',lab:'optimum '+pc(o.d,0),dy:16}];
+  if(S.view==='value'){
+    const top=T.map(r=>[r.d,r.V]),low=U.map(r=>[r.d,r.V]);
+    const [y0,y1]=niceRange(Math.max(Math.min(...low.map(p=>p[1])),vu-(top[top.length-1][1]-vu)*1.2),Math.max(top[top.length-1][1],o.V));
+    chart('ch3',{w:960,h:400,x0:0,x1:0.95,y0,y1,xt:XT,xf:XF,yf:v=>nf0(v),xl:'Debt ratio (leverage)',yl:'Firm value',
+      areas:[{u:top,l:low,fill:C.loss,op:0.16}],
+      lines:[{pts:[[0,vu],[0.95,vu]],col:C.grey,dash:'6 4',w:1.6},{pts:top,col:C.c2,w:2},{pts:low,col:C.ink,w:3}],
+      vl,dots:[{x:o.d,y:o.V,col:C.ink,r:6},{x:S.d,y:m.V,col:C.ink,fill:'#fff',lab:'you',dx:0,dy:22,anchor:'middle'}],
+      txt:[{x:0.94,y:top[top.length-1][1],s:'V<tspan dy="3" font-size="9">U</tspan><tspan dy="-3"> + PV(tax shield)</tspan>',col:C.c2,dy:-8,b:1},
+           {x:0.12,y:vu,s:'firm value with 100% equity',col:C.grey,dy:16,anchor:'start'}],
+      aria:'Firm value versus debt ratio'});
+    $('ch3sub').textContent='Firm value for every debt ratio. Red area = what distress costs take away from the tax shield.';
+    $('lg3').innerHTML='<span><span class="sw dash"></span>Firm value, 100% equity</span><span><span class="sw" style="background:var(--c2)"></span>+ tax advantage of debt</span><span><span class="sw box" style="background:var(--loss);opacity:.35"></span>Costs of financial distress</span><span><span class="sw" style="background:var(--ink);height:4px"></span>Firm value (levered)</span>';
+  }else{
+    const w=U.map(r=>[r.d,r.WACC]),wt=T.map(r=>[r.d,r.WACC]);
+    const [y0,y1]=niceRange(Math.min(...wt.map(p=>p[1])),Math.min(Math.max(...w.map(p=>p[1]).filter(isFinite)),S.rU*1.35+0.002));
+    chart('ch3',{w:960,h:400,x0:0,x1:0.95,y0,y1,xt:XT,xf:XF,yf:v=>pc(v,2),xl:'Debt ratio (leverage)',yl:'Cost of capital (WACC)',
+      areas:[{u:w,l:wt,fill:C.loss,op:0.16}],
+      lines:[{pts:[[0,S.rU],[0.95,S.rU]],col:C.grey,dash:'6 4',w:1.6},{pts:wt,col:C.c2,w:2},{pts:w,col:C.ink,w:3}],
+      vl,dots:[{x:o.d,y:o.WACC,col:C.ink,r:6},{x:S.d,y:m.WACC,col:C.ink,fill:'#fff',lab:'you',dx:0,dy:-12,anchor:'middle'}],
+      txt:[{x:0.94,y:wt[wt.length-1][1],s:'tax advantage only',col:C.c2,dy:16,b:1},{x:0.12,y:S.rU,s:'r<tspan dy="3" font-size="9">U</tspan><tspan dy="-3"> = WACC with 100% equity</tspan>',col:C.grey,dy:16,anchor:'start'}],
+      aria:'WACC versus debt ratio'});
+    $('ch3sub').textContent='WACC = after-tax operating profit ÷ firm value. The U-shape mirrors the hump in firm value; the lowest point is the same optimum.';
+    $('lg3').innerHTML='<span><span class="sw dash"></span>r<sub>U</sub> (100% equity)</span><span><span class="sw" style="background:var(--c2)"></span>WACC with tax advantage only</span><span><span class="sw box" style="background:var(--loss);opacity:.35"></span>Effect of distress costs</span><span><span class="sw" style="background:var(--ink);height:4px"></span>WACC</span>';
+  }
+  // marginal
+  const mb=MB()*0.01,mc=U.map(r=>[r.d,r.dPVC*0.01]);
+  const [my0,my1]=niceRange(0,Math.min(Math.max(...mc.map(p=>p[1])),mb*3.2));
+  chart('ch3m',{x0:0,x1:0.95,y0:Math.min(0,my0),y1:my1,xt:XT,xf:XF,yf:v=>nf(Math.abs(v)<1e-9?0:v,1),xl:'Debt ratio',yl:'Value per +1 pp of debt',
+    lines:[{pts:[[0,mb],[0.95,mb]],col:C.c2,w:2.5},{pts:mc,col:C.loss,w:2.5}],
+    vl:[{x:o.d,col:C.ink,dash:'2 3',lab:'optimum'}],dots:[{x:o.d,y:mb,col:C.ink,r:5}],aria:'Marginal tax benefit and marginal distress cost'});
+  // ROE
+  const r1=U.map(r=>[r.d,r.ROE]),r0=T.map(r=>[r.d,r.ROE]);
+  const [ry0,ry1]=clampRange(r1.map(p=>p[1]).concat(r0.map(p=>p[1])).concat([0]),-0.15,Math.max(0.2,o.ROE*1.6));
+  chart('ch3r',{x0:0,x1:0.95,y0:ry0,y1:ry1,xt:XT,xf:XF,yf:v=>pc(v,0),xl:'Debt ratio',yl:'Expected ROE',
+    lines:[{pts:r0,col:C.grey,dash:'6 4',w:1.8},{pts:r1,col:C.ink,w:2.5}],vl:[{x:o.d,col:C.ink,dash:'2 3'}],
+    dots:[{x:o.d,y:o.ROE,col:C.ink,lab:'at optimum '+pc(o.ROE),dx:-8,anchor:'end'}],aria:'ROE versus debt ratio'});
+  // explanation
+  const marg=m.dPVC*0.01,gap=m.V-o.V;
+  let txt=`<span class="lab">Reading the chart</span><p>Costs of financial distress kick in at a debt ratio of <b class="mono">${kickTxt(k)}</b>: from there on, a bad year (EBIT ≤ ${nf(S.mu-Z95*S.sig,1)}, once in 20 years) cannot cover the interest. The optimum lies at <b class="mono">${optTxt(o)}</b>, where one more percentage point of debt adds <b class="mono">${nf(mb,2)}</b> of tax-shield value and costs just as much in extra expected distress.</p>`;
+  if(Math.abs(S.d-o.d)<0.006) txt+=`<p>Your debt ratio of ${pc(S.d,0)} is at the optimum.</p>`;
+  else if(S.d>o.d) txt+=`<p>At your debt ratio of <b>${pc(S.d,0)}</b>, the probability of distress is ${pc(m.p)}. One more point of debt would add ${nf(mb,2)} in tax-shield value but ${nf(marg,2)} in distress costs. The company has <b class="neg">too much debt</b>: moving to the optimum would raise firm value by ${nf0(-gap)}.</p>`;
+  else txt+=`<p>At your debt ratio of <b>${pc(S.d,0)}</b>, one more point of debt adds ${nf(mb,2)} in tax-shield value but only ${nf(marg,2)} in distress costs. The company has <b class="neg">too little debt</b>: moving to the optimum would raise firm value by ${nf0(-gap)}.</p>`;
+  if(S.t===0) txt+=`<p><b>No taxes:</b> debt has no advantage left, only the distress cost. The optimum is (close to) 0% debt.</p>`;
+  if(S.L===0) txt+=`<p><b>No distress costs:</b> nothing holds debt back; the optimum runs to the edge of the chart, exactly the problem of step 2.</p>`;
+  $('explain3').innerHTML=txt;
+  return o;
+}
+
+/* ---------- step 4 ---------- */
+function render4(oU){
+  const U=curve(false),Hc=curve(true),T=curve(false,true),oH=optimum(Hc),vu=VU0();
+  const sU=sigH(false),sHd=sigH(true),kU=kickOf(sU),kH=kickOf(sHd),mU=model(S.d,false),mH=model(S.d,true);
+  $('d4-s').textContent=`${nf(sU,1)} → ${nf(sHd,1)}`;$('d4-k').textContent=`${kickTxt(kU)} → ${kickTxt(kH)}`;
+  $('d4-p').textContent=`${pc(mU.p)} → ${pc(mH.p)}`;
+  const rows=[
+    ['Optimal debt ratio',optTxt(oU),optTxt(oH),pp(oH.d-oU.d,1),'hl'],
+    ['Distress costs kick in at',kickTxt(kU),kickTxt(kH),isFinite(kH-kU)?pp(kH-kU):''],
+    ['EBIT volatility σ',nf(sU,1),nf(sHd,1),sg(sHd-sU,1)],
+    ['Probability of distress',pc(oU.p),pc(oH.p),pp(oH.p-oU.p,1)],
+    ['Interest paid per year',nf(oU.I,1),nf(oH.I,1),sg(oH.I-oU.I,1)],
+    ['Tax shield per year',nf(oU.TS,1),nf(oH.TS,1),sg(oH.TS-oU.TS,1),'hl'],
+    ['PV of tax shields',nf0(oU.PVTS),nf0(oH.PVTS),sg(oH.PVTS-oU.PVTS)],
+    ['PV of distress costs',nf0(oU.PVC),nf0(oH.PVC),sg(oH.PVC-oU.PVC)],
+    ['PV of hedging costs',nf0(oU.PVH),nf0(oH.PVH),sg(oH.PVH-oU.PVH)],
+    ['Firm value',nf0(oU.V),nf0(oH.V),sg(oH.V-oU.V),'tot'],
+    ['WACC',pc(oU.WACC,2),pc(oH.WACC,2),pp(oH.WACC-oU.WACC,2)],
+    ['Expected ROE for shareholders',pc(oU.ROE),pc(oH.ROE),pp(oH.ROE-oU.ROE,1),'hl'],
+  ];
+  $('tbl4').tBodies[0].innerHTML=rows.map(([l,a,b,c,cls])=>`<tr class="${cls||''}"><td>${l}</td><td class="n">${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`).join('');
+  $('big4').innerHTML=`<div><div class="lab">Optimal debt ratio</div><div class="val">${pc(oU.d,0)} <span class="arrow">→</span> <span style="color:var(--c1)">${pc(oH.d,0)}</span></div></div>
+    <div><div class="lab">Firm value</div><div class="val">${nf0(oU.V)} <span class="arrow">→</span> <span style="color:var(--c1)">${nf0(oH.V)}</span></div></div>
+    <div><div class="lab">Expected ROE at the optimum</div><div class="val">${pc(oU.ROE)} <span class="arrow">→</span> <span style="color:var(--c1)">${pc(oH.ROE)}</span></div></div>`;
+  const top=T.map(r=>[r.d,r.V]),lu=U.map(r=>[r.d,r.V]),lh=Hc.map(r=>[r.d,r.V]);
+  const [y0,y1]=niceRange(Math.max(Math.min(...lu.map(p=>p[1])),vu-(top[top.length-1][1]-vu)*1.2),Math.max(top[top.length-1][1],oH.V));
+  chart('ch4',{w:960,h:400,x0:0,x1:0.95,y0,y1,xt:XT,xf:XF,yf:v=>nf0(v),xl:'Debt ratio (leverage)',yl:'Firm value',
+    areas:[{u:lh,l:lu,fill:C.c1,op:0.12}],
+    lines:[{pts:[[0,vu],[0.95,vu]],col:'#c4cbd3',dash:'6 4',w:1.2},{pts:top,col:C.grey,dash:'6 4',w:1.8},{pts:lu,col:C.ink,w:2.5},{pts:lh,col:C.c1,w:3.5}],
+    vl:[{x:oU.d,col:C.ink,dash:'2 3',lab:'optimum unhedged '+pc(oU.d,0)},{x:oH.d,col:C.c1,dash:'2 3',lab:'optimum hedged '+pc(oH.d,0),dy:16}],
+    dots:[{x:oU.d,y:oU.V,col:C.ink,r:6},{x:oH.d,y:oH.V,col:C.c1,r:6.5}],aria:'Firm value with and without hedging'});
+  // EBIT distribution
+  const lo=S.mu-4.2*sU,hi=S.mu+4.2*sU,n=240,xs=Array.from({length:n+1},(_,i)=>lo+(hi-lo)*i/n);
+  const fU=xs.map(x=>[x,pdf((x-S.mu)/sU)/sU]),fH=xs.map(x=>[x,pdf((x-S.mu)/sHd)/sHd]);
+  const I=mU.I,cut=(a,s)=>{const r=a.filter(p=>p[0]<=I);if(I>lo&&I<hi)r.push([I,pdf((I-S.mu)/s)/s]);return r.length?r:[[lo,0]];};
+  const ymax=Math.min(Math.max(...fH.map(p=>p[1])),Math.max(...fU.map(p=>p[1]))*4)*1.08;
+  chart('ch4d',{x0:lo,x1:hi,y0:0,y1:ymax,xt:niceTicksX(lo,hi),xf:v=>nf0(v),yf:()=>'',ml:20,xl:'EBIT in one year',
+    areas:[{u:cut(fU,sU),l:cut(fU,sU).map(p=>[p[0],0]),fill:C.loss,op:0.25},{u:cut(fH,sHd),l:cut(fH,sHd).map(p=>[p[0],0]),fill:C.c1,op:0.45}],
+    lines:[{pts:fU,col:C.ink,w:2},{pts:fH,col:C.c1,w:2.5}],
+    vl:[{x:I,col:C.loss,dash:'0',w:2,lab:`interest ${nf(I,0)}`},{x:S.mu,col:C.grey,dash:'2 4'}],aria:'EBIT distribution with and without hedging'});
+  $('ch4dsub').textContent=`The red line is the interest bill at your debt ratio (${pc(S.d,0)}): ${nf(I,1)}. Shaded = probability of distress: ${pc(mU.p)} unhedged, ${pc(mH.p)} hedged.`;
+  // ROE
+  const ru=U.map(r=>[r.d,r.ROE]),rh=Hc.map(r=>[r.d,r.ROE]);
+  const [ry0,ry1]=clampRange(ru.map(p=>p[1]).concat(rh.map(p=>p[1])).concat([0]),-0.15,Math.max(0.2,oH.ROE*1.6));
+  chart('ch4r',{x0:0,x1:0.95,y0:ry0,y1:ry1,xt:XT,xf:XF,yf:v=>pc(v,0),xl:'Debt ratio',yl:'Expected ROE',
+    lines:[{pts:ru,col:C.ink,w:2},{pts:rh,col:C.c1,w:2.8}],
+    dots:[{x:oU.d,y:oU.ROE,col:C.ink,lab:pc(oU.ROE),dx:0,dy:22,anchor:'middle'},{x:oH.d,y:oH.ROE,col:C.c1,lab:pc(oH.ROE),dx:-8,anchor:'end'}],aria:'ROE with and without hedging'});
+  // text
+  let t='';
+  if(S.h===0||S.e===0) t=`<span class="lab">No hedging effect</span><p>With a hedge ratio of ${pc(S.h,0)} and a hedgeable share of ${pc(S.e,0)}, the volatility does not change, so both curves are the same. Move the blue slider.</p>`;
+  else{
+    t=`<span class="lab">What hedging does here</span><p>Hedging ${pc(S.h,0)} of the hedgeable risk cuts EBIT volatility from ${nf(sU,1)} to ${nf(sHd,1)}. A bad year is now less bad, so distress costs kick in at ${kickTxt(kH)} instead of ${kickTxt(kU)}. The company can carry <b>${pp(oH.d-oU.d,0)}</b> more debt at the optimum, earns <b>${sg(oH.TS-oU.TS,1)}</b> more tax shield per year and its shareholders expect an ROE of <b>${pc(oH.ROE)}</b> instead of ${pc(oU.ROE)}.</p>`;
+    if(oH.V<oU.V-0.5) t+=`<p class="neg"><b>Careful:</b> with a hedging cost of ${nf(S.ch,1)} per year, the programme costs more than it saves. Firm value is <b>lower</b> with hedging (${nf0(oH.V)} vs. ${nf0(oU.V)}). Hedging creates value only if the distress costs it avoids, plus the extra tax shield, exceed its cost.</p>`;
+    else t+=`<p>Firm value rises by ${nf0(oH.V-oU.V)}: the extra tax shield and the lower distress costs are worth more than the hedging cost (PV ${nf0(oH.PVH)}).</p>`;
+    if(S.mu/S.K<S.rD) t+=`<p><b>Note:</b> ROA (${pc(S.mu/S.K)}) is below the interest rate (${pc(S.rD)}), so extra debt does not raise ROE here. Hedging can still raise firm value through the tax shield.</p>`;
+  }
+  $('explain4').innerHTML=t;
+  return oH;
+}
+function niceTicksX(lo,hi){const st=niceStep(hi-lo,6),a=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)a.push(+v.toFixed(8));return a;}
+
+/* ---------- step 5 ---------- */
+function render5(oU,oH){
+  const bars=[['Bock: less extensive risk management',0.52,'#c4cbd3'],['Bock: more extensive risk management',0.67,'#8a95a3'],['Model: optimum unhedged',oU.d,C.ink],['Model: optimum hedged',oH.d,C.c1]];
+  const W=520,H=230,l=12,r=60,bh=30,gap=22,iw=W-l-r;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Debt ratios, data versus model">`;
+  [0,.25,.5,.75,1].forEach(v=>{const x=l+v*iw;s+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-22}" stroke="#eef1f4"/><text x="${x}" y="${H-6}" text-anchor="middle" font-size="12">${v*100}%</text>`;});
+  bars.forEach(([lab,v,col],i)=>{const y=6+i*(bh+gap)+14;const w=Math.max(1,Math.min(1,v)*iw);
+    s+=`<text x="${l}" y="${y-4}" font-size="12.5" style="fill:#1a2433">${lab}</text><rect x="${l}" y="${y}" width="${w}" height="${bh-12}" rx="2" fill="${col}"/><text x="${l+w+6}" y="${y+13}" font-size="13" font-weight="600" style="fill:${col==='#c4cbd3'?'#5b6778':col}">${pc(v,0)}</text>`;});
+  $('ch5').innerHTML=s+'</svg>';
+  const dm=oH.d-oU.d;
+  $('explain5').innerHTML=`<span class="lab">Model vs. data</span><p>With your inputs, hedging moves the optimal debt ratio from ${pc(oU.d,0)} to ${pc(oH.d,0)} (${pp(dm,0)}). In Bock’s sample the difference between the two groups is ${pp(0.15,0)} (52% → 67%). ${dm>0?'The direction matches.':'Here the direction does not match: with these inputs hedging does not raise debt capacity.'} ${Math.abs(dm-0.15)>0.07&&dm>0?'The size differs because the model is stylised: real firms keep extra buffers, lenders also raise rates, and the two groups differ in more than hedging (size, intangible assets, growth options).':''}</p>`;
+}
+
+/* ---------- render all ---------- */
+function renderAll(){syncSliders();render2();const oU=render3();const oH=render4(oU);render5(oU,oH);}
+
+/* ---------- presets ---------- */
+const PRE={
+  base:[{},'Start values. Company B has 70% debt as in Excel: ROE 11.0% vs. 7.5%, tax shield 14 per year. In step 3 the optimum is around 50%, so 70% is too much debt without hedging. With hedging (step 4) the optimum moves to the right.'],
+  lowprof:[{mu:70},'EBIT falls to 70: ROA (7%) is now below the interest rate (8%). In step 2, debt <b>lowers</b> ROE, but the tax shield is still there. In step 3 the kick-in point moves left: with less profit, a bad year covers less interest, so the optimal debt ratio falls. Profitable firms can carry more debt.'],
+  hightax:[{t:0.40},'Tax rate 40%: each euro of interest saves more tax. The tax shield line becomes steeper, the marginal tax benefit rises and the optimal debt ratio moves right. Taxes are the reason debt is attractive.'],
+  notax:[{t:0},'No taxes: this is the Modigliani–Miller world plus distress costs. Debt has no advantage left, so the optimal debt ratio is (close to) 0%. Hedging still reduces distress costs, but there is no tax shield to gain from extra debt.'],
+  risky:[{kick:0.20},'A risky firm: distress costs kick in at 20% debt. The EBIT volatility is much higher. The optimum moves left, and hedging becomes more valuable because there is more distress to avoid.'],
+  painful:[{L:250},'Distress costs 2.5 years of EBIT (e.g. a firm whose value depends on customers’ trust, like a software or airline company). The red area grows quickly and the optimum moves left. This is why firms with many intangible assets and growth options borrow less (Bock: negative market-to-book coefficient).'],
+  nohedge:[{h:0},'Hedge ratio 0%: the hedged and unhedged curves coincide. Now move the blue slider in step 4 slowly to 100% and watch the optimum and ROE move right.'],
+  costly:[{ch:10},'Hedging costs 10 per year (10% of EBIT). Look at step 4: the hedged company may still borrow more, but the hedging cost can wipe out the gain in firm value. Hedging pays only if it is cheap relative to the distress costs it avoids.'],
+};
+function applyPreset(k){
+  Object.assign(S,BASE);setSigFromKick(BASE.kick);
+  const o=PRE[k][0];Object.assign(S,o);if('kick' in o)setSigFromKick(o.kick);
+  writeInputs();renderAll();
+  document.querySelectorAll('#presets .btn').forEach(b=>b.classList.toggle('on',b.dataset.p===k));
+  $('presetnote').innerHTML='<p>'+PRE[k][1]+'</p>';
+}
+
+/* ---------- checks ---------- */
+const CHECKS=[
+ ['Company B pays 56 of interest, but its investors receive only 14 more than Company A’s. Why not 56?','Interest only moves money from shareholders to creditors; it is part of the same pie. The only new money is the tax saving: 25% × 56 = 14. Total income to all investors (89 vs. 75) is higher by exactly the tax shield.'],
+ ['With EBIT = 60, does debt still raise ROE? Is there still a tax shield?','ROE falls: ROA is 6%, below the 8% interest rate, so every borrowed euro costs more than it earns. With 70% debt, ROE drops from 4.5% to 1.0% (0.75 × 4 ÷ 300). The tax shield is still 14, because it depends only on the interest paid and the tax rate, not on profitability.'],
+ ['Why is the optimal debt ratio usually a bit to the right of the point where distress costs kick in?','At the kick-in point, distress costs only start to rise. The optimum is where the <i>marginal</i> distress cost equals the <i>marginal</i> tax benefit. Just after the kick-in point, the extra distress cost of one more point of debt is still smaller than the extra tax shield.'],
+ ['Hedging does not increase EBIT (it even costs money). How can it raise ROE?','Hedging lowers the probability of distress, so the company can safely carry more debt. With more debt and ROA &gt; r<sub>D</sub>, the leverage effect raises ROE. In addition, expected distress costs fall, which leaves more for shareholders.'],
+ ['With hedging, ROE keeps rising up to 95% debt. Why not aim for the debt ratio with the highest ROE?','ROE ignores risk. Each euro of equity carries more risk as debt rises, so shareholders require a higher return. The right target is maximum firm value (equivalently, minimum WACC), which balances tax shields against distress costs.'],
+ ['Bock (2013) finds that firms with more extensive risk management have higher debt ratios. Does this prove that hedging causes more debt?','No. It is a correlation in 48 firms. The causality may run both ways: firms with high debt have more to lose and therefore invest more in risk management (Smith &amp; Stulz, 1985). Large firms also hedge more and borrow more. The result is consistent with trade-off theory, but it is not a proof.'],
+];
+$('checks').innerHTML=CHECKS.map(([q,a])=>`<details><summary>${q}</summary><div class="inner"><p>${a}</p></div></details>`).join('');
+
+/* ---------- events ---------- */
+['in-K','in-mu','in-rD','in-t','in-L','in-rU','in-e','in-ch','in-sig'].forEach(id=>$(id).addEventListener('input',()=>{readInputs();renderAll();}));
+document.querySelectorAll('.dslider').forEach(el=>el.addEventListener('input',()=>{S.d=+el.value/100;renderAll();}));
+$('sl-k').addEventListener('input',e=>{setSigFromKick(+e.target.value/100);$('in-sig').value=+S.sig.toFixed(1);renderAll();});
+$('sl-h').addEventListener('input',e=>{S.h=+e.target.value/100;renderAll();});
+$('v-val').addEventListener('click',()=>{S.view='value';$('v-val').setAttribute('aria-pressed','true');$('v-wacc').setAttribute('aria-pressed','false');render3();});
+$('v-wacc').addEventListener('click',()=>{S.view='wacc';$('v-wacc').setAttribute('aria-pressed','true');$('v-val').setAttribute('aria-pressed','false');render3();});
+document.querySelectorAll('#presets .btn').forEach(b=>b.addEventListener('click',()=>applyPreset(b.dataset.p)));
+
+applyPreset('base');
+})();
+</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<style id="gopt-css">
+.gopt-banner{margin:40px 0 4px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed #b8c3ce;border-radius:14px;background:#f7f9fb;font-family:Georgia,serif}
+.gopt-banner .ob-t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#16202a;font-weight:700}
+.gopt-banner .ob-d{color:#5b6b7a;font-size:14.5px;flex:1 1 320px}
+.gopt-banner button,.gopt-toggle{font-family:Georgia,serif;font-size:12.5px;border:1px solid #b8c3ce;border-radius:999px;padding:4px 12px;background:#fff;color:#16202a;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600}
+.gopt-banner button:hover,.gopt-toggle:hover{border-color:var(--gfm-ink,#2f6f8f);color:var(--gfm-ink,#2f6f8f)}
+.gopt{margin-top:16px!important;border:1px solid #dfe6ec!important;border-radius:14px!important;padding:14px 18px!important;background:#fff}
+.gopt.collapsed{background:#f7f9fb!important}
+.gopt .gopt-h{cursor:pointer;user-select:none}
+.gopt .gopt-pill{font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gfm-ink,#2f6f8f);border:1px solid var(--gfm-ink,#2f6f8f);border-radius:999px;padding:2px 8px;margin-left:10px;flex:none;-webkit-text-fill-color:currentColor}
+.gopt .gopt-toggle{margin-left:auto;flex:0 0 auto}
+.gopt .gopt-h{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px}
+.gopt.collapsed>.gopt-body{display:none}
+.gopt.collapsed .gopt-h{margin-bottom:0!important;border-bottom:0!important;padding-bottom:0!important}
+.gopt-body{padding-top:6px}
+.gopt .gopt-h,.gopt>section>.gopt-h{margin-top:0!important}
+.gopt>.hd{border-bottom:0}
+@media print{.gopt.collapsed>.gopt-body{display:block}.gopt-toggle,.gopt-banner button{display:none}}
+</style>
+<script id="gopt-js">(function(){
+ var FROM=4;
+ function num(h){if(h.dataset&&h.dataset.sec)return +h.dataset.sec;var s=h.querySelector(':scope>.num,:scope>.n,:scope>.stepno');return s?parseInt(s.textContent,10):null}
+ function isHead(el){return el.nodeType===1&&el.matches('h2,h3')&&!el.closest('.tp-brand')&&num(el)!=null&&(el.tagName==='H2'||el.classList.contains('gsec'))}
+ function hasHead(el){if(el.nodeType!==1)return false;if(isHead(el))return true;var a=el.querySelectorAll('h2,h3');for(var i=0;i<a.length;i++)if(isHead(a[i]))return true;return false}
+ function block(h){
+  var hd=h.closest('.hd');
+  if(hd){var card=hd.closest('.card')||hd.parentElement;return {box:card,head:hd,h:h}}
+  var p=h.parentElement,others=[].slice.call(p.querySelectorAll('h2,h3')).filter(function(x){return x!==h&&isHead(x)});
+  if(p.firstElementChild===h&&!others.length&&!p.matches('body,.wrap,main,.main,.col,.container,.stack,.page'))return {box:p,head:h,h:h};
+  var w=document.createElement('div');p.insertBefore(w,h);var n=h,nodes=[];
+  while(n){if(n!==h&&n.nodeType===1&&(hasHead(n)||n.matches('footer,.foot,.gopt-banner,.takeaway,.gx-take')))break;nodes.push(n);n=n.nextSibling}
+  nodes.forEach(function(x){w.appendChild(x)});return {box:w,head:h,h:h};
+ }
+ function refresh(){window.dispatchEvent(new Event('resize'));try{if(window.GG)GG.render()}catch(e){}}
+ function setOpen(b,open){b.box.classList.toggle('collapsed',!open);b.btn.textContent=open?'Hide ▴':'Show ▾';b.btn.setAttribute('aria-expanded',open);if(open)setTimeout(refresh,30)}
+ function run(){
+  if(!FROM||document.querySelector('.gopt-banner'))return;
+  var heads=[].slice.call(document.querySelectorAll('h2,h3')).filter(isHead).filter(function(h){return num(h)>=FROM});
+  if(!heads.length)return;
+  var first=heads[0];
+  // keep takeaways visible: move them in front of the optional part
+  var tks=[].slice.call(document.querySelectorAll('.takeaway,.gx-take')).filter(function(t){return first.compareDocumentPosition(t)&4});
+  var blocks=heads.map(block);
+  var banner=document.createElement('div');banner.className='gopt-banner';
+  banner.innerHTML='<span class="ob-t">Optional extensions</span><span class="ob-d">Sections 1–'+(FROM-1)+' above are the required part. The sections below go deeper and are voluntary: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  blocks[0].box.parentNode.insertBefore(banner,blocks[0].box);
+  tks.forEach(function(t){banner.parentNode.insertBefore(t,banner)});
+  blocks.forEach(function(b){
+   var top=b.head;while(top.parentElement&&top.parentElement!==b.box)top=top.parentElement;
+   var body=document.createElement('div');body.className='gopt-body';
+   while(top.nextSibling)body.appendChild(top.nextSibling);
+   b.box.appendChild(body);b.box.classList.add('gopt');
+   var hh=b.h;hh.classList.add('gopt-h');if(b.head!==hh)b.head.classList.add('gopt-h');
+   var pill=document.createElement('span');pill.className='gopt-pill';pill.textContent='Optional';
+   var btn=document.createElement('button');btn.type='button';btn.className='gopt-toggle';
+   hh.appendChild(pill);hh.appendChild(btn);b.btn=btn;
+   b.head.addEventListener('click',function(e){if(e.target.closest('a,input,select'))return;setOpen(b,b.box.classList.contains('collapsed'))});
+   setOpen(b,false);
+  });
+  var all=banner.querySelector('.ob-all');
+  all.addEventListener('click',function(){var open=blocks.some(function(b){return b.box.classList.contains('collapsed')});blocks.forEach(function(b){setOpen(b,open)});all.textContent=open?'Collapse all':'Expand all'});
+  function openFor(id){var t=id&&document.getElementById(id);if(!t)return;blocks.forEach(function(b){if(b.box.contains(t)&&b.box.classList.contains('collapsed'))setOpen(b,true)})}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(decodeURIComponent(a.getAttribute('href').slice(1)))},true);
+  if(location.hash)openFor(decodeURIComponent(location.hash.slice(1)));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Sections 2–3: firm</td><td>Total capital is constant; EBIT is a perpetuity; debt is constant and never repaid (Excel model).</td></tr><tr><td>Sections 2–3: interest</td><td>The interest rate on debt stays fixed whatever the debt ratio: lenders do not charge more as risk rises.</td></tr><tr><td>Sections 2–3: distress</td><td>Yearly EBIT is normally distributed; a distress year is any year in which EBIT is below interest, and it costs L. Losses get full tax relief.</td></tr><tr><td>Sections 2–3: valuation</td><td>Income to all investors is discounted as a perpetuity at r<sub>U</sub>, including the tax shield (constant debt ratio, Harris &amp; Pringle). No personal taxes.</td></tr><tr><td>Sections 4–5: separate model</td><td>The determinant tools use their own simplified model; they share only V<sub>U</sub> = 1,000 with sections 2–3. Inputs of section 3 (L, σ, r<sub>U</sub>) do not affect them.</td></tr><tr><td>Sections 4–5: distress</td><td>Debt service is 20% of debt a year; EBIT (in % of firm value) is normal with mean = profitability and σ = volatility × DOL × 6% × (1 − 0.4 × size), at least 1.2%; distress when EBIT + ½ cash < debt service; horizon 5 years; only the probability caused by debt counts.</td></tr><tr><td>Sections 4–5: loss given distress</td><td>5% + 25% × (1 − tangibility) + 10% × specificity + 10% × customer reliance + 8% × competition, i.e. 5% to 48% of V<sub>U</sub>.</td></tr><tr><td>Sections 4–5: taxes</td><td>PV of tax shield = T* × D/V × (1 − 0.8 × NDTS × D/V), with Miller's T* = 1 − (1 − T<sub>c</sub>)(1 − T<sub>e</sub>)/(1 − T<sub>d</sub>).</td></tr><tr><td>Sections 4–5: agency</td><td>Debt-overhang cost = 0.20 × growth × (D/V)² (at most 20% of V<sub>U</sub>); free-cash-flow benefit = 0.12 × FCF × [1 − (1 − D/V)²] (at most 12%).</td></tr><tr><td>Sections 4–5: range</td><td>Debt ratios from 0% to 90% in 1-point steps; the optimum is the grid point with the highest firm value. The tax and agency settings of section 5 also act when you only move the section 4 sliders.</td></tr><tr><td>Section 6: hedging</td><td>Hedging cuts EBIT volatility by hedge ratio × hedgeable share of volatility and costs hedge ratio × the hedging cost per year; everything else as in section 3.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

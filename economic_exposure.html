@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airbus–Boeing Exposure Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: control rail on the left (stacks on phones), analysis column on the right: KPIs → decomposition → t0/t1 table → sensitivity → scenario grid → model */
+:root{
+  --bg:#ffffff; --panel:#f6f7f9; --line:#dfe2e7; --ink:#111418; --ink2:#4a5059; --ink3:#7a818b;
+  --accent:#1d3f73; --accent-soft:#e7edf6;
+  --price:#2a78d6; --qty:#eb6834; --cost:#1baf7a;
+  --neg:#b4372f; --pos:#1f7a45; --negbg:#f6dedb; --posbg:#d9efe2;
+  --sans:Georgia,serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14171c; --panel:#1b1f26; --line:#2d333c; --ink:#eef0f3; --ink2:#b5bcc6; --ink3:#848c97;
+  --accent:#8fb3ea; --accent-soft:#1f2a3b;
+  --price:#3987e5; --qty:#d95926; --cost:#199e70;
+  --neg:#f08a80; --pos:#6fcf97; --negbg:#3a2424; --posbg:#1d3528; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14171c; --panel:#1b1f26; --line:#2d333c; --ink:#eef0f3; --ink2:#b5bcc6; --ink3:#848c97;
+  --accent:#8fb3ea; --accent-soft:#1f2a3b;
+  --price:#3987e5; --qty:#d95926; --cost:#199e70;
+  --neg:#f08a80; --pos:#6fcf97; --negbg:#3a2424; --posbg:#1d3528; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:20px;padding-block:24px 48px}
+header{display:grid;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+h1{font-size:clamp(24px,3vw,32px);margin:0;font-weight:700;text-wrap:balance;letter-spacing:-.01em}
+.lede{margin:0;color:var(--ink2);max-width:75ch}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:18px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media (max-width:900px){aside{position:static;max-height:none}}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;padding:0}
+.ctl{display:grid;gap:2px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--ink2)}
+.ctl output{font-family:var(--mono);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl small{color:var(--ink3);font-size:12px;line-height:1.3}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer}
+button.chip:hover{border-color:var(--accent);color:var(--accent)}
+button.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;padding:5px 12px;border:0;background:var(--bg);color:var(--ink2);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+main{display:grid;gap:22px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.kpi .k{font-size:12.5px;color:var(--ink3);letter-spacing:.03em}
+.kpi .v{font-family:var(--mono);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12.5px;color:var(--ink2);font-family:var(--mono)}
+.neg{color:var(--neg)} .pos{color:var(--pos)}
+section{display:grid;gap:10px;min-width:0}
+h2{font-size:18px;margin:0;font-weight:700}
+.sub{color:var(--ink2);margin:0;font-size:14px;max-width:80ch}
+.card{border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0;position:relative}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--sans);fill:var(--ink2);font-size:12px}
+svg .mono{font-family:var(--mono)}
+svg .axis{stroke:var(--line)}
+svg .zero{stroke:var(--ink3);stroke-width:1}
+svg .grid{stroke:var(--line);stroke-dasharray:2 3}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:180px;z-index:5;line-height:1.5}
+.tip b{font-weight:700}
+.tip .row{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px}
+.insights{display:grid;gap:6px;margin:0;padding-left:18px;color:var(--ink2);font-size:14px}
+.insights b{color:var(--ink)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12px;color:var(--ink3);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+tbody td{font-family:var(--mono);font-size:13px}
+tbody td:first-child{font-family:var(--sans);font-size:13.5px;color:var(--ink)}
+tr.grp td{background:var(--panel);font-family:var(--sans);font-weight:700;color:var(--accent);font-size:13px}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink3)}
+.heat td,.heat th{text-align:center}
+.heat td{cursor:pointer;font-size:12.5px;padding:6px 6px;border:1px solid var(--bg)}
+.heat td small{display:block;font-size:10.5px;opacity:.8}
+.heat td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+.heat th.rowh{text-align:left;font-family:var(--mono);font-size:12.5px;color:var(--ink2)}
+.model{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media (max-width:700px){.model{grid-template-columns:minmax(0,1fr)}}
+.model .card{background:var(--panel)}
+.model h3{margin:0 0 6px;font-size:14.5px}
+.model p,.model li{font-size:13.5px;color:var(--ink2);margin:0 0 6px}
+.model ul{margin:0;padding-left:18px}
+.f{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;display:block;margin:6px 0;white-space:normal;word-break:break-word;color:var(--ink)}
+blockquote{margin:0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--accent-soft);font-size:14px;color:var(--ink2)}
+blockquote cite{display:block;font-style:normal;font-size:12.5px;color:var(--ink3);margin-top:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gg-css">
+.gg{font-family:Georgia,serif;color:#16202a;margin:26px 0;line-height:1.55;font-size:16px}
+.gg *{box-sizing:border-box}
+.gg h2.gg-h2{display:flex;align-items:center;gap:10px;font-size:1.35rem;margin:0 0 10px;font-weight:700;border-bottom:2px solid var(--gfm-ink,#2E7D4F);padding-bottom:6px}
+.gg .gg-no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--gfm-ink,#2E7D4F);color:#fff;font-size:.9rem;font-family:"JetBrains Mono",monospace;padding:0 6px}
+.gg-box{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7);border-left:5px solid var(--gfm-ink,#2E7D4F);border-radius:8px;padding:16px 20px}
+.gg-box>.gg-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--gfm-ink,#2E7D4F);margin-bottom:6px}
+.gg-box p{margin:6px 0}
+.gg-tg{display:inline-block;min-width:150px;font-family:"JetBrains Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gfm-ink,#2E7D4F);font-weight:600;margin-right:6px}
+.gg-road{list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 4px;padding:0}
+.gg-road li{counter-increment:r;background:#fff;border:1px solid #dfe6ec;border-radius:6px;padding:8px 10px 9px;font-size:.92rem}
+.gg-road li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--gfm-ink,#2E7D4F);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.gg-road li b{display:block}
+.gg details.gg-det{margin-top:10px;background:#fff;border:1px solid #dfe6ec;border-radius:6px}
+.gg details.gg-det>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--gfm-ink,#2E7D4F)}
+.gg dl.gg-gloss{margin:0;padding:4px 14px 12px;display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 16px}
+.gg dl.gg-gloss dt{font-weight:700}
+.gg dl.gg-gloss dd{margin:0}
+@media(max-width:640px){.gg dl.gg-gloss{grid-template-columns:1fr}.gg dl.gg-gloss dd{margin-bottom:6px}.gg-tg{display:block}}
+.gg-note{color:#5b6b7a;font-size:.93rem;margin:0 0 12px}
+.gg-steps{display:flex;flex-direction:column;gap:10px}
+.gg-step{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 12px}
+.gg-step .gg-sn{grid-row:span 5;width:28px;height:28px;border-radius:50%;background:var(--gfm-pastel,#E4F2E7);color:var(--gfm-ink,#2E7D4F);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.gg-step>*:not(.gg-sn){grid-column:2;min-width:0}
+.gg-step h3{margin:0;font-size:1.02rem}
+.gg-step .gg-sn{grid-column:1!important;grid-row:1/span 6}
+.gg-step .gg-why{margin:0;color:#3a4856;font-size:.94rem}
+.gg-f,.gg-n{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88rem;border-radius:5px;padding:6px 10px;overflow-wrap:anywhere}
+.gg-f{background:#f4f6f8;border:1px solid #e4e9ee}
+.gg-n{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7)}
+.gg-f::before{content:"Formula  ";color:#8a97a5;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n::before{content:"Your numbers  ";color:var(--gfm-ink,#2E7D4F);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n b{color:var(--gfm-ink,#2E7D4F)}
+.gg-step .gg-mean{margin:2px 0 0;font-size:.92rem;color:#3a4856}
+.gg-step .gg-mean::before{content:"→ ";color:var(--gfm-ink,#2E7D4F);font-weight:700}
+.gg-q{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:10px 14px;margin-bottom:8px}
+.gg-q .gg-qq{font-weight:600}
+.gg-q details{margin-top:6px}.gg-q summary{cursor:pointer;color:var(--gfm-ink,#2E7D4F);font-weight:600;font-size:.92rem}
+.gg-q details>div{margin-top:6px;padding:8px 10px;background:var(--gfm-pastel2,#F2F9F3);border-radius:6px;font-size:.95rem}
+.gg ul.gg-key{margin:0;padding-left:20px}.gg ul.gg-key li{margin:4px 0}
+.gg ol.gg-refs{font-size:.92rem;color:#3a4856;padding-left:20px;margin:6px 0 0}
+.gg .gg-assume{font-size:.9rem;color:#5b6b7a;margin-top:10px}
+.gg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.gg-two{grid-template-columns:1fr}}
+.gg table.gg-t{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+.gg table.gg-t th,.gg table.gg-t td{border-bottom:1px solid #e4e9ee;padding:5px 8px;text-align:right}
+.gg table.gg-t th:first-child,.gg table.gg-t td:first-child{text-align:left}
+.gg table.gg-t th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+.gg table.gg-t td{font-family:"JetBrains Mono",monospace}
+.gg table.gg-t td:first-child{font-family:inherit}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head><body style="margin:0">
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">4 / 22</span><a class="gfm-lk" href="carry-vs-covered.html">‹ Prev</a><a class="gfm-lk" href="value_at_risk.html">Next ›</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Global Financial Management · Economic exchange rate exposure · Teaching case</div>
+  <h1>Airbus vs. Boeing: who pays when the euro appreciates?</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+  <p class="lede">A hypothetical duopoly. Airbus (EUR costs) and Boeing (USD costs) sell the same aircraft at USD 100m in two markets at t0 with EUR/USD 1.50. Move EUR/USD in t1, the price elasticity of demand, and each firm's pricing response to see how Airbus loses on USD-invoiced US sales, EUR-invoiced US sales, and even its domestic sales.</p>
+</header>
+<section class="gg" id="gg-intro"><div class="gg-box"><div class="gg-lbl">Before you start</div>
+<p><span class="gg-tg">What we do</span>We model two aircraft makers that sell the same plane: Airbus with costs in euros and Boeing with costs in dollars. When EUR/USD moves, we split Airbus's change in cash flow into a price (conversion) effect and a quantity (competition) effect, in the US, in Europe and for euro-invoiced sales.</p>
+<p><span class="gg-tg">Why</span>Transaction exposure (open invoices) can be hedged with forwards. Economic exposure cannot: a stronger euro changes Airbus's competitive position for years, because its costs are in euros while the market price is in dollars. Understanding where the losses come from tells managers which tools work: pricing, cost location (natural hedges) or financial hedges.</p>
+<p><span class="gg-tg">What you will learn</span>The difference between transaction and economic exposure, pass-through vs. pricing-to-market, how price elasticity turns exchange-rate changes into lost volume, why even domestic sales are exposed, and why moving costs into the competitor's currency is a structural hedge.</p>
+<ol class="gg-road"><li><b>Move EUR/USD in t1</b>Start from 1.50 and strengthen the euro to 1.60.</li><li><b>Choose a pricing response</b>β = 0 keeps the USD price (pricing-to-market), β = 1 passes the whole change on to customers.</li><li><b>Set the elasticity</b>How strongly customers switch to Boeing when Airbus becomes relatively more expensive.</li><li><b>Move costs to the US</b>The share of USD costs (s) shows how a natural hedge cuts the profit impact.</li><li><b>Read the decomposition</b>The bar chart and table split each segment into price and quantity effect.</li></ol>
+<details class="gg-det"><summary>Words you need (click to open)</summary><dl class="gg-gloss"><dt>Transaction exposure</dt><dd>Gains or losses on contracted foreign-currency cash flows (receivables, payables). Short-term and hedgeable with forwards and options.</dd><dt>Economic (operating) exposure</dt><dd>The effect of exchange rates on future cash flows through prices, volumes and competition. Long-term and strategic.</dd><dt>Conversion (price) effect</dt><dd>Change in revenue from converting the same volume at a new exchange rate and price.</dd><dt>Competition (quantity) effect</dt><dd>Change in revenue because volumes shift between competitors when relative prices change.</dd><dt>Pass-through β</dt><dd>Share of an exchange-rate change passed on to customer prices. β = 0: pricing-to-market; β = 1: full pass-through.</dd><dt>Price elasticity ε</dt><dd>Percentage change in quantity for a 1% change in relative price.</dd><dt>Invoicing currency</dt><dd>The currency in which a price is set and stays sticky. It decides who bears the short-term exchange-rate effect.</dd><dt>Natural (operational) hedge</dt><dd>Matching costs and revenues in the same currency, for example by producing in the US.</dd></dl></details>
+</div></section>
+
+<div class="grid">
+<aside aria-label="Model inputs">
+  <fieldset>
+    <legend>Exchange rate</legend>
+    <div class="ctl">
+      <label for="s1">EUR/USD in t1 <output id="s1o"></output></label>
+      <input type="range" id="s1" min="1.20" max="1.90" step="0.01" value="1.60">
+      <small>t0 is fixed at EUR/USD 1.50 (USD per EUR). Above 1.50 the euro appreciates.</small>
+    </div>
+    <div class="chips" id="s1chips">
+      <button class="chip" data-s1="1.40">1.40</button>
+      <button class="chip" data-s1="1.50">1.50</button>
+      <button class="chip" data-s1="1.60">1.60 (slides)</button>
+      <button class="chip" data-s1="1.70">1.70</button>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Demand</legend>
+    <div class="ctl">
+      <label for="eps">Price elasticity ε <output id="epso"></output></label>
+      <input type="range" id="eps" min="0" max="5" step="0.1" value="1.5">
+      <small>% fall in Airbus units for a 1% rise in Airbus's price relative to Boeing's. Under full pass-through this is the exchange-rate elasticity of Airbus's volume.</small>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Pricing response</legend>
+    <div class="ctl">
+      <label for="bU">US sales, invoiced in USD: pass-through <output id="bUo"></output></label>
+      <input type="range" id="bU" min="0" max="1" step="0.05" value="0">
+      <small>0% = pricing-to-market (USD price stays at 100). 100% = USD price rises with EUR/USD.</small>
+    </div>
+    <div class="ctl">
+      <label for="bE">US sales, invoiced in EUR: pass-through <output id="bEo"></output></label>
+      <input type="range" id="bE" min="0" max="1" step="0.05" value="1">
+      <small>100% = EUR price stays at 66.7, US customers pay more USD.</small>
+    </div>
+    <div class="ctl">
+      <label for="g">EU market: Boeing passes on its cost advantage <output id="go"></output></label>
+      <input type="range" id="g" min="0" max="1" step="0.05" value="1">
+      <small>100% = Boeing keeps USD 100 and its EUR price falls. 0% = Boeing keeps the EUR price and pockets a higher margin.</small>
+    </div>
+    <div class="ctl">
+      <label for="m">EU market: Airbus matches Boeing's EUR price cut <output id="mo"></output></label>
+      <input type="range" id="m" min="0" max="1" step="0.05" value="0">
+      <small>0% = Airbus defends its price and loses units. 100% = Airbus matches fully and keeps units.</small>
+    </div>
+    <div class="chips" id="presets">
+      <button class="chip" data-p="sticky">Sticky invoice prices</button>
+      <button class="chip" data-p="ptm">Pricing-to-market</button>
+      <button class="chip" data-p="pt">Full pass-through</button>
+      <button class="chip" data-p="boeingptm">Boeing prices to market</button>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Airbus volumes in t0 (aircraft)</legend>
+    <div class="ctl"><label for="qU">US, invoiced in USD <output id="qUo"></output></label><input type="range" id="qU" min="0" max="100" step="5" value="40"></div>
+    <div class="ctl"><label for="qE">US, invoiced in EUR <output id="qEo"></output></label><input type="range" id="qE" min="0" max="100" step="5" value="20"></div>
+    <div class="ctl"><label for="qH">EU home market (EUR) <output id="qHo"></output></label><input type="range" id="qH" min="0" max="100" step="5" value="40"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Costs &amp; natural hedge</legend>
+    <div class="ctl">
+      <label for="c0">Unit cost in t0 <output id="c0o"></output></label>
+      <input type="range" id="c0" min="40" max="65" step="1" value="55">
+    </div>
+    <div class="ctl">
+      <label for="cs">Share of costs in USD <output id="cso"></output></label>
+      <input type="range" id="cs" min="0" max="1" step="0.05" value="0">
+      <small>Shifting costs to USD ("we need to shift costs to USD") offsets part of the revenue loss. Visible in the operating-profit view.</small>
+    </div>
+  </fieldset>
+</aside>
+
+<main>
+  <div class="kpis">
+    <div class="kpi"><span class="k">EUR/USD change</span><span class="v" id="kS"></span><span class="s" id="kSs"></span></div>
+    <div class="kpi"><span class="k">Airbus cash flow t0 → t1</span><span class="v" id="kCF"></span><span class="s" id="kCFs"></span></div>
+    <div class="kpi"><span class="k">Airbus operating profit t0 → t1</span><span class="v" id="kPI"></span><span class="s" id="kPIs"></span></div>
+    <div class="kpi"><span class="k">Profit impact per +10 cents EUR/USD</span><span class="v" id="kEN"></span><span class="s">from 1.50 to 1.60, current settings</span></div>
+  </div>
+
+  <section>
+    <div class="toolbar">
+      <h2>Where Airbus loses (or gains)</h2>
+      <div class="seg" role="group" aria-label="Measure">
+        <button id="mCF" aria-pressed="true">Cash flow (revenue)</button>
+        <button id="mPI" aria-pressed="false">Operating profit</button>
+      </div>
+    </div>
+    <p class="sub" id="barsub"></p>
+    <div class="card">
+      <div class="legend" id="barlegend"></div>
+      <svg id="bars" viewBox="0 0 760 340" role="img" aria-label="Decomposition of Airbus's change in cash flow by market segment"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <ul class="insights" id="insights"></ul>
+  </section>
+
+  <section>
+    <h2>t0 vs. t1 by segment</h2>
+    <p class="sub">Prices in m per aircraft. Boeing's price is in the local currency of each market. Cash flows in EUR m.</p>
+    <div class="card tablewrap"><table id="tbl"></table></div>
+  </section>
+
+  <section>
+    <h2>Sensitivity to EUR/USD in t1</h2>
+    <p class="sub" id="linesub"></p>
+    <div class="card">
+      <div class="legend" id="linelegend"></div>
+      <svg id="lines" viewBox="0 0 760 320" role="img" aria-label="Change in Airbus cash flow across EUR/USD values"></svg>
+      <div class="tip" id="tip2" hidden></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Scenario grid: EUR/USD × elasticity</h2>
+    <p class="sub" id="heatsub"></p>
+    <div class="card tablewrap"><table class="heat" id="heat"></table></div>
+  </section>
+
+  <section>
+    <h2>The model</h2>
+    <blockquote>"Ten cent variation in EUR/USD equates to approximately one billion profit or not-profit in our business. [The exchange rate] has extreme leverage… This is why we have to think of structural and strategic measures. We need to shift costs to USD."<cite>Thomas Enders, CEO Airbus, Süddeutsche Zeitung, 6 May 2008</cite></blockquote>
+    <div class="model">
+      <div class="card">
+        <h3>Prices</h3>
+        <p>Let r = S₁/S₀ with S₀ = 1.50. In the US, Boeing keeps USD 100. Airbus sets</p>
+        <span class="f">P_USD,1 = 100 · r^β     P_EUR,1 = P_USD,1 / S₁</span>
+        <p>β = 0 is pricing-to-market, β = 1 is full pass-through. In the EU, Boeing's EUR price is</p>
+        <span class="f">B_EUR,1 = 66.7 · r^(−γ)    A_EUR,1 = 66.7 · r^(−γ·m)</span>
+      </div>
+      <div class="card">
+        <h3>Quantities</h3>
+        <p>Airbus's units respond to its price relative to Boeing's (constant elasticity, identical prices at t0):</p>
+        <span class="f">Q₁ = Q₀ · (P_Airbus,1 / P_Boeing,1)^(−ε)</span>
+        <p>In the US this gives Q₁ = Q₀ · r^(−βε). Revenue per US segment is then Q₀ · 66.7 · r^(β(1−ε)−1), so pass-through beats pricing-to-market only when ε &lt; 1.</p>
+      </div>
+      <div class="card">
+        <h3>Decomposition</h3>
+        <span class="f">ΔCF = (P₁−P₀)·Q₀ + P₁·(Q₁−Q₀)</span>
+        <p>Price (conversion) effect at old volumes, then quantity (competition) effect at new prices. For operating profit with unit cost C:</p>
+        <span class="f">Δπ = (P₁−P₀)Q₀ − (C₁−C₀)Q₀ + (P₁−C₁)(Q₁−Q₀)</span>
+        <span class="f">C₁ = C₀ · ((1−s) + s / r)</span>
+      </div>
+      <div class="card">
+        <h3>Assumptions</h3>
+        <ul>
+          <li>All values per aircraft in m; one period; no hedging with derivatives.</li>
+          <li>Both firms charge the same price at t0; the aircraft are close substitutes.</li>
+          <li>Boeing's costs are in USD, so it has no reason to change its USD price in the US.</li>
+          <li>Invoicing currency only matters through which price is sticky. Set equal pass-through on both US segments to see that their outcomes coincide.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+</div><section class="gg" id="gg-check"><h2 class="gg-h2"><span class="gg-no">?</span>Check yourself</h2><div class="gg-q"><div class="gg-qq">1. Why does Airbus lose even on sales invoiced in euros in the US?</div><details><summary>Show the answer</summary><div>Because a euro price fixed while the euro strengthens means a higher USD price for US customers. Airbus keeps its euro margin per plane but loses volume to Boeing: the quantity effect.</div></details></div><div class="gg-q"><div class="gg-qq">2. Airbus keeps its USD price (β = 0). Which effect dominates?</div><details><summary>Show the answer</summary><div>The conversion effect: volumes stay the same, but each USD 100m converts into fewer euros, while costs stay in euros.</div></details></div><div class="gg-q"><div class="gg-qq">3. Why is moving costs to the US a hedge?</div><details><summary>Show the answer</summary><div>USD costs fall in euro terms when the euro strengthens, offsetting the lower euro value of USD revenue. Revenues and costs move together, so profits are less exposed.</div></details></div></section>
+<section class="gg" id="gg-key"><h2 class="gg-h2"><span class="gg-no">!</span>Key points</h2><ul class="gg-key"><li>Economic exposure works through prices and volumes, not only through conversion, and also affects domestic and euro-invoiced sales.</li><li>Pricing choices (pass-through vs. pricing-to-market) decide whether the loss appears as lower margins or as lower volumes.</li><li>Financial hedges cover contracted flows for a limited time; long-term economic exposure needs operational responses such as cost location.</li><li>Analyse exposure as a change in competitive position against a competitor with a different cost currency.</li></ul></section>
+
+</div>
+
+<script>
+(function(){
+const S0=1.5, PU0=100, PE0=PU0/S0;
+const $=id=>document.getElementById(id);
+const ids=['s1','eps','bU','bE','g','m','qU','qE','qH','c0','cs'];
+let measure='cf';
+const SEGS=[
+  {k:'usd',name:'US · invoiced USD',short:'US (USD)'},
+  {k:'eur',name:'US · invoiced EUR',short:'US (EUR)'},
+  {k:'home',name:'EU home market',short:'EU home'}
+];
+function P(){const o={};ids.forEach(i=>o[i]=parseFloat($(i).value));return o;}
+
+function model(p,S1,eps){
+  if(eps===undefined)eps=p.eps;
+  const r=S1/S0, c0=p.c0, c1=c0*((1-p.cs)+p.cs/r);
+  const out={};
+  [['usd',p.bU,p.qU],['eur',p.bE,p.qE]].forEach(([k,b,q0])=>{
+    const pu=PU0*Math.pow(r,b), pe=pu/S1, q1=q0*Math.pow(pu/PU0,-eps);
+    out[k]={loc:'USD',a0:PU0,a1:pu,b0:PU0,b1:PU0,e0:PE0,e1:pe,q0,q1};
+  });
+  const b1=PE0*Math.pow(r,-p.g), a1=PE0*Math.pow(r,-p.g*p.m);
+  out.home={loc:'EUR',a0:PE0,a1,b0:PE0,b1,e0:PE0,e1:a1,q0:p.qH,q1:p.qH*Math.pow(a1/b1,-eps)};
+  const tot={cf0:0,cf1:0,pi0:0,pi1:0,price:0,qtyCF:0,qtyPI:0,cost:0};
+  SEGS.forEach(({k})=>{
+    const s=out[k];
+    s.cf0=s.e0*s.q0; s.cf1=s.e1*s.q1;
+    s.pi0=(s.e0-c0)*s.q0; s.pi1=(s.e1-c1)*s.q1;
+    s.price=(s.e1-s.e0)*s.q0;
+    s.qtyCF=s.e1*(s.q1-s.q0);
+    s.qtyPI=(s.e1-c1)*(s.q1-s.q0);
+    s.cost=-(c1-c0)*s.q0;
+    for(const f in tot) tot[f]+=s[f];
+  });
+  out.tot=tot; out.c0=c0; out.c1=c1;
+  return out;
+}
+function delta(o,meas){return meas==='cf'?o.tot.cf1-o.tot.cf0:o.tot.pi1-o.tot.pi0;}
+function segDelta(s,meas){return meas==='cf'?s.cf1-s.cf0:s.pi1-s.pi0;}
+function comps(s,meas){
+  return meas==='cf'
+   ?[{k:'price',v:s.price},{k:'qty',v:s.qtyCF}]
+   :[{k:'price',v:s.price},{k:'cost',v:s.cost},{k:'qty',v:s.qtyPI}];
+}
+const LAB={price:'Price effect (conversion)',qty:'Quantity effect (competition)',cost:'Cost effect (USD costs)'};
+const COL={price:'var(--price)',qty:'var(--qty)',cost:'var(--cost)'};
+
+const nf=(x,d=0)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(x,d=0)=>(x>0.00001?'+':x<-0.00001?'−':'')+nf(Math.abs(x),d);
+const cls=x=>x<-0.005?'neg':x>0.005?'pos':'';
+const pct=x=>Math.round(x*100)+'%';
+
+function readouts(p){
+  $('s1o').textContent=p.s1.toFixed(2);
+  $('epso').textContent=p.eps.toFixed(1);
+  $('bUo').textContent=pct(p.bU);$('bEo').textContent=pct(p.bE);
+  $('go').textContent=pct(p.g);$('mo').textContent=pct(p.m);
+  $('qUo').textContent=p.qU;$('qEo').textContent=p.qE;$('qHo').textContent=p.qH;
+  $('c0o').textContent='EUR '+p.c0+'m';$('cso').textContent=pct(p.cs);
+  document.querySelectorAll('#s1chips .chip').forEach(b=>b.setAttribute('aria-pressed',Math.abs(parseFloat(b.dataset.s1)-p.s1)<1e-9));
+}
+
+function kpis(p,o){
+  const ch=p.s1/S0-1;
+  $('kS').textContent=(ch>=0?'+':'−')+nf(Math.abs(ch*100),1)+'%';
+  $('kS').className='v';
+  $('kSs').textContent=p.s1>S0?'EUR appreciates vs. USD':p.s1<S0?'EUR depreciates vs. USD':'no change';
+  const dcf=o.tot.cf1-o.tot.cf0, dpi=o.tot.pi1-o.tot.pi0;
+  $('kCF').textContent=sg(dcf)+'m';$('kCF').className='v '+cls(dcf);
+  $('kCFs').textContent='EUR '+nf(o.tot.cf0)+'m → '+nf(o.tot.cf1)+'m ('+sg(o.tot.cf0?dcf/o.tot.cf0*100:0,1)+'%)';
+  $('kPI').textContent=sg(dpi)+'m';$('kPI').className='v '+cls(dpi);
+  $('kPIs').textContent='EUR '+nf(o.tot.pi0)+'m → '+nf(o.tot.pi1)+'m ('+(o.tot.pi0?sg(dpi/Math.abs(o.tot.pi0)*100,1)+'%':'–')+')';
+  const en=model(p,S0+0.10); const e=en.tot.pi1-en.tot.pi0;
+  $('kEN').textContent=sg(e)+'m';$('kEN').className='v '+cls(e);
+}
+
+/* ---------- bar chart ---------- */
+function bars(p,o){
+  const svg=$('bars'), W=760,H=340, L=64,R=16,T=28,B=46;
+  const cats=SEGS.map(s=>({name:s.name,short:s.short,s:o[s.k]})).concat([{name:'Total Airbus',short:'Total',s:o.tot,total:true}]);
+  cats.forEach(c=>{c.c=comps(c.s,measure);c.d=c.c.reduce((a,b)=>a+b.v,0);
+    let up=0,dn=0;c.c.forEach(x=>{if(x.v>=0){x.y0=up;up+=x.v;x.y1=up;}else{x.y0=dn;dn+=x.v;x.y1=dn;}});c.up=up;c.dn=dn;});
+  let lo=Math.min(0,...cats.map(c=>c.dn)), hi=Math.max(0,...cats.map(c=>c.up));
+  if(hi-lo<1){hi+=1;lo-=1;}
+  const ticks=niceTicks(lo,hi,6); lo=Math.min(lo,ticks[0]); hi=Math.max(hi,ticks[ticks.length-1]);
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const bw=(W-L-R)/cats.length, barW=Math.min(84,bw*.46);
+  let h='';
+  ticks.forEach(t=>{h+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text class="mono" x="${L-8}" y="${y(t)+4}" text-anchor="end">${sg(t)}</text>`;});
+  h+=`<text x="${L-8}" y="${T-12}" text-anchor="end" style="font-size:11px">EUR m</text>`;
+  // separator before total
+  h+=`<line class="axis" x1="${L+bw*3}" x2="${L+bw*3}" y1="${T-6}" y2="${H-B+6}" stroke-dasharray="3 3"/>`;
+  cats.forEach((c,i)=>{
+    const cx=L+bw*(i+.5), x=cx-barW/2;
+    c.c.forEach(seg=>{
+      if(Math.abs(seg.v)<1e-9)return;
+      const ya=y(Math.max(seg.y0,seg.y1)), yb=y(Math.min(seg.y0,seg.y1));
+      const hh=Math.max(0,yb-ya-2);
+      const top=seg.v>=0? ya+ (seg.y0===0?0:0):ya+2;
+      h+=`<rect x="${x}" y="${seg.v>=0?ya:ya+2}" width="${barW}" height="${Math.max(hh,0.5)}" rx="3" fill="${COL[seg.k]}"/>`;
+    });
+    // total marker
+    const yt=y(c.d);
+    h+=`<line x1="${x-6}" x2="${x+barW+6}" y1="${yt}" y2="${yt}" stroke="var(--ink)" stroke-width="2"/>`;
+    const ly=c.d<0? y(c.dn)+16 : y(c.up)-7;
+    h+=`<text class="mono" x="${cx}" y="${ly}" text-anchor="middle" style="fill:var(--ink);font-weight:600;font-size:12.5px">${sg(c.d)}</text>`;
+    h+=`<text x="${cx}" y="${H-B+20}" text-anchor="middle" style="fill:var(--ink);font-weight:${c.total?700:600}">${c.short}</text>`;
+    const q=c.total?'':`${nf(c.s.q0,0)} → ${nf(c.s.q1,1)} aircraft`;
+    h+=`<text x="${cx}" y="${H-B+36}" text-anchor="middle" style="font-size:11px;fill:var(--ink3)">${q}</text>`;
+    h+=`<rect class="hit" data-i="${i}" x="${L+bw*i}" y="${T-10}" width="${bw}" height="${H-T-B+20}" fill="transparent"/>`;
+  });
+  h+=`<line class="zero" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  svg.innerHTML=h;
+  const tip=$('tip'), card=svg.parentNode;
+  svg.querySelectorAll('.hit').forEach(r=>{
+    r.addEventListener('mousemove',ev=>{
+      const c=cats[+r.dataset.i];
+      let t=`<b>${c.name}</b>`;
+      c.c.forEach(x=>t+=`<div class="row"><span><i class="sw" style="background:${COL[x.k]}"></i> ${LAB[x.k].split(' (')[0]}</span><span>${sg(x.v,1)}</span></div>`);
+      t+=`<div class="row" style="border-top:1px solid var(--line);margin-top:3px;padding-top:3px"><span>Total</span><span>${sg(c.d,1)}</span></div>`;
+      tip.innerHTML=t;tip.hidden=false;
+      const b=card.getBoundingClientRect();let lx=ev.clientX-b.left+14;if(lx>b.width-200)lx=ev.clientX-b.left-210;
+      tip.style.left=lx+'px';tip.style.top=(ev.clientY-b.top+10)+'px';
+    });
+    r.addEventListener('mouseleave',()=>tip.hidden=true);
+  });
+  const keys=measure==='cf'?['price','qty']:['price','cost','qty'];
+  $('barlegend').innerHTML=keys.map(k=>`<span><i class="sw" style="background:${COL[k]}"></i>${LAB[k]}</span>`).join('')+`<span><i class="sw" style="background:var(--ink);height:2px;border-radius:0"></i>Net change</span>`;
+  $('barsub').textContent=measure==='cf'
+    ?'Change in Airbus cash flow (EUR m) from t0 to t1, split into the price effect at t0 volumes and the quantity effect at t1 prices.'
+    :'Change in Airbus operating profit (EUR m). The quantity effect now counts lost margin rather than lost revenue; the cost effect shows the natural hedge from USD costs.';
+}
+
+function niceTicks(lo,hi,n){
+  const span=hi-lo, step0=span/n, mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  const step=[1,2,2.5,5,10].map(s=>s*mag).find(s=>s>=step0)||10*mag;
+  const t=[];for(let v=Math.floor(lo/step)*step;v<=hi+1e-9;v+=step)t.push(+v.toFixed(10));
+  if(t[t.length-1]<hi)t.push(t[t.length-1]+step);
+  return t;
+}
+
+/* ---------- insights ---------- */
+function insights(p,o){
+  const li=[];
+  const app=p.s1>S0;
+  if(Math.abs(p.s1-S0)<1e-9){li.push('EUR/USD is unchanged at 1.50, so there is no exposure effect. Move the t1 slider.');$('insights').innerHTML=li.map(x=>`<li>${x}</li>`).join('');return;}
+  const ds=SEGS.map(s=>({n:s.name,d:segDelta(o[s.k],measure)})).filter(x=>Math.abs(x.d)>1e-6).sort((a,b)=>a.d-b.d);
+  if(ds.length){const w=app?ds[0]:ds[ds.length-1];li.push(`Largest ${app?'loss':'gain'}: <b>${w.n}</b> (${sg(w.d)}m).`);}
+  const home=o.home;
+  if(p.qH>0&&Math.abs(segDelta(home,measure))>0.5) li.push(`Airbus never converts a single dollar in its home market, yet that segment moves by <b>${sg(segDelta(home,measure))}m</b>: Boeing's ${app?'cost advantage':'cost disadvantage'} reaches EU customers through prices.`);
+  else if(p.qH>0&&p.g===0) li.push(`Boeing prices to market in Europe, so Airbus's home market is shielded for now; Boeing earns a higher margin instead, which it can use later.`);
+  if(app){
+    if(p.eps>1.0001) li.push(`With ε = ${p.eps.toFixed(1)} > 1, demand is elastic: in revenue terms, <b>pricing-to-market</b> (keeping USD prices) loses less than passing the appreciation through.`);
+    else if(p.eps<0.9999) li.push(`With ε = ${p.eps.toFixed(1)} < 1, demand is inelastic: in revenue terms, <b>passing through</b> the appreciation loses less than pricing-to-market.`);
+    else li.push('At ε = 1 revenue is the same under pass-through and pricing-to-market: the loss only shifts between price and quantity effect.');
+  }
+  if(p.qU>0&&p.qE>0&&Math.abs(p.bU-p.bE)<1e-9) li.push('Both US segments use the same pass-through, so their per-aircraft outcomes are identical. The invoicing currency does not change the exposure.');
+  else if(p.qU>0&&p.qE>0) li.push('The two US segments differ only in which price is sticky. Set their pass-through sliders equal and the difference disappears.');
+  if(measure==='pi'&&p.cs>0) li.push(`USD costs (${pct(p.cs)} of the total) offset <b>${sg(o.tot.cost)}m</b> through cheaper EUR costs.`);
+  $('insights').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
+}
+
+/* ---------- table ---------- */
+function table(p,o){
+  let h='<thead><tr><th>Segment</th><th>Airbus price t0</th><th>Airbus price t1</th><th>in EUR t1</th><th>Boeing price t1</th><th>Units t0 → t1</th><th>CF t0</th><th>CF t1</th><th>ΔCF</th><th>Δ profit</th></tr></thead><tbody>';
+  SEGS.forEach(sd=>{
+    const s=o[sd.k], c=s.loc;
+    const dcf=s.cf1-s.cf0,dpi=s.pi1-s.pi0;
+    h+=`<tr><td>${sd.name}</td><td>${c} ${nf(s.a0,1)}</td><td>${c} ${nf(s.a1,1)}</td><td>EUR ${nf(s.e1,1)}</td><td>${c} ${nf(s.b1,1)}</td><td>${nf(s.q0,0)} → ${nf(s.q1,1)}</td><td>${nf(s.cf0,0)}</td><td>${nf(s.cf1,0)}</td><td class="${cls(dcf)}">${sg(dcf,0)}</td><td class="${cls(dpi)}">${sg(dpi,0)}</td></tr>`;
+  });
+  const t=o.tot,dcf=t.cf1-t.cf0,dpi=t.pi1-t.pi0;
+  h+=`<tr class="tot"><td>Total Airbus</td><td></td><td></td><td></td><td></td><td></td><td>${nf(t.cf0,0)}</td><td>${nf(t.cf1,0)}</td><td class="${cls(dcf)}">${sg(dcf,0)}</td><td class="${cls(dpi)}">${sg(dpi,0)}</td></tr>`;
+  h+=`<tr><td style="color:var(--ink3)">Unit cost (EUR)</td><td colspan="2" style="text-align:left;color:var(--ink3)">${nf(o.c0,1)} → ${nf(o.c1,1)}</td><td colspan="7"></td></tr></tbody>`;
+  $('tbl').innerHTML=h;
+}
+
+/* ---------- sensitivity lines ---------- */
+function lines(p){
+  const svg=$('lines'), W=760,H=320,L=64,R=96,T=20,B=40;
+  const xs=[];for(let s=1.20;s<=1.9001;s+=0.01)xs.push(+s.toFixed(2));
+  const series=[
+    {k:'usd',n:'US (USD)',dash:'',w:1.8},
+    {k:'eur',n:'US (EUR)',dash:'6 4',w:1.8},
+    {k:'home',n:'EU home',dash:'2 3',w:2},
+    {k:'tot',n:'Total',dash:'',w:3}
+  ];
+  const data=xs.map(s=>{const o=model(p,s);return {s,v:series.map(se=>se.k==='tot'?delta(o,measure):segDelta(o[se.k],measure))};});
+  let lo=Math.min(0,...data.flatMap(d=>d.v)),hi=Math.max(0,...data.flatMap(d=>d.v));
+  if(hi-lo<1){hi+=1;lo-=1;}
+  const ticks=niceTicks(lo,hi,6);lo=Math.min(lo,ticks[0]);hi=Math.max(hi,ticks[ticks.length-1]);
+  const x=s=>L+(s-1.2)/0.7*(W-L-R), y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let h=`<rect x="${x(1.2)}" y="${T}" width="${x(S0)-x(1.2)}" height="${H-T-B}" fill="var(--panel)"/>`;
+  h+=`<text x="${x(1.2)+6}" y="${T+14}" style="font-size:11px;fill:var(--ink3)">EUR depreciates</text><text x="${x(S0)+6}" y="${T+14}" style="font-size:11px;fill:var(--ink3)">EUR appreciates</text>`;
+  ticks.forEach(t=>h+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text class="mono" x="${L-8}" y="${y(t)+4}" text-anchor="end">${sg(t)}</text>`);
+  [1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9].forEach(s=>h+=`<text class="mono" x="${x(s)}" y="${H-B+18}" text-anchor="middle">${s.toFixed(2)}</text>`);
+  h+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" style="font-size:11.5px">EUR/USD in t1</text>`;
+  h+=`<line class="zero" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  const labs=[];
+  series.forEach((se,j)=>{
+    if(se.k!=='tot'&&p['q'+{usd:'U',eur:'E',home:'H'}[se.k]]===0)return;
+    const d=data.map((r,i)=>(i?'L':'M')+x(r.s).toFixed(1)+' '+y(r.v[j]).toFixed(1)).join(' ');
+    h+=`<path d="${d}" fill="none" stroke="var(--ink${se.k==='tot'?'':'2'})" stroke-width="${se.w}" stroke-dasharray="${se.dash}" stroke-linejoin="round"/>`;
+    labs.push({n:se.n,y:y(data[data.length-1].v[j]),bold:se.k==='tot'});
+  });
+  labs.sort((a,b)=>a.y-b.y);for(let i=1;i<labs.length;i++)if(labs[i].y-labs[i-1].y<14)labs[i].y=labs[i-1].y+14;
+  labs.forEach(l=>h+=`<text x="${W-R+8}" y="${l.y+4}" style="fill:var(--ink);font-weight:${l.bold?700:400}">${l.n}</text>`);
+  const cur=model(p,p.s1), cv=delta(cur,measure);
+  h+=`<line x1="${x(p.s1)}" x2="${x(p.s1)}" y1="${T}" y2="${H-B}" stroke="var(--accent)" stroke-width="1.5"/>`;
+  h+=`<circle cx="${x(p.s1)}" cy="${y(cv)}" r="5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`;
+  h+=`<line id="xh" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--ink3)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  h+=`<rect id="lhit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair"/>`;
+  svg.innerHTML=h;
+  const tip=$('tip2'),card=svg.parentNode,hit=svg.querySelector('#lhit'),xh=svg.querySelector('#xh');
+  hit.addEventListener('mousemove',ev=>{
+    const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const lp=pt.matrixTransform(svg.getScreenCTM().inverse());
+    const s=Math.min(1.9,Math.max(1.2,1.2+(lp.x-L)/(W-L-R)*0.7));const i=Math.round((s-1.2)*100);const r=data[i];
+    xh.setAttribute('x1',x(r.s));xh.setAttribute('x2',x(r.s));xh.setAttribute('visibility','visible');
+    tip.innerHTML=`<b>EUR/USD ${r.s.toFixed(2)}</b>`+series.map((se,j)=>`<div class="row"><span>${se.n}</span><span>${sg(r.v[j],1)}</span></div>`).join('')+`<div style="font-size:11px;color:var(--ink3);margin-top:2px">Click to set t1</div>`;
+    tip.hidden=false;const b=card.getBoundingClientRect();let lx=ev.clientX-b.left+14;if(lx>b.width-200)lx=ev.clientX-b.left-210;tip.style.left=lx+'px';tip.style.top=(ev.clientY-b.top+10)+'px';
+  });
+  hit.addEventListener('mouseleave',()=>{tip.hidden=true;xh.setAttribute('visibility','hidden');});
+  hit.addEventListener('click',ev=>{
+    const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const lp=pt.matrixTransform(svg.getScreenCTM().inverse());
+    const s=Math.min(1.9,Math.max(1.2,1.2+(lp.x-L)/(W-L-R)*0.7));$('s1').value=s.toFixed(2);render();
+  });
+  $('linelegend').innerHTML=`<span><svg width="26" height="8" style="display:inline;width:26px"><line x1="0" x2="26" y1="4" y2="4" stroke="var(--ink)" stroke-width="3"/></svg>Total</span><span><svg width="26" height="8" style="display:inline;width:26px"><line x1="0" x2="26" y1="4" y2="4" stroke="var(--ink2)" stroke-width="1.8"/></svg>US (USD)</span><span><svg width="26" height="8" style="display:inline;width:26px"><line x1="0" x2="26" y1="4" y2="4" stroke="var(--ink2)" stroke-width="1.8" stroke-dasharray="6 4"/></svg>US (EUR)</span><span><svg width="26" height="8" style="display:inline;width:26px"><line x1="0" x2="26" y1="4" y2="4" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="2 3"/></svg>EU home</span>`;
+  $('linesub').textContent=`Change in Airbus ${measure==='cf'?'cash flow':'operating profit'} (EUR m) for every EUR/USD value in t1, holding ε = ${p.eps.toFixed(1)} and the pricing responses fixed. Hover to read values, click to set t1. Note the asymmetry: gains from depreciation are not the mirror image of losses from appreciation.`;
+}
+
+/* ---------- heat grid ---------- */
+function heat(p){
+  const S=[1.30,1.40,1.50,1.60,1.70,1.80], E=[0,0.5,1,1.5,2,3,4];
+  const base=model(p,S0); const b0=measure==='cf'?base.tot.cf0:base.tot.pi0;
+  const vals=S.map(s=>E.map(e=>delta(model(p,s,e),measure)));
+  const mx=Math.max(1,...vals.flat().map(Math.abs));
+  let h='<thead><tr><th style="text-align:left">EUR/USD ↓ · ε →</th>'+E.map(e=>`<th>${e.toFixed(1)}</th>`).join('')+'</tr></thead><tbody>';
+  S.forEach((s,i)=>{
+    h+=`<tr><th class="rowh">${s.toFixed(2)}</th>`;
+    E.forEach((e,j)=>{
+      const v=vals[i][j], a=Math.min(1,Math.abs(v)/mx);
+      const bg=v<-0.5?`color-mix(in srgb, var(--neg) ${Math.round(a*55)}%, var(--bg))`:v>0.5?`color-mix(in srgb, var(--pos) ${Math.round(a*55)}%, var(--bg))`:'var(--bg)';
+      const cur=Math.abs(s-p.s1)<1e-9&&Math.abs(e-p.eps)<1e-9;
+      h+=`<td class="mono${cur?' cur':''}" style="background:${bg}" data-s="${s}" data-e="${e}" title="Set EUR/USD ${s.toFixed(2)}, ε ${e}">${sg(v)}<small>${b0?sg(v/Math.abs(b0)*100,1)+'%':''}</small></td>`;
+    });
+    h+='</tr>';
+  });
+  $('heat').innerHTML=h+'</tbody>';
+  $('heatsub').textContent=`Total change in Airbus ${measure==='cf'?'cash flow':'operating profit'} (EUR m, and % of t0) under the current pricing responses and volumes. Click a cell to load that scenario.`;
+  $('heat').querySelectorAll('td').forEach(td=>td.addEventListener('click',()=>{$('s1').value=td.dataset.s;$('eps').value=td.dataset.e;render();}));
+}
+
+function render(){
+  const p=P(), o=model(p,p.s1);
+  readouts(p);kpis(p,o);bars(p,o);insights(p,o);table(p,o);lines(p);heat(p);
+}
+ids.forEach(i=>$(i).addEventListener('input',render));
+document.querySelectorAll('#s1chips .chip').forEach(b=>b.addEventListener('click',()=>{$('s1').value=b.dataset.s1;render();}));
+const PRESETS={sticky:{bU:0,bE:1,g:1,m:0},ptm:{bU:0,bE:0,g:1,m:1},pt:{bU:1,bE:1,g:1,m:0},boeingptm:{bU:0,bE:1,g:0,m:0}};
+document.querySelectorAll('#presets .chip').forEach(b=>b.addEventListener('click',()=>{const pr=PRESETS[b.dataset.p];for(const k in pr)$(k).value=pr[k];render();}));
+function setM(m){measure=m;$('mCF').setAttribute('aria-pressed',m==='cf');$('mPI').setAttribute('aria-pressed',m==='pi');render();}
+$('mCF').addEventListener('click',()=>setM('cf'));$('mPI').addEventListener('click',()=>setM('pi'));
+render();
+})();
+</script>
+
+<script id="gg-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.GG={
+  v:id=>{const e=$(id);return e?parseFloat(e.value):NaN},
+  c:id=>{const e=$(id);return !!(e&&e.checked)},
+  t:id=>{const e=$(id);return e?e.textContent.trim():''},
+  f:(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–',
+  p:(x,d=2)=>isFinite(x)?(x*100).toFixed(d)+'%':'–',
+  render(){const box=$('gg-live');if(!box||!window.GG_LIVE)return;let st;try{st=window.GG_LIVE()}catch(e){console.error(e);return}
+   box.innerHTML=st.map((s,i)=>`<div class="gg-step"><span class="gg-sn">${i+1}</span><h3>${s.t}</h3>${s.why?`<p class="gg-why">${s.why}</p>`:''}${s.f?`<div class="gg-f">${s.f}</div>`:''}${s.n?`<div class="gg-n">${s.n}</div>`:''}${s.m?`<p class="gg-mean">${s.m}</p>`:''}${s.x||''}</div>`).join('')}
+ };
+ let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;GG.render()})};
+ ['input','change','click'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,30),true));
+ window.addEventListener('load',()=>{GG.render();setTimeout(GG.render,400)});
+ document.addEventListener('DOMContentLoaded',GG.render);
+})();
+</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Starting point</td><td>Exchange rate in t0 is 1.50 USD per EUR; the US list price is 100 USD per aircraft.</td></tr><tr><td>Demand</td><td>Constant price elasticity ε: quantity changes by (new price / old price)<sup>−ε</sup>.</td></tr><tr><td>Pass-through</td><td>Prices adjust by the chosen pass-through share of the exchange-rate change; competitors react as set by the sliders.</td></tr><tr><td>Costs</td><td>Unit cost per aircraft is constant; only the chosen share is paid in USD (natural hedge).</td></tr><tr><td>Scope</td><td>One-period comparison of t0 and t1; no financial hedges, no capacity limits, no time lags.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body></html>

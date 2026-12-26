@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Three Hypotheses on Market Efficiency — EMH, Behavioral Finance, AMH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --emh:#2f6f8f;        /* efficient markets */
+    --bfin:#b3402f;       /* behavioral finance */
+    --amh:#1f7a4d;        /* adaptive markets */
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:34px 24px 90px}
+
+  /* ---------- header ---------- */
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:20px;margin-bottom:26px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:31px;line-height:1.12;font-weight:700;margin:0 0 8px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:78ch;margin:0}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 8px}
+  .ctl-label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-right:2px}
+  .chip{
+    font-family:var(--sans);font-size:13.5px;font-weight:600;cursor:pointer;
+    background:var(--paper);border:1px solid var(--rule-strong);border-radius:999px;
+    padding:6px 14px 6px 11px;color:var(--muted);display:inline-flex;align-items:center;gap:8px;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .chip .dot{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.35;flex:none}
+  .chip[aria-pressed="true"]{color:var(--paper);border-color:transparent}
+  .chip[aria-pressed="true"] .dot{opacity:1;background:rgba(255,255,255,.9)}
+  .chip.c1[aria-pressed="true"]{background:var(--emh)}
+  .chip.c2[aria-pressed="true"]{background:var(--bfin)}
+  .chip.c3[aria-pressed="true"]{background:var(--amh)}
+  .chip.c1{color:var(--emh)} .chip.c2{color:var(--bfin)} .chip.c3{color:var(--amh)}
+  .chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .spacer{flex:1 1 auto}
+  .textbtn{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+    background:none;border:none;border-bottom:1px solid var(--rule-strong);color:var(--muted);
+    cursor:pointer;padding:3px 0;
+  }
+  .textbtn:hover{color:var(--ink);border-color:var(--ink)}
+  .textbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+  /* ---------- table ---------- */
+  .tablecard{border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;margin-top:14px}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  th.corner{width:14.5%}
+  thead th.c1,thead th.c2,thead th.c3{width:28.5%}
+  thead th{
+    position:sticky;top:0;z-index:3;background:var(--paper);
+    text-align:left;vertical-align:bottom;padding:16px 16px 13px;
+    border-bottom:2px solid var(--ink);
+  }
+  thead th.corner{border-bottom:2px solid var(--ink);background:var(--panel)}
+  .colnum{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--faint);display:block;margin-bottom:5px}
+  .colname{font-size:17px;font-weight:700;line-height:1.2;display:block}
+  .colgloss{font-weight:400;font-size:13px;color:var(--muted);display:block;margin-top:6px;line-height:1.4}
+  th.c1 .colname{color:var(--emh)} th.c2 .colname{color:var(--bfin)} th.c3 .colname{color:var(--amh)}
+  th.c1{box-shadow:inset 0 4px 0 var(--emh)} 
+  th.c2{box-shadow:inset 0 4px 0 var(--bfin)}
+  th.c3{box-shadow:inset 0 4px 0 var(--amh)}
+
+  tbody th{
+    text-align:left;vertical-align:top;padding:18px 16px;background:var(--panel);
+    border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);
+    font-size:14px;font-weight:700;line-height:1.3;
+  }
+  tbody th .rownum{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--faint);display:block;font-weight:400;margin-bottom:5px}
+  tbody th .added{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);display:block;font-weight:400;margin-top:6px}
+  td{vertical-align:top;padding:18px 16px;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);font-size:14.5px}
+  td:last-child,th:last-child{border-right:none}
+  tbody tr:last-child td,tbody tr:last-child th{border-bottom:none}
+  td.c1{border-top:none} 
+  td ul{margin:0;padding-left:1.05em}
+  td li{margin-bottom:6px}
+  td li:last-child{margin-bottom:0}
+  td p{margin:0 0 8px}
+  td p:last-child{margin-bottom:0}
+  .num{font-family:var(--mono);font-size:13.5px;font-weight:500}
+  .key{font-weight:600}
+  .cite{font-family:var(--mono);font-size:11.5px;color:var(--faint);white-space:nowrap}
+  td.c1 .key{color:var(--emh)} td.c2 .key{color:var(--bfin)} td.c3 .key{color:var(--amh)}
+  .hide{display:none}
+
+  /* compact mode */
+  body.compact td li:nth-child(n+3){display:none}
+  body.compact td .more{display:none}
+
+  /* ---------- figure ---------- */
+  section.fig{margin-top:44px}
+  h2{font-size:20px;font-weight:700;margin:0 0 6px;letter-spacing:-.005em}
+  .h2sub{color:var(--muted);margin:0 0 16px;max-width:80ch}
+  .figcard{border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow);padding:18px 18px 12px;background:var(--paper)}
+  svg#chart{width:100%;height:auto;display:block}
+  .axis{stroke:var(--rule-strong);stroke-width:1}
+  .grid{stroke:var(--rule);stroke-width:1}
+  .zero{stroke:var(--ink);stroke-width:1;stroke-dasharray:none;opacity:.55}
+  .tick{font-family:var(--mono);font-size:10px;fill:var(--faint)}
+  .axlab{font-family:var(--mono);font-size:10.5px;fill:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+  .serieslab{font-family:var(--sans);font-size:12.5px;font-weight:600}
+  .caption{font-size:13px;color:var(--muted);margin:12px 2px 4px;line-height:1.5}
+  .caption strong{color:var(--ink)}
+
+  /* ---------- notes / refs ---------- */
+  section.notes{margin-top:44px}
+  .notegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px}
+  .note{border:1px solid var(--rule);border-left:3px solid var(--rule-strong);border-radius:8px;padding:14px 16px;background:var(--panel)}
+  .note.n1{border-left-color:var(--emh)}
+  .note.n2{border-left-color:var(--bfin)}
+  .note.n3{border-left-color:var(--amh)}
+  .note h3{font-size:14px;margin:0 0 6px;font-weight:700}
+  .note p{margin:0;font-size:13.5px;color:var(--muted)}
+  .note p strong{color:var(--ink)}
+
+  details.refs{margin-top:34px;border-top:1px solid var(--rule);padding-top:18px}
+  details.refs summary{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+  details.refs summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .reflist{columns:2;column-gap:34px;margin-top:14px;font-size:13px;color:var(--muted)}
+  .reflist p{margin:0 0 9px;text-indent:-1.1em;padding-left:1.1em;break-inside:avoid}
+  footer.foot{margin-top:34px;border-top:1px solid var(--rule);padding-top:14px;font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.06em}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:960px){
+    table,thead,tbody,tr,th,td{display:block}
+    thead{display:none}
+    tbody tr{border-bottom:2px solid var(--ink);padding:0}
+    tbody tr:last-child{border-bottom:none}
+    tbody th{border-right:none;border-bottom:1px solid var(--rule-strong)}
+    td{border-right:none;padding-top:12px}
+    td::before{
+      content:attr(data-col);display:block;font-family:var(--mono);font-size:10.5px;
+      letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px;
+    }
+    td.c1::before{color:var(--emh)} td.c2::before{color:var(--bfin)} td.c3::before{color:var(--amh)}
+    .reflist{columns:1}
+  }
+  @media print{
+    .controls,details.refs{display:none}
+    .tablecard,.figcard{box-shadow:none}
+    body{font-size:10pt}
+    thead th{position:static}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gg-css">
+.gg{font-family:Georgia,serif;color:#16202a;margin:26px 0;line-height:1.55;font-size:16px}
+.gg *{box-sizing:border-box}
+.gg h2.gg-h2{display:flex;align-items:center;gap:10px;font-size:1.35rem;margin:0 0 10px;font-weight:700;border-bottom:2px solid var(--gfm-ink,#2E7D4F);padding-bottom:6px}
+.gg .gg-no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--gfm-ink,#2E7D4F);color:#fff;font-size:.9rem;font-family:"JetBrains Mono",monospace;padding:0 6px}
+.gg-box{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7);border-left:5px solid var(--gfm-ink,#2E7D4F);border-radius:8px;padding:16px 20px}
+.gg-box>.gg-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--gfm-ink,#2E7D4F);margin-bottom:6px}
+.gg-box p{margin:6px 0}
+.gg-tg{display:inline-block;min-width:150px;font-family:"JetBrains Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gfm-ink,#2E7D4F);font-weight:600;margin-right:6px}
+.gg-road{list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 4px;padding:0}
+.gg-road li{counter-increment:r;background:#fff;border:1px solid #dfe6ec;border-radius:6px;padding:8px 10px 9px;font-size:.92rem}
+.gg-road li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--gfm-ink,#2E7D4F);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.gg-road li b{display:block}
+.gg details.gg-det{margin-top:10px;background:#fff;border:1px solid #dfe6ec;border-radius:6px}
+.gg details.gg-det>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--gfm-ink,#2E7D4F)}
+.gg dl.gg-gloss{margin:0;padding:4px 14px 12px;display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 16px}
+.gg dl.gg-gloss dt{font-weight:700}
+.gg dl.gg-gloss dd{margin:0}
+@media(max-width:640px){.gg dl.gg-gloss{grid-template-columns:1fr}.gg dl.gg-gloss dd{margin-bottom:6px}.gg-tg{display:block}}
+.gg-note{color:#5b6b7a;font-size:.93rem;margin:0 0 12px}
+.gg-steps{display:flex;flex-direction:column;gap:10px}
+.gg-step{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 12px}
+.gg-step .gg-sn{grid-row:span 5;width:28px;height:28px;border-radius:50%;background:var(--gfm-pastel,#E4F2E7);color:var(--gfm-ink,#2E7D4F);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.gg-step>*:not(.gg-sn){grid-column:2;min-width:0}
+.gg-step h3{margin:0;font-size:1.02rem}
+.gg-step .gg-sn{grid-column:1!important;grid-row:1/span 6}
+.gg-step .gg-why{margin:0;color:#3a4856;font-size:.94rem}
+.gg-f,.gg-n{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88rem;border-radius:5px;padding:6px 10px;overflow-wrap:anywhere}
+.gg-f{background:#f4f6f8;border:1px solid #e4e9ee}
+.gg-n{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7)}
+.gg-f::before{content:"Formula  ";color:#8a97a5;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n::before{content:"Your numbers  ";color:var(--gfm-ink,#2E7D4F);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n b{color:var(--gfm-ink,#2E7D4F)}
+.gg-step .gg-mean{margin:2px 0 0;font-size:.92rem;color:#3a4856}
+.gg-step .gg-mean::before{content:"→ ";color:var(--gfm-ink,#2E7D4F);font-weight:700}
+.gg-q{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:10px 14px;margin-bottom:8px}
+.gg-q .gg-qq{font-weight:600}
+.gg-q details{margin-top:6px}.gg-q summary{cursor:pointer;color:var(--gfm-ink,#2E7D4F);font-weight:600;font-size:.92rem}
+.gg-q details>div{margin-top:6px;padding:8px 10px;background:var(--gfm-pastel2,#F2F9F3);border-radius:6px;font-size:.95rem}
+.gg ul.gg-key{margin:0;padding-left:20px}.gg ul.gg-key li{margin:4px 0}
+.gg ol.gg-refs{font-size:.92rem;color:#3a4856;padding-left:20px;margin:6px 0 0}
+.gg .gg-assume{font-size:.9rem;color:#5b6b7a;margin-top:10px}
+.gg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.gg-two{grid-template-columns:1fr}}
+.gg table.gg-t{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+.gg table.gg-t th,.gg table.gg-t td{border-bottom:1px solid #e4e9ee;padding:5px 8px;text-align:right}
+.gg table.gg-t th:first-child,.gg table.gg-t td:first-child{text-align:left}
+.gg table.gg-t th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+.gg table.gg-t td{font-family:"JetBrains Mono",monospace}
+.gg table.gg-t td:first-child{font-family:inherit}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">2 / 22</span><a class="gfm-lk" href="galton_board.html">‹ Prev</a><a class="gfm-lk" href="carry-vs-covered.html">Next ›</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Global Financial Management · Institute for International Business, WU Vienna</p>
+  <h1>Three hypotheses on market efficiency</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+  <p class="sub">A structured comparison of the Efficient Markets Hypothesis, the behavioral critique, and Lo's Adaptive Markets Hypothesis. The three columns are not only rival truth claims about prices — they are three different scientific styles, which is why the first two argued past each other for thirty years and why the third reads as a meta-position rather than a third rival at the same level.</p>
+</header>
+<section class="gg" id="gg-intro"><div class="gg-box"><div class="gg-lbl">Before you start</div>
+<p><span class="gg-tg">What we do</span>We compare three views of financial markets side by side: the Efficient Market Hypothesis (EMH), behavioural finance and Lo's Adaptive Markets Hypothesis (AMH), and what each predicts for how efficient prices should be.</p>
+<p><span class="gg-tg">Why</span>Almost every decision in this course uses market prices: exchange rates for hedging, share prices for betas and the cost of capital, forward rates as forecasts. Whether those prices are "right" decides whether a CFO should trust them, try to beat them, or worry about bubbles and crashes.</p>
+<p><span class="gg-tg">What you will learn</span>What market efficiency means and what it does not mean, the three forms of the EMH, why biased individuals do not automatically make prices wrong, why limits to arbitrage matter, and how the adaptive view reconciles the two camps.</p>
+<ol class="gg-road"><li><b>Choose a view</b>Use the buttons to show one hypothesis at a time or all three together.</li><li><b>Read the predictions</b>The chart shows what each view predicts for measured efficiency over time and across markets.</li><li><b>Read the three statements</b>The cards below summarise what is worth taking into the discussion.</li><li><b>Discuss</b>Apply it to a market you know: exchange rates, your company's share, cryptocurrencies.</li></ol>
+<details class="gg-det"><summary>Words you need (click to open)</summary><dl class="gg-gloss"><dt>Market efficiency</dt><dd>Prices reflect available information quickly and without systematic error, so no one can earn abnormal returns without extra risk or private information.</dd><dt>Weak / semi-strong / strong form</dt><dd>Prices reflect past prices / all public information / all information, including private information (Fama, 1970).</dd><dt>Abnormal return</dt><dd>Return above what the risk of an investment justifies (for example above the CAPM return).</dd><dt>Random walk</dt><dd>Price changes are unpredictable; the best forecast of tomorrow's price is today's price (plus a normal return).</dd><dt>Behavioural finance</dt><dd>The view that systematic biases of investors (overconfidence, herding, loss aversion) can push prices away from value.</dd><dt>Limits to arbitrage</dt><dd>Costs, risk and capital constraints that stop rational traders from correcting mispricing (Shleifer &amp; Vishny, 1997).</dd><dt>Adaptive Markets Hypothesis</dt><dd>Efficiency is not fixed: it rises and falls with competition, the number of participants and changes in the environment (Lo, 2004).</dd><dt>Joint hypothesis problem</dt><dd>Any test of efficiency is also a test of the model of "normal" returns, so efficiency can never be tested alone.</dd></dl></details>
+</div></section>
+
+<div class="controls">
+  <span class="ctl-label">Show</span>
+  <button class="chip c1" id="t1" aria-pressed="true" data-col="1"><span class="dot"></span>Efficient markets</button>
+  <button class="chip c2" id="t2" aria-pressed="true" data-col="2"><span class="dot"></span>Behavioral finance</button>
+  <button class="chip c3" id="t3" aria-pressed="true" data-col="3"><span class="dot"></span>Adaptive markets</button>
+  <span class="spacer"></span>
+  <button class="textbtn" id="compact" aria-pressed="false">Compact view</button>
+</div>
+
+<div class="tablecard">
+<table>
+  <thead>
+    <tr>
+      <th class="corner" id="hlab" scope="col"><span class="colnum">Dimension</span></th>
+      <th class="c1" id="h1" scope="col">
+        <span class="colnum">Column 1</span>
+        <span class="colname">Efficient Markets Hypothesis</span>
+        <span class="colgloss">Traditional finance. Prices are right because competition makes them right.</span>
+      </th>
+      <th class="c2" id="h2" scope="col">
+        <span class="colnum">Column 2</span>
+        <span class="colname">Inefficient Markets</span>
+        <span class="colgloss">Behavioral finance. Prices are wrong because people are predictably wrong and arbitrage is limited.</span>
+      </th>
+      <th class="c3" id="h3" scope="col">
+        <span class="colnum">Column 3</span>
+        <span class="colname">Adaptive Markets Hypothesis</span>
+        <span class="colgloss">Evolutionary finance. Prices are as right as the current market ecology forces them to be.</span>
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+
+    <!-- ROW 1 -->
+    <tr>
+      <th scope="row"><span class="rownum">01</span>Main assumptions</th>
+      <td class="c1" data-col="Efficient markets">
+        <ul>
+          <li><span class="key">Rational expectations</span> and expected-utility maximisation, with additive time-separable preferences.</li>
+          <li>Arbitrage is <span class="key">costless and riskless</span>; frictionless markets, no capital constraints.</li>
+          <li>Information is aggregated <span class="key">instantaneously</span> by competition among profit-seekers.</li>
+          <li class="more">Stationarity: a <span class="key">stable</span> risk–return relation and a constant equity risk premium.</li>
+          <li class="more">Method: deductive, derived from few postulates — Lo's "physics envy".</li>
+        </ul>
+      </td>
+      <td class="c2" data-col="Behavioral finance">
+        <ul>
+          <li><span class="key">Bounded, systematically biased cognition</span>: prospect theory, overconfidence, mental accounting, herding, hyperbolic discounting, regret.</li>
+          <li>Preferences are <span class="key">reference-dependent</span>: risk-averse over gains, risk-seeking over losses.</li>
+          <li>Investor <span class="key">heterogeneity</span>, including noise traders who trade on what is in fact noise.</li>
+          <li class="more">Arbitrage is <span class="key">risky and capital-constrained</span>; smart money is finite.</li>
+          <li class="more">Method: inductive, experiment- and anomaly-led.</li>
+        </ul>
+      </td>
+      <td class="c3" data-col="Adaptive markets">
+        <ul>
+          <li>Bounded rationality <span class="key">plus evolutionary dynamics</span>: agents satisfice with heuristics tuned to past environments (Simon, 1955).</li>
+          <li>The market is an <span class="key">ecology of species</span> — pension funds, retail investors, market makers, hedge funds — competing for a finite resource: profit.</li>
+          <li>Efficiency is <span class="key">emergent and environment-contingent</span>, not an axiom.</li>
+          <li class="more">Emotion is an <span class="key">adaptive component</span> of rational decision-making, not its opposite.</li>
+          <li class="more">Method: deduction and induction combined, borrowing from biology rather than physics.</li>
+        </ul>
+      </td>
+    </tr>
+
+    <!-- ROW 2 -->
+    <tr>
+      <th scope="row"><span class="rownum">02</span>Key statements</th>
+      <td class="c1" data-col="Efficient markets">
+        <ul>
+          <li>"Prices fully reflect all available information" <span class="cite">Fama 1970</span></li>
+          <li>Properly anticipated prices <span class="key">fluctuate randomly</span>; marginal-utility-weighted prices follow martingales. <span class="cite">Samuelson 1965</span></li>
+          <li>The more efficient the market, the <span class="key">more random</span> the price series.</li>
+          <li class="more">There are no $100 bills on the pavement.</li>
+          <li class="more">Every test confronts the <span class="key">joint-hypothesis problem</span>: efficiency is only testable jointly with an asset-pricing model.</li>
+        </ul>
+      </td>
+      <td class="c2" data-col="Behavioral finance">
+        <ul>
+          <li>Prices can deviate from fundamental value <span class="key">systematically and persistently</span>.</li>
+          <li><span class="key">Limits to arbitrage</span>: fundamental risk, noise-trader risk, implementation costs, and the separation of brain and capital. <span class="cite">Shleifer &amp; Vishny 1997</span></li>
+          <li>Perfectly informationally efficient markets are <span class="key">impossible</span> — if prices reveal everything, nobody pays to gather information and the market collapses. <span class="cite">Grossman &amp; Stiglitz 1980</span></li>
+          <li class="more">Rents accrue to attentive investors; noise traders supply them. <span class="cite">Black 1986</span></li>
+          <li class="more">Markets can stay irrational longer than an arbitrageur can stay solvent.</li>
+        </ul>
+      </td>
+      <td class="c3" data-col="Adaptive markets">
+        <ul>
+          <li>Efficiency is not binary but a <span class="key">degree that varies over time</span> and across markets — 10-year Treasuries versus Italian Renaissance oil paintings.</li>
+          <li>Biases are <span class="key">maladaptive, not irrational</span>: heuristics taken out of their evolutionary context. A fish flopping on dry land swims well under water.</li>
+          <li>The risk–reward relation is <span class="key">time-varying and path-dependent</span>; so is the equity risk premium.</li>
+          <li class="more">Arbitrage opportunities <span class="key">recur</span> as species enter and exit; innovation is the key to survival.</li>
+          <li class="more"><span class="key">Survival is the only objective that matters</span> — not utility, not profit maximisation.</li>
+        </ul>
+      </td>
+    </tr>
+
+    <!-- ROW 3 -->
+    <tr>
+      <th scope="row"><span class="rownum">03</span>Important applications</th>
+      <td class="c1" data-col="Efficient markets">
+        <ul>
+          <li><span class="key">Index funds</span> and passive benchmarking; performance attribution against CAPM and multifactor models.</li>
+          <li><span class="key">Event-study methodology</span> — abnormal returns as an unbiased read on news.</li>
+          <li>Market-based valuation, cost-of-capital estimation, NPV discipline.</li>
+          <li class="more">No-arbitrage pricing of derivatives; replication arguments.</li>
+          <li class="more">Disclosure-based securities regulation: fix the information, and prices take care of themselves.</li>
+        </ul>
+      </td>
+      <td class="c2" data-col="Behavioral finance">
+        <ul>
+          <li><span class="key">Anomaly research</span>: momentum, value, post-earnings-announcement drift, the disposition effect, closed-end fund discounts.</li>
+          <li>Behavioral portfolio theory and <span class="key">goal-based</span> portfolio construction.</li>
+          <li><span class="key">Investor-sentiment</span> indices and sentiment-based return prediction.</li>
+          <li class="more">Behavioral corporate finance: market timing of issuance, managerial overconfidence in M&amp;A.</li>
+          <li class="more"><span class="key">Choice architecture</span> and de-biasing in product and policy design.</li>
+        </ul>
+      </td>
+      <td class="c3" data-col="Adaptive markets">
+        <ul>
+          <li><span class="key">Regime-dependent and tactical asset allocation</span>; dynamic risk management and drawdown control.</li>
+          <li><span class="key">Time-varying efficiency measures</span>: rolling autocorrelation, rolling variance ratios, time-varying AR models, regime-switching models.</li>
+          <li>Hedge-fund <span class="key">strategy-cycle</span> analysis: capacity, crowding, and alpha decay.</li>
+          <li class="more">Systemic-risk monitoring — treating the financial system as an ecosystem with correlated leverage.</li>
+          <li class="more">Product and strategy innovation as a survival requirement, not an optional extra.</li>
+        </ul>
+      </td>
+    </tr>
+
+    <!-- ROW 4 -->
+    <tr>
+      <th scope="row"><span class="rownum">04</span>Real-life consequences</th>
+      <td class="c1" data-col="Efficient markets">
+        <ul>
+          <li>The rise of <span class="key">indexing and fee compression</span>. In the 2025 SPIVA U.S. Scorecard, <span class="num">79%</span> of active large-cap U.S. equity funds underperformed the S&amp;P 500 — up from <span class="num">65%</span> in 2024, and the fourth-worst year for active large-cap managers in the 25-year series.</li>
+          <li>Over 20 years, roughly <span class="num">92%</span> of active U.S. domestic funds trailed their benchmarks.</li>
+          <li class="more"><span class="key">Fraud-on-the-market</span> doctrine in securities litigation: reliance is presumed because the price already impounded the misstatement.</li>
+          <li class="more">Mark-to-market accounting; "the market knows best" as a policy default.</li>
+        </ul>
+      </td>
+      <td class="c2" data-col="Behavioral finance">
+        <ul>
+          <li><span class="key">Auto-enrolment and auto-escalation</span> in pension systems (Save More Tomorrow); default options that exploit inertia constructively.</li>
+          <li><span class="key">Robo-advisers</span> and de-biasing tools; rebalancing rules that pre-commit against panic.</li>
+          <li>Investor-protection and suitability regulation; mandated cooling-off and risk warnings.</li>
+          <li class="more">Bubble diagnostics such as CAPE feeding into the macroprudential debate.</li>
+          <li class="more">Three Nobel prizes: Kahneman (2002), Shiller (2013), Thaler (2017).</li>
+        </ul>
+      </td>
+      <td class="c3" data-col="Adaptive markets">
+        <ul>
+          <li>Explains why strategies <span class="key">wax and wane</span>: risk arbitrage died with M&amp;A volume after 2001 and revived when deal flow returned.</li>
+          <li>Explains <span class="key">LTCM in 1998</span>: the population seeking liquidity and safety after the Russian default overwhelmed the population arbitraging that preference, and the near-arbitrage broke down.</li>
+          <li>Explains <span class="key">alpha decay through crowding</span> — the same trade held by everyone is no longer the same trade.</li>
+          <li class="more">Practical stance: expect no stable risk premium, diversify across <span class="key">capabilities</span> rather than only assets, and treat regulation as ecosystem management.</li>
+        </ul>
+      </td>
+    </tr>
+
+    <!-- ROW 5 -->
+    <tr>
+      <th scope="row"><span class="rownum">05</span>Main proponents in academic research</th>
+      <td class="c1" data-col="Efficient markets">
+        <ul>
+          <li><span class="key">Paul Samuelson</span> (1947, 1965) — the formal, deductive foundation.</li>
+          <li><span class="key">Eugene Fama</span> (1965, 1970, 1991) — the operational taxonomy of weak, semi-strong and strong form.</li>
+          <li>Roberts (1967); LeRoy (1973); Rubinstein (1976); Lucas (1978) — the neoclassical, risk-averse version.</li>
+          <li class="more">Jensen; Sharpe; Malkiel; later Fama–French and Cochrane in the factor tradition.</li>
+          <li class="more">In practice: John Bogle and the index-fund industry.</li>
+        </ul>
+      </td>
+      <td class="c2" data-col="Behavioral finance">
+        <ul>
+          <li><span class="key">Kahneman &amp; Tversky</span> (1979) — prospect theory; (1981) framing.</li>
+          <li><span class="key">Richard Thaler</span>; De Bondt &amp; Thaler (1985) overreaction; <span class="key">Robert Shiller</span> — excess volatility.</li>
+          <li><span class="key">Shleifer &amp; Vishny</span> (1997) and De Long, Shleifer, Summers &amp; Waldmann (1990) — limits to arbitrage and noise-trader risk.</li>
+          <li class="more">Fischer Black (1986) on noise; Odean; Barberis; Statman &amp; Shefrin; Hirshleifer; Hong &amp; Stein.</li>
+          <li class="more">Grossman &amp; Stiglitz (1980) — the impossibility result that sits at the boundary of both camps.</li>
+        </ul>
+      </td>
+      <td class="c3" data-col="Adaptive markets">
+        <ul>
+          <li><span class="key">Andrew W. Lo</span> (2004, and <em>Adaptive Markets</em>, 2017) — the framework itself.</li>
+          <li>Farmer &amp; Lo (1999); Farmer (2002) — market ecology and agent-based dynamics.</li>
+          <li>Antecedents: <span class="key">Herbert Simon</span> (1955) satisficing; E. O. Wilson (1975) sociobiology; Schumpeter's creative destruction; Gigerenzer's fast-and-frugal heuristics.</li>
+          <li class="more">Practitioner precursors: Niederhoffer (1997) on the ecology of markets; Bernstein (1998, 2003) on active management and the policy portfolio.</li>
+          <li class="more">Empirical school: Lim &amp; Brooks; Urquhart &amp; Hyde; Neely–Weller–Ulrich; Noda; Fahmy.</li>
+        </ul>
+      </td>
+    </tr>
+
+    <!-- ROW 6 -->
+    <tr>
+      <th scope="row"><span class="rownum">06</span>Empirical evidence<span class="added">Added row</span></th>
+      <td class="c1" data-col="Efficient markets">
+        <ul>
+          <li>Weak-form tests from Kendall (1953) through Fama (1965): no exploitable dependence in returns.</li>
+          <li>Very <span class="key">poor persistence</span> of manager outperformance; top-quartile status rarely survives a year.</li>
+          <li>Near-instant price adjustment in deep, heavily populated markets.</li>
+          <li class="more">Failure of most published anomalies to survive transaction costs and out-of-sample testing.</li>
+        </ul>
+      </td>
+      <td class="c2" data-col="Behavioral finance">
+        <ul>
+          <li>Robust laboratory violations of expected utility, replicated across decades and cultures.</li>
+          <li><span class="key">Excess volatility</span> relative to dividend fundamentals; closed-end fund discounts; the equity premium and disposition puzzles.</li>
+          <li>Long histories of manias, panics and crashes. <span class="cite">Kindleberger 1989</span></li>
+          <li class="more">Direct evidence of individual-investor losses from overtrading and gender-linked overconfidence.</li>
+        </ul>
+      </td>
+      <td class="c3" data-col="Adaptive markets">
+        <ul>
+          <li>The signature test is <span class="key">time-varying predictability</span>. In very long-run US, UK and Japanese data, returns alternate between periods of independence and dependence — the adaptive pattern rather than the efficient or the persistently inefficient one.</li>
+          <li>Noda (2016) finds Japanese market efficiency <span class="key">evolving</span> in a time-varying AR framework; Fahmy (2017) finds the S&amp;P 500 switching between inefficient regimes.</li>
+          <li class="more">Predictability rises around <span class="key">economic and political crises</span> and around calendar-effect regimes that appear, decay and reappear.</li>
+          <li class="more">Technical trading rules in FX are intertemporally unstable in a way consistent with AMH but not with either pure alternative.</li>
+        </ul>
+      </td>
+    </tr>
+
+    <!-- ROW 7 -->
+    <tr>
+      <th scope="row"><span class="rownum">07</span>Main criticisms<span class="added">Added row</span></th>
+      <td class="c1" data-col="Efficient markets">
+        <ul>
+          <li>The <span class="key">joint-hypothesis problem</span> makes it very hard to reject in practice — a rejection may indict the pricing model instead.</li>
+          <li>Assumes <span class="key">stationarity</span> and perpetual equilibrium; no existing empirical implementation allows efficiency itself to cycle.</li>
+          <li>Treats arbitrage capital as unlimited when it is demonstrably finite.</li>
+          <li class="more">Grossman–Stiglitz: perfect efficiency is internally inconsistent.</li>
+        </ul>
+      </td>
+      <td class="c2" data-col="Behavioral finance">
+        <ul>
+          <li>"<span class="key">It takes a theory to beat a theory</span>": the behavioral models that exist are varied and sometimes mutually contradictory, which weakens them as a systematic alternative.</li>
+          <li><span class="key">Data-mining</span> concerns across a very large anomaly zoo; weak out-of-sample survival.</li>
+          <li>Individual biases need not aggregate into <span class="key">price</span> effects if the marginal investor is sophisticated.</li>
+          <li class="more">Explains episodes ex post more convincingly than it predicts them ex ante.</li>
+        </ul>
+      </td>
+      <td class="c3" data-col="Adaptive markets">
+        <ul>
+          <li><span class="key">Weak falsifiability</span>. Critics argue that on a Popperian standard the AMH is a set of observations about human nature and market behaviour rather than a testable hypothesis: almost any pattern is consistent with "efficiency varies".</li>
+          <li>Remains <span class="key">largely qualitative</span> — no closed-form asset-pricing model, no pricing kernel, no falsifiable point prediction.</li>
+          <li>Lo himself concedes it is not yet "operationally meaningful" in Samuelson's sense.</li>
+          <li class="more">The biological metaphor does much of the explanatory work; "species" and "environment" are not measured, they are asserted.</li>
+        </ul>
+      </td>
+    </tr>
+
+  </tbody>
+</table>
+</div>
+
+<!-- ================= FIGURE ================= -->
+<section class="fig">
+  <h2>What each hypothesis predicts for measured efficiency</h2>
+  <p class="h2sub">Lo's Figure 1 plots the rolling five-year first-order autocorrelation of monthly S&amp;P Composite returns from 1871 to 2003 and finds it cycling — with the market more efficient in the 1950s than in the early 1990s. The schematic below isolates why that observation discriminates between the three columns. Toggle the chips above to isolate one prediction at a time.</p>
+  <div class="figcard">
+    <svg id="chart" viewBox="0 0 900 330" role="img" aria-label="Schematic comparison of predicted first-order autocorrelation of returns over time under the three hypotheses"></svg>
+    <p class="caption"><strong>Schematic, not estimated.</strong> The curves illustrate the qualitative prediction of each hypothesis for a rolling estimate of first-order autocorrelation <span class="num">ρ̂₁</span>: flat at zero under the EMH, persistently displaced from zero under a strong behavioral reading, and cycling under the AMH. For the actual estimated series see Lo (2004), Figure 1, computed from Robert Shiller's S&amp;P Composite data.</p>
+  </div>
+</section>
+
+<!-- ================= NOTES ================= -->
+<section class="notes">
+  <h2>Three things worth saying out loud in the lecture</h2>
+  <p class="h2sub">Points students consistently miss when they meet these three columns as a list rather than as an argument.</p>
+  <div class="notegrid">
+    <div class="note n1">
+      <h3>Efficiency is a claim about competition, not about intelligence</h3>
+      <p>The EMH does not require any investor to be clever. It requires that <strong>enough</strong> investors compete hard enough for the marginal profit to vanish. That is why Lo's ecology framing is a genuine extension rather than a rejection: it asks how many competitors there are, and for how much food.</p>
+    </div>
+    <div class="note n2">
+      <h3>Biased individuals do not automatically make biased prices</h3>
+      <p>The behavioral programme needs two legs, not one: a documented bias <strong>and</strong> a limit to arbitrage. Kahneman and Tversky supply the first; Shleifer and Vishny supply the second. Without the second leg, the biases are competed away and the EMH survives intact.</p>
+    </div>
+    <div class="note n3">
+      <h3>Reconciliation is bought with refutability</h3>
+      <p>The AMH accommodates every observation that troubles the other two columns — and that is precisely the objection to it. Ask students what evidence would <strong>falsify</strong> the AMH. The difficulty of answering is the most instructive moment in the comparison.</p>
+    </div>
+  </div>
+</section>
+
+<details class="refs">
+  <summary>Core references</summary>
+  <div class="reflist">
+    <p>Black, F. (1986). Noise. <em>Journal of Finance</em>, 41, 529–544.</p>
+    <p>De Bondt, W., &amp; Thaler, R. (1985). Does the stock market overreact? <em>Journal of Finance</em>, 40, 793–805.</p>
+    <p>De Long, J. B., Shleifer, A., Summers, L., &amp; Waldmann, R. (1990). Noise trader risk in financial markets. <em>Journal of Political Economy</em>, 98, 703–738.</p>
+    <p>Fama, E. (1970). Efficient capital markets: A review of theory and empirical work. <em>Journal of Finance</em>, 25, 383–417.</p>
+    <p>Fama, E. (1991). Efficient capital markets: II. <em>Journal of Finance</em>, 46, 1575–1617.</p>
+    <p>Fahmy, H. (2017). Testing the empirical validity of the adaptive markets hypothesis. <em>Review of Economic Analysis</em>, 9, 169–184.</p>
+    <p>Farmer, D., &amp; Lo, A. (1999). Frontiers of finance: Evolution and efficient markets. <em>PNAS</em>, 96, 9991–9992.</p>
+    <p>Grossman, S., &amp; Stiglitz, J. (1980). On the impossibility of informationally efficient markets. <em>American Economic Review</em>, 70, 393–408.</p>
+    <p>Kahneman, D., &amp; Tversky, A. (1979). Prospect theory: An analysis of decision under risk. <em>Econometrica</em>, 47, 263–291.</p>
+    <p>Kindleberger, C. (1989). <em>Manias, Panics, and Crashes</em>. Basic Books.</p>
+    <p>Lo, A. (2004). The adaptive markets hypothesis: Market efficiency from an evolutionary perspective. <em>Journal of Portfolio Management</em>, 30, 15–29.</p>
+    <p>Lo, A. (2017). <em>Adaptive Markets: Financial Evolution at the Speed of Thought</em>. Princeton University Press.</p>
+    <p>Lo, A., &amp; MacKinlay, C. (1988). Stock market prices do not follow random walks. <em>Review of Financial Studies</em>, 1, 41–66.</p>
+    <p>Lo, A., &amp; Repin, D. (2002). The psychophysiology of real-time financial risk processing. <em>Journal of Cognitive Neuroscience</em>, 14, 323–339.</p>
+    <p>Niederhoffer, V. (1997). <em>Education of a Speculator</em>. Wiley.</p>
+    <p>Noda, A. (2016). A test of the adaptive market hypothesis using a time-varying AR model in Japan. <em>Finance Research Letters</em>, 17, 66–71.</p>
+    <p>Samuelson, P. (1965). Proof that properly anticipated prices fluctuate randomly. <em>Industrial Management Review</em>, 6, 41–49.</p>
+    <p>Shleifer, A., &amp; Vishny, R. (1997). The limits of arbitrage. <em>Journal of Finance</em>, 52, 35–55.</p>
+    <p>Simon, H. (1955). A behavioral model of rational choice. <em>Quarterly Journal of Economics</em>, 69, 99–118.</p>
+    <p>S&amp;P Dow Jones Indices (2026). <em>SPIVA U.S. Scorecard, Year-End 2025</em>.</p>
+    <p>Urquhart, A., &amp; Hyde, S. (2016). Do investors adapt to market conditions? <em>International Review of Financial Analysis</em>, 47, 190–203.</p>
+    <p>Urquhart, A., &amp; McGroarty, F. (2016). Are stock markets really efficient? <em>International Review of Financial Analysis</em>, 47, 39–49.</p>
+  </div>
+</details>
+
+<section class="gg" id="gg-check"><h2 class="gg-h2"><span class="gg-no">?</span>Check yourself</h2><div class="gg-q"><div class="gg-qq">1. Does market efficiency mean that prices are always correct?</div><details><summary>Show the answer</summary><div>No. It means that errors are not predictable and that no one can exploit them systematically without extra risk or information. Prices can be wrong; you just cannot know in which direction in advance.</div></details></div><div class="gg-q"><div class="gg-qq">2. Many investors are overconfident. Why does that not automatically make prices biased?</div><details><summary>Show the answer</summary><div>Because errors of different investors can cancel out, and rational arbitrageurs trade against systematic mispricing. Prices become biased only when biases are correlated and arbitrage is limited.</div></details></div><div class="gg-q"><div class="gg-qq">3. What does the adaptive view predict for a new, small market (for example an emerging currency)?</div><details><summary>Show the answer</summary><div>Lower efficiency at first (few competitors, little information), rising efficiency as more participants enter, with setbacks when conditions change.</div></details></div></section>
+<section class="gg" id="gg-key"><h2 class="gg-h2"><span class="gg-no">!</span>Key points</h2><ul class="gg-key"><li>Efficiency is a statement about competition for information, not about the intelligence of investors.</li><li>Biased individuals make biased prices only when their errors are correlated and arbitrage is limited.</li><li>The AMH sees efficiency as changing over time and across markets: high where competition is intense, lower in new or stressed markets.</li><li>For managers: treat market prices (exchange rates, forward rates, share prices) as the best available forecast unless you have a clear informational edge.</li></ul></section>
+<footer class="foot">
+  Teaching material · Global Financial Management · Prepared for classroom use · Figures marked schematic are illustrative
+</footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- column toggles ---------------- */
+  var chips = [].slice.call(document.querySelectorAll('.chip'));
+  var visible = {1:true, 2:true, 3:true};
+
+  function applyColumns(){
+    var n = 0;
+    [1,2,3].forEach(function(k){ if(visible[k]) n++; });
+    // never allow zero columns
+    if(n === 0){ visible[1] = true; }
+    [1,2,3].forEach(function(k){
+      var on = visible[k];
+      document.querySelectorAll('.c'+k).forEach(function(el){
+        if(el.classList.contains('chip')) return;
+        el.classList.toggle('hide', !on);
+      });
+      var chip = document.getElementById('t'+k);
+      if(chip) chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    // rebalance header widths; with table-layout:fixed the first row rules
+    var shown = [1,2,3].filter(function(k){ return visible[k]; });
+    var w = (85.5 / shown.length).toFixed(2) + '%';
+    [1,2,3].forEach(function(k){
+      var h = document.getElementById('h'+k);
+      if(h) h.style.width = visible[k] ? w : '';
+    });
+    drawChart();
+  }
+
+  chips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      var k = parseInt(chip.getAttribute('data-col'), 10);
+      visible[k] = !visible[k];
+      applyColumns();
+    });
+  });
+
+  /* ---------------- compact toggle ---------------- */
+  var compactBtn = document.getElementById('compact');
+  compactBtn.addEventListener('click', function(){
+    var on = document.body.classList.toggle('compact');
+    compactBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    compactBtn.textContent = on ? 'Full view' : 'Compact view';
+  });
+
+  /* ---------------- schematic chart ---------------- */
+  var SVG = 'http://www.w3.org/2000/svg';
+  var chart = document.getElementById('chart');
+
+  var W = 900, H = 330,
+      M = {t: 22, r: 168, b: 46, l: 56};
+  var PW = W - M.l - M.r, PH = H - M.t - M.b;
+  var Y0 = -0.40, Y1 = 0.60;
+  var T0 = 1875, T1 = 2005;
+
+  function xs(t){ return M.l + (t - T0) / (T1 - T0) * PW; }
+  function ys(v){ return M.t + (Y1 - v) / (Y1 - Y0) * PH; }
+
+  function el(name, attrs, text){
+    var e = document.createElementNS(SVG, name);
+    for(var k in attrs){ if(attrs.hasOwnProperty(k)) e.setAttribute(k, attrs[k]); }
+    if(text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /* deterministic, closed-form schematic series --------------------------- */
+  function emh(t){ return 0; }
+
+  function behavioral(t){
+    var u = (t - T0) / (T1 - T0);
+    return 0.30 + 0.025 * Math.sin(2 * Math.PI * 2.1 * u);
+  }
+
+  /* tuned so that rho-hat is near zero in the 1950s and far from zero in the
+     early 1990s -- the ordering Lo (2004) reports from the estimated series */
+  function adaptive(t){
+    var u = (t - T0) / (T1 - T0);
+    return 0.12
+         + 0.22 * Math.sin(2 * Math.PI * 2.2 * u + 1.75)
+         + 0.10 * Math.sin(2 * Math.PI * 7.0 * u + 6.0)
+         + 0.08 * Math.sin(2 * Math.PI * 1.1 * u + 0.9);
+  }
+
+  function path(fn){
+    var d = '', step = (T1 - T0) / 420;
+    for(var t = T0; t <= T1 + 1e-9; t += step){
+      var tt = Math.min(t, T1);
+      d += (d ? 'L' : 'M') + xs(tt).toFixed(2) + ' ' + ys(fn(tt)).toFixed(2) + ' ';
+    }
+    return d.trim();
+  }
+
+  function drawChart(){
+    while(chart.firstChild) chart.removeChild(chart.firstChild);
+
+    /* horizontal grid + y ticks */
+    var yticks = [-0.4, -0.2, 0, 0.2, 0.4, 0.6];
+    yticks.forEach(function(v){
+      var y = ys(v);
+      chart.appendChild(el('line', {
+        x1: M.l, x2: M.l + PW, y1: y, y2: y,
+        'class': (v === 0 ? 'zero' : 'grid')
+      }));
+      chart.appendChild(el('text', {
+        x: M.l - 10, y: y + 3.5, 'class': 'tick', 'text-anchor': 'end'
+      }, (v * 100).toFixed(0) + '%'));
+    });
+
+    /* x ticks */
+    [1880, 1910, 1940, 1970, 2000].forEach(function(t){
+      chart.appendChild(el('text', {
+        x: xs(t), y: M.t + PH + 20, 'class': 'tick', 'text-anchor': 'middle'
+      }, String(t)));
+    });
+
+    /* axes */
+    chart.appendChild(el('line', {x1: M.l, x2: M.l, y1: M.t, y2: M.t + PH, 'class': 'axis'}));
+    chart.appendChild(el('line', {x1: M.l, x2: M.l + PW, y1: M.t + PH, y2: M.t + PH, 'class': 'axis'}));
+
+    /* axis labels */
+    var yl = el('text', {
+      x: 0, y: 0, 'class': 'axlab', 'text-anchor': 'middle',
+      transform: 'translate(16,' + (M.t + PH / 2) + ') rotate(-90)'
+    }, 'Rolling ρ̂₁');
+    chart.appendChild(yl);
+    chart.appendChild(el('text', {
+      x: M.l + PW / 2, y: H - 8, 'class': 'axlab', 'text-anchor': 'middle'
+    }, 'Time'));
+
+    /* series */
+    var series = [
+      {k: 1, fn: emh,        color: 'var(--emh)',  dash: '7 5',  name: 'EMH',        note: 'ρ̂₁ = 0 always'},
+      {k: 2, fn: behavioral, color: 'var(--bfin)', dash: '2 4',  name: 'Behavioral', note: 'persistent gap'},
+      {k: 3, fn: adaptive,   color: 'var(--amh)',  dash: null,   name: 'AMH',        note: 'cycles, no trend'}
+    ];
+
+    var ly = M.t + 14;
+    series.forEach(function(s){
+      if(!visible[s.k]) return;
+      var attrs = {
+        d: path(s.fn), fill: 'none', stroke: s.color,
+        'stroke-width': (s.k === 3 ? 2.2 : 1.8),
+        'stroke-linejoin': 'round', 'stroke-linecap': 'round'
+      };
+      if(s.dash) attrs['stroke-dasharray'] = s.dash;
+      chart.appendChild(el('path', attrs));
+
+      /* right-hand legend, aligned to the plot */
+      chart.appendChild(el('line', {
+        x1: M.l + PW + 16, x2: M.l + PW + 40, y1: ly - 4, y2: ly - 4,
+        stroke: s.color, 'stroke-width': 2.2,
+        'stroke-dasharray': s.dash || 'none'
+      }));
+      chart.appendChild(el('text', {
+        x: M.l + PW + 48, y: ly, 'class': 'serieslab', fill: s.color
+      }, s.name));
+      chart.appendChild(el('text', {
+        x: M.l + PW + 48, y: ly + 16, 'class': 'tick'
+      }, s.note));
+      ly += 46;
+    });
+
+    /* annotation: the discriminating observation */
+    if(visible[3]){
+      var tA = 1953, tB = 1992;
+      [[tA, 'ρ̂₁ ≈ 0  ·  more efficient', 1], [tB, 'ρ̂₁ far from 0  ·  less efficient', -1]]
+      .forEach(function(pair){
+        var t = pair[0], lab = pair[1], dir = pair[2];
+        var x = xs(t), y = ys(adaptive(t));
+        chart.appendChild(el('circle', {
+          cx: x, cy: y, r: 4,
+          fill: 'var(--paper)', stroke: 'var(--amh)', 'stroke-width': 1.8
+        }));
+        chart.appendChild(el('line', {
+          x1: x, x2: x, y1: y + (dir > 0 ? 6 : -6), y2: y + (dir > 0 ? 26 : -22),
+          stroke: 'var(--faint)', 'stroke-width': 1, 'stroke-dasharray': '2 3'
+        }));
+        chart.appendChild(el('text', {
+          x: x, y: y + (dir > 0 ? 39 : -28), 'class': 'tick', 'text-anchor': 'middle'
+        }, lab));
+      });
+    }
+  }
+
+  applyColumns();
+})();
+</script>
+<script id="gg-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.GG={
+  v:id=>{const e=$(id);return e?parseFloat(e.value):NaN},
+  c:id=>{const e=$(id);return !!(e&&e.checked)},
+  t:id=>{const e=$(id);return e?e.textContent.trim():''},
+  f:(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–',
+  p:(x,d=2)=>isFinite(x)?(x*100).toFixed(d)+'%':'–',
+  render(){const box=$('gg-live');if(!box||!window.GG_LIVE)return;let st;try{st=window.GG_LIVE()}catch(e){console.error(e);return}
+   box.innerHTML=st.map((s,i)=>`<div class="gg-step"><span class="gg-sn">${i+1}</span><h3>${s.t}</h3>${s.why?`<p class="gg-why">${s.why}</p>`:''}${s.f?`<div class="gg-f">${s.f}</div>`:''}${s.n?`<div class="gg-n">${s.n}</div>`:''}${s.m?`<p class="gg-mean">${s.m}</p>`:''}${s.x||''}</div>`).join('')}
+ };
+ let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;GG.render()})};
+ ['input','change','click'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,30),true));
+ window.addEventListener('load',()=>{GG.render();setTimeout(GG.render,400)});
+ document.addEventListener('DOMContentLoaded',GG.render);
+})();
+</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<style id="gopt-css">
+.gopt-banner{margin:40px 0 4px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed #b8c3ce;border-radius:14px;background:#f7f9fb;font-family:Georgia,serif}
+.gopt-banner .ob-t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#16202a;font-weight:700}
+.gopt-banner .ob-d{color:#5b6b7a;font-size:14.5px;flex:1 1 320px}
+.gopt-banner button,.gopt-toggle{font-family:Georgia,serif;font-size:12.5px;border:1px solid #b8c3ce;border-radius:999px;padding:4px 12px;background:#fff;color:#16202a;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600}
+.gopt-banner button:hover,.gopt-toggle:hover{border-color:var(--gfm-ink,#2f6f8f);color:var(--gfm-ink,#2f6f8f)}
+.gopt{margin-top:16px!important;border:1px solid #dfe6ec!important;border-radius:14px!important;padding:14px 18px!important;background:#fff}
+.gopt.collapsed{background:#f7f9fb!important}
+.gopt .gopt-h{cursor:pointer;user-select:none}
+.gopt .gopt-pill{font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gfm-ink,#2f6f8f);border:1px solid var(--gfm-ink,#2f6f8f);border-radius:999px;padding:2px 8px;margin-left:10px;flex:none;-webkit-text-fill-color:currentColor}
+.gopt .gopt-toggle{margin-left:auto;flex:0 0 auto}
+.gopt .gopt-h{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px}
+.gopt.collapsed>.gopt-body{display:none}
+.gopt.collapsed .gopt-h{margin-bottom:0!important;border-bottom:0!important;padding-bottom:0!important}
+.gopt-body{padding-top:6px}
+.gopt .gopt-h,.gopt>section>.gopt-h{margin-top:0!important}
+.gopt>.hd{border-bottom:0}
+@media print{.gopt.collapsed>.gopt-body{display:block}.gopt-toggle,.gopt-banner button{display:none}}
+</style>
+<script id="gopt-js">(function(){
+ var FROM=2;
+ function num(h){if(h.dataset&&h.dataset.sec)return +h.dataset.sec;var s=h.querySelector(':scope>.num,:scope>.n,:scope>.stepno');return s?parseInt(s.textContent,10):null}
+ function isHead(el){return el.nodeType===1&&el.matches('h2,h3')&&!el.closest('.tp-brand')&&num(el)!=null&&(el.tagName==='H2'||el.classList.contains('gsec'))}
+ function hasHead(el){if(el.nodeType!==1)return false;if(isHead(el))return true;var a=el.querySelectorAll('h2,h3');for(var i=0;i<a.length;i++)if(isHead(a[i]))return true;return false}
+ function block(h){
+  var hd=h.closest('.hd');
+  if(hd){var card=hd.closest('.card')||hd.parentElement;return {box:card,head:hd,h:h}}
+  var p=h.parentElement,others=[].slice.call(p.querySelectorAll('h2,h3')).filter(function(x){return x!==h&&isHead(x)});
+  if(p.firstElementChild===h&&!others.length&&!p.matches('body,.wrap,main,.main,.col,.container,.stack,.page'))return {box:p,head:h,h:h};
+  var w=document.createElement('div');p.insertBefore(w,h);var n=h,nodes=[];
+  while(n){if(n!==h&&n.nodeType===1&&(hasHead(n)||n.matches('footer,.foot,.gopt-banner,.takeaway,.gx-take')))break;nodes.push(n);n=n.nextSibling}
+  nodes.forEach(function(x){w.appendChild(x)});return {box:w,head:h,h:h};
+ }
+ function refresh(){window.dispatchEvent(new Event('resize'));try{if(window.GG)GG.render()}catch(e){}}
+ function setOpen(b,open){b.box.classList.toggle('collapsed',!open);b.btn.textContent=open?'Hide ▴':'Show ▾';b.btn.setAttribute('aria-expanded',open);if(open)setTimeout(refresh,30)}
+ function run(){
+  if(!FROM||document.querySelector('.gopt-banner'))return;
+  var heads=[].slice.call(document.querySelectorAll('h2,h3')).filter(isHead).filter(function(h){return num(h)>=FROM});
+  if(!heads.length)return;
+  var first=heads[0];
+  // keep takeaways visible: move them in front of the optional part
+  var tks=[].slice.call(document.querySelectorAll('.takeaway,.gx-take')).filter(function(t){return first.compareDocumentPosition(t)&4});
+  var blocks=heads.map(block);
+  var banner=document.createElement('div');banner.className='gopt-banner';
+  banner.innerHTML='<span class="ob-t">Optional extensions</span><span class="ob-d">Sections 1–'+(FROM-1)+' above are the required part. The sections below go deeper and are voluntary: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  blocks[0].box.parentNode.insertBefore(banner,blocks[0].box);
+  tks.forEach(function(t){banner.parentNode.insertBefore(t,banner)});
+  blocks.forEach(function(b){
+   var top=b.head;while(top.parentElement&&top.parentElement!==b.box)top=top.parentElement;
+   var body=document.createElement('div');body.className='gopt-body';
+   while(top.nextSibling)body.appendChild(top.nextSibling);
+   b.box.appendChild(body);b.box.classList.add('gopt');
+   var hh=b.h;hh.classList.add('gopt-h');if(b.head!==hh)b.head.classList.add('gopt-h');
+   var pill=document.createElement('span');pill.className='gopt-pill';pill.textContent='Optional';
+   var btn=document.createElement('button');btn.type='button';btn.className='gopt-toggle';
+   hh.appendChild(pill);hh.appendChild(btn);b.btn=btn;
+   b.head.addEventListener('click',function(e){if(e.target.closest('a,input,select'))return;setOpen(b,b.box.classList.contains('collapsed'))});
+   setOpen(b,false);
+  });
+  var all=banner.querySelector('.ob-all');
+  all.addEventListener('click',function(){var open=blocks.some(function(b){return b.box.classList.contains('collapsed')});blocks.forEach(function(b){setOpen(b,open)});all.textContent=open?'Collapse all':'Expand all'});
+  function openFor(id){var t=id&&document.getElementById(id);if(!t)return;blocks.forEach(function(b){if(b.box.contains(t)&&b.box.classList.contains('collapsed'))setOpen(b,true)})}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(decodeURIComponent(a.getAttribute('href').slice(1)))},true);
+  if(location.hash)openFor(decodeURIComponent(location.hash.slice(1)));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Illustration</td><td>The curves comparing paradigms are drawn from fixed illustrative functions (sine waves around a trend), not estimated from data.</td></tr><tr><td>Interpretation</td><td>They show the qualitative pattern each school of thought predicts; scales and amplitudes are arbitrary.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

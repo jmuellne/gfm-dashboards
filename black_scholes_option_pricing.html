@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Black–Scholes Option Pricing Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --call:#2f6f8f; --put:#9a4a8c; --today:#c2731f; --ref:#8c9aa7;
+    --gain:#1f7a4d; --loss:#b3402f; --accent:#2f6f8f;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:22px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:75ch;margin:0}
+  h2.sec{font-size:22px;margin:44px 0 6px;letter-spacing:-.01em}
+  p.seclede{color:var(--muted);margin:0 0 18px;max-width:80ch}
+
+  .switches{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+  .seg{display:inline-flex;border:1px solid var(--rule-strong);border-radius:10px;overflow:hidden;background:var(--panel)}
+  .seg button{appearance:none;border:0;background:transparent;cursor:pointer;font-family:var(--sans);font-weight:600;font-size:14px;color:var(--muted);padding:8px 16px}
+  .seg button .tag{display:block;font-family:var(--mono);font-size:10.5px;color:var(--faint);font-weight:500}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .seg button[aria-pressed="true"] .tag{color:#aebcc7}
+  .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start}
+  @media(max-width:940px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+  .card .hd{padding:14px 18px 10px;border-bottom:1px solid var(--rule)}
+  .card .hd h3{margin:0;font-size:12.5px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+  .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .card .bd{padding:16px 18px}
+  .stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+
+  /* Parameters */
+  .param{padding:12px 0 14px;border-bottom:1px dashed var(--rule)}
+  .param:last-child{border-bottom:0}
+  .prow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .pname{font-weight:700;font-size:14.5px}
+  .pname .sym{font-family:var(--mono);color:var(--accent);margin-right:6px}
+  .pval{font-family:var(--mono);font-weight:700;font-size:14px;white-space:nowrap}
+  .pval small{color:var(--faint);font-weight:500;margin-left:4px}
+  input[type=range]{width:100%;margin:8px 0 4px;accent-color:var(--ink)}
+  .pshort{font-size:13px;color:var(--muted);margin:0}
+  .effect{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+  .chip.up{background:#e3f1ea;color:var(--gain)} .chip.dn{background:#f6e6e3;color:var(--loss)} .chip.mx{background:#f4eee2;color:#8a6417}
+  details.more{margin-top:6px}
+  details.more summary{cursor:pointer;font-size:12.5px;color:var(--accent);font-weight:600;list-style:none}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more summary::before{content:"＋ ";font-family:var(--mono)}
+  details.more[open] summary::before{content:"－ "}
+  details.more div{font-size:13px;color:var(--ink);background:var(--panel);border-radius:8px;padding:10px 12px;margin-top:6px}
+  details.more div p{margin:0 0 6px} details.more div p:last-child{margin:0}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .btn{appearance:none;border:1px solid var(--rule-strong);background:var(--paper);border-radius:8px;padding:6px 12px;font:600 13px var(--sans);color:var(--ink);cursor:pointer}
+  .btn:hover{border-color:var(--ink)}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;min-width:0}
+  .kpi .l{font-size:11.5px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em}
+  .kpi .v{font-family:var(--mono);font-size:21px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .s{font-size:12px;color:var(--muted)}
+  .kpi.main{background:var(--ink);border-color:var(--ink);color:#fff}
+  .kpi.main .l,.kpi.main .s{color:#aebcc7}
+  .decomp{margin-top:14px}
+  .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--panel2)}
+  .bar div{height:100%;transition:width .2s}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+  .legend i.dash{background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 8px)!important;height:2px}
+  .legend i.box{height:10px;width:10px}
+
+  /* Charts */
+  svg.chart{width:100%;height:auto;display:block;font-family:var(--mono);touch-action:none}
+  svg .grid line{stroke:var(--rule)}
+  svg .axis text{font-size:11px;fill:var(--muted)}
+  svg .zero{stroke:var(--rule-strong);stroke-width:1.2}
+  .chartbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  select{font:600 13px var(--sans);padding:5px 8px;border-radius:8px;border:1px solid var(--rule-strong);background:var(--paper);color:var(--ink)}
+  .readout{font-family:var(--mono);font-size:12.5px;color:var(--muted);min-height:20px}
+  .note{font-size:13px;color:var(--muted);margin:10px 0 0}
+
+  /* Formula */
+  .formula-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:940px){.formula-grid{grid-template-columns:1fr}}
+  .eq{font-family:'Cambria Math','STIX Two Math','Times New Roman',serif;font-size:21px;text-align:center;padding:16px 10px;background:var(--panel);border-radius:10px;margin:10px 0;line-height:1.9;overflow-x:auto;white-space:nowrap}
+  .eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+  .eq .frac>span:first-child{border-bottom:1.5px solid var(--ink);padding:0 6px 2px}
+  .eq .frac>span:last-child{padding-top:2px}
+  .eq sub,.eq sup{font-size:.62em}
+  .eq .c1{color:var(--call);font-weight:600} .eq .c2{color:var(--put);font-weight:600}
+  .eq.small{font-size:17px}
+  .prose p{margin:0 0 10px} .prose ul{margin:0 0 10px;padding-left:20px} .prose li{margin-bottom:5px}
+  .prose b{font-weight:700}
+  .m{font-family:var(--mono);font-size:.92em;background:var(--panel2);padding:0 4px;border-radius:4px;white-space:nowrap}
+  table.steps{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.steps td,table.steps th{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top;text-align:left}
+  table.steps th{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+  table.steps td.n{font-family:var(--mono);font-weight:700;white-space:nowrap;text-align:right}
+  table.steps td.f{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .tw{overflow-x:auto}
+  .terms{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center;text-align:center;margin:12px 0}
+  .term{background:var(--panel);border-radius:10px;padding:10px 6px}
+  .term .v{font-family:var(--mono);font-size:19px;font-weight:700}
+  .term .l{font-size:12px;color:var(--muted)}
+  .op{font-family:var(--mono);font-size:20px;color:var(--muted)}
+  .callout{border-left:3px solid var(--accent);background:var(--panel);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+  .callout.warn{border-left-color:#c2731f}
+  .tasks li{margin-bottom:8px}
+  footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint)}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gg-css">
+.gg{font-family:Georgia,serif;color:#16202a;margin:26px 0;line-height:1.55;font-size:16px}
+.gg *{box-sizing:border-box}
+.gg h2.gg-h2{display:flex;align-items:center;gap:10px;font-size:1.35rem;margin:0 0 10px;font-weight:700;border-bottom:2px solid var(--gfm-ink,#2E7D4F);padding-bottom:6px}
+.gg .gg-no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--gfm-ink,#2E7D4F);color:#fff;font-size:.9rem;font-family:"JetBrains Mono",monospace;padding:0 6px}
+.gg-box{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7);border-left:5px solid var(--gfm-ink,#2E7D4F);border-radius:8px;padding:16px 20px}
+.gg-box>.gg-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--gfm-ink,#2E7D4F);margin-bottom:6px}
+.gg-box p{margin:6px 0}
+.gg-tg{display:inline-block;min-width:150px;font-family:"JetBrains Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gfm-ink,#2E7D4F);font-weight:600;margin-right:6px}
+.gg-road{list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 4px;padding:0}
+.gg-road li{counter-increment:r;background:#fff;border:1px solid #dfe6ec;border-radius:6px;padding:8px 10px 9px;font-size:.92rem}
+.gg-road li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--gfm-ink,#2E7D4F);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.gg-road li b{display:block}
+.gg details.gg-det{margin-top:10px;background:#fff;border:1px solid #dfe6ec;border-radius:6px}
+.gg details.gg-det>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--gfm-ink,#2E7D4F)}
+.gg dl.gg-gloss{margin:0;padding:4px 14px 12px;display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 16px}
+.gg dl.gg-gloss dt{font-weight:700}
+.gg dl.gg-gloss dd{margin:0}
+@media(max-width:640px){.gg dl.gg-gloss{grid-template-columns:1fr}.gg dl.gg-gloss dd{margin-bottom:6px}.gg-tg{display:block}}
+.gg-note{color:#5b6b7a;font-size:.93rem;margin:0 0 12px}
+.gg-steps{display:flex;flex-direction:column;gap:10px}
+.gg-step{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 12px}
+.gg-step .gg-sn{grid-row:span 5;width:28px;height:28px;border-radius:50%;background:var(--gfm-pastel,#E4F2E7);color:var(--gfm-ink,#2E7D4F);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.gg-step>*:not(.gg-sn){grid-column:2;min-width:0}
+.gg-step h3{margin:0;font-size:1.02rem}
+.gg-step .gg-sn{grid-column:1!important;grid-row:1/span 6}
+.gg-step .gg-why{margin:0;color:#3a4856;font-size:.94rem}
+.gg-f,.gg-n{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88rem;border-radius:5px;padding:6px 10px;overflow-wrap:anywhere}
+.gg-f{background:#f4f6f8;border:1px solid #e4e9ee}
+.gg-n{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7)}
+.gg-f::before{content:"Formula  ";color:#8a97a5;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n::before{content:"Your numbers  ";color:var(--gfm-ink,#2E7D4F);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n b{color:var(--gfm-ink,#2E7D4F)}
+.gg-step .gg-mean{margin:2px 0 0;font-size:.92rem;color:#3a4856}
+.gg-step .gg-mean::before{content:"→ ";color:var(--gfm-ink,#2E7D4F);font-weight:700}
+.gg-q{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:10px 14px;margin-bottom:8px}
+.gg-q .gg-qq{font-weight:600}
+.gg-q details{margin-top:6px}.gg-q summary{cursor:pointer;color:var(--gfm-ink,#2E7D4F);font-weight:600;font-size:.92rem}
+.gg-q details>div{margin-top:6px;padding:8px 10px;background:var(--gfm-pastel2,#F2F9F3);border-radius:6px;font-size:.95rem}
+.gg ul.gg-key{margin:0;padding-left:20px}.gg ul.gg-key li{margin:4px 0}
+.gg ol.gg-refs{font-size:.92rem;color:#3a4856;padding-left:20px;margin:6px 0 0}
+.gg .gg-assume{font-size:.9rem;color:#5b6b7a;margin-top:10px}
+.gg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.gg-two{grid-template-columns:1fr}}
+.gg table.gg-t{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+.gg table.gg-t th,.gg table.gg-t td{border-bottom:1px solid #e4e9ee;padding:5px 8px;text-align:right}
+.gg table.gg-t th:first-child,.gg table.gg-t td:first-child{text-align:left}
+.gg table.gg-t th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+.gg table.gg-t td{font-family:"JetBrains Mono",monospace}
+.gg table.gg-t td:first-child{font-family:inherit}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">10 / 22</span><a class="gfm-lk" href="futures_hedge.html">‹ Prev</a><a class="gfm-lk" href="option_hedge.html">Next ›</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Global Financial Management · Option pricing · Black–Scholes model</p>
+  <h1>What is an option worth today?</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+  <p class="sub">The Black–Scholes model prices a European option from six inputs. Move each input, read what it means, and watch the premium, the profit-and-loss diagram and every step of the formula update. In <b>currency mode</b> the same formula becomes the Garman–Kohlhagen model used for FX options.</p>
+<section class="gg" id="gg-intro"><div class="gg-box"><div class="gg-lbl">Before you start</div>
+<p><span class="gg-tg">What we do</span>We price a European call or put with the Black–Scholes formula (for currencies: Garman–Kohlhagen), change each of the six inputs and follow every step of the formula with your numbers.</p>
+<p><span class="gg-tg">Why</span>Option hedges cost a premium, and firms must judge whether a bank's quote is fair, which strikes and maturities are affordable, and how the value of their options changes. The formula shows what drives option prices, above all volatility and time.</p>
+<p><span class="gg-tg">What you will learn</span>What the six inputs mean, how d₁, d₂ and N(·) build the premium, why volatility raises both call and put values, how put–call parity links calls and puts, and what the Greeks tell a hedger.</p>
+<ol class="gg-road"><li><b>Choose the option</b>Call or put, long or short, stock or currency.</li><li><b>Move the inputs</b>Spot, strike, time, volatility and the interest rate(s); open "What does this mean?".</li><li><b>Read the premium and the P&L diagram</b>The premium shifts the payoff line down (long) or up (short).</li><li><b>Follow the formula</b>Section "Your numbers plugged in" computes d₁, d₂, N(d₁), N(d₂) and the premium.</li><li><b>Look at the Greeks</b>How much the premium changes with each input.</li></ol>
+<details class="gg-det"><summary>Words you need (click to open)</summary><dl class="gg-gloss"><dt>Call / put</dt><dd>The right (not the obligation) to buy / sell the underlying at the strike K.</dd><dt>European option</dt><dd>Can only be exercised at expiry.</dd><dt>Premium</dt><dd>The price of the option paid today.</dd><dt>Intrinsic value</dt><dd>What the option would be worth if exercised now: max(S − K, 0) for a call.</dd><dt>Time value</dt><dd>Premium minus intrinsic value: the value of the chance that the option ends further in the money.</dd><dt>Volatility σ</dt><dd>Annualised standard deviation of returns of the underlying; the only input that is not directly observable.</dd><dt>d₁, d₂</dt><dd>Standardised distances between spot (or forward) and strike, adjusted for volatility and time.</dd><dt>N(d)</dt><dd>Standard normal probability that a value is below d. N(d₂) is the risk-neutral probability that a call ends in the money.</dd><dt>Garman–Kohlhagen</dt><dd>Black–Scholes for currencies: the foreign interest rate replaces the dividend yield.</dd><dt>Put–call parity</dt><dd>C − P = S e<sup>−qT</sup> − K e<sup>−rT</sup>: a call minus a put with the same strike is a forward.</dd><dt>Greeks</dt><dd>Sensitivities of the premium: delta (spot), gamma (delta), vega (volatility), theta (time), rho (interest rate).</dd></dl></details>
+</div></section>
+  <div class="switches">
+    <div class="seg" id="segType" role="group" aria-label="Option type">
+      <button data-v="call" aria-pressed="true">Call<span class="tag">right to buy</span></button>
+      <button data-v="put" aria-pressed="false">Put<span class="tag">right to sell</span></button>
+    </div>
+    <div class="seg" id="segPos" role="group" aria-label="Position">
+      <button data-v="1" aria-pressed="true">Long<span class="tag">buy option, pay premium</span></button>
+      <button data-v="-1" aria-pressed="false">Short<span class="tag">write option, receive premium</span></button>
+    </div>
+    <div class="seg" id="segMode" role="group" aria-label="Underlying">
+      <button data-v="stock" aria-pressed="true">Stock<span class="tag">Black–Scholes(–Merton)</span></button>
+      <button data-v="fx" aria-pressed="false">Currency (EUR/USD)<span class="tag">Garman–Kohlhagen</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- PARAMETERS -->
+  <section class="card">
+    <div class="hd"><h3>Pricing parameters</h3><p>Each slider is one input to the formula. Open “What does this mean?” for the economics.</p></div>
+    <div class="bd" id="params"></div>
+    <div class="bd" style="border-top:1px solid var(--rule)">
+      <div class="btnrow">
+        <button class="btn" id="btnReset">Reset to defaults</button>
+        <button class="btn" id="btnATM">Set strike = spot (ATM)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <div class="stack">
+    <section class="card">
+      <div class="hd"><h3>Option premium</h3><p id="premSub">Price per unit of the underlying, paid today</p></div>
+      <div class="bd">
+        <div class="kpis">
+          <div class="kpi main"><div class="l" id="kPremL">Call premium</div><div class="v" id="kPrem">–</div><div class="s" id="kPremS">–</div></div>
+          <div class="kpi"><div class="l">Intrinsic value</div><div class="v" id="kIntr">–</div><div class="s" id="kMoney">–</div></div>
+          <div class="kpi"><div class="l">Time value</div><div class="v" id="kTime">–</div><div class="s">premium − intrinsic</div></div>
+          <div class="kpi"><div class="l">Break-even at expiry</div><div class="v" id="kBE">–</div><div class="s" id="kBES">–</div></div>
+          <div class="kpi"><div class="l">d₁</div><div class="v" id="kd1">–</div><div class="s">standardised moneyness</div></div>
+          <div class="kpi"><div class="l">d₂</div><div class="v" id="kd2">–</div><div class="s">d₁ − σ√T</div></div>
+          <div class="kpi"><div class="l" id="kProbL">P(exercise)</div><div class="v" id="kProb">–</div><div class="s" id="kProbS">risk-neutral, N(d₂)</div></div>
+          <div class="kpi"><div class="l">Delta Δ</div><div class="v" id="kDelta">–</div><div class="s">hedge ratio</div></div>
+        </div>
+        <div class="decomp">
+          <div class="bar" id="decompBar"><div id="barI" style="background:var(--call)"></div><div id="barT" style="background:#9cc3d6"></div></div>
+          <div class="legend"><span><i class="box" style="background:var(--call)"></i>Intrinsic value: what you get by exercising right now</span><span><i class="box" style="background:#9cc3d6"></i>Time value: what you pay for the chance that things get better before expiry</span></div>
+          <p class="note" id="decompNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="hd"><h3>Profit &amp; loss diagram</h3><p>P&amp;L per unit as a function of the underlying price. The premium shifts the payoff down for a long position (up for a short one).</p></div>
+      <div class="bd">
+        <div class="chartbar">
+          <div class="btnrow" style="margin:0">
+            <button class="btn primary" id="btnPin">📌 Pin current as reference</button>
+            <button class="btn" id="btnClear">Clear reference</button>
+          </div>
+          <div class="readout" id="pnlRead">Hover over the chart to read values.</div>
+          <div class="tvm-flag" role="note" style="display:flex;gap:12px;align-items:flex-start;background:#fbf6ec;border:1px solid #ecdcc0;border-radius:10px;padding:12px 16px;margin:12px 0 0;font-size:13.5px;line-height:1.5;color:#5b4a2c"><span style="font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;color:#9a6a16;font-size:12px;letter-spacing:.04em;flex:none;padding-top:1px">TIME VALUE<br>IGNORED</span><span><b>Simplification: the time value of money is disregarded in the P&amp;L at expiry.</b> The premium is paid today (t<sub>0</sub>), while the payoff materialises only at expiry (T). The solid line simply subtracts the premium from the payoff as if both occurred at the same time. A correct calculation would bring them to the same date — compound the premium to T (premium × e<sup>rT</sup>) or discount the payoff to today — which moves the expiry line slightly down for a long position and the break-even slightly further away. The dashed “today” line is a value at t<sub>0</sub> and is not affected.</span></div>
+        </div>
+        <svg class="chart" id="pnl" viewBox="0 0 760 380" role="img" aria-label="Profit and loss diagram"></svg>
+        <div class="legend">
+          <span style="color:var(--call)"><i id="legExp" style="background:var(--call)"></i><b style="color:var(--ink)">P&amp;L at expiry</b> (payoff − premium)</span>
+          <span style="color:var(--today)"><i class="dash"></i><span style="color:var(--muted)">P&amp;L today if spot jumped to x (Black–Scholes value − premium)</span></span>
+          <span style="color:var(--ref)"><i class="dash"></i><span style="color:var(--muted)">Pinned reference (P&amp;L at expiry)</span></span>
+        </div>
+        <p class="note">How to use: pin the current setting, then change one parameter, e.g. raise volatility. The kink of the expiry line stays at the strike, but the whole line moves down because the premium went up. The gap between the two lines is the change in premium. The dashed orange curve shows why an option is worth more than its intrinsic value before expiry: it always lies above the expiry line for a long position, and the gap is the time value.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="hd"><h3>Premium sensitivity</h3><p>Hold everything else fixed and vary one input across its range. The dot marks the current setting.</p></div>
+      <div class="bd">
+        <div class="chartbar">
+          <label style="font-size:13px;color:var(--muted)">Vary: <select id="sensSel">
+            <option value="S">Spot price S</option><option value="K">Strike K</option><option value="T">Time to expiry T</option>
+            <option value="sigma" selected>Volatility σ</option><option value="r">Domestic interest rate r</option><option value="q">Dividend yield / foreign rate q</option>
+          </select></label>
+          <div class="readout" id="sensRead"></div>
+        </div>
+        <svg class="chart" id="sens" viewBox="0 0 760 300" role="img" aria-label="Premium sensitivity chart"></svg>
+        <div class="legend"><span style="color:var(--call)"><i style="background:var(--call)"></i><span style="color:var(--muted)">Call premium</span></span><span style="color:var(--put)"><i style="background:var(--put)"></i><span style="color:var(--muted)">Put premium</span></span></div>
+        <p class="note" id="sensNote"></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- FORMULA SECTION -->
+<h2 class="sec">The formula, step by step</h2>
+<p class="seclede">Below you find the formula itself, the same formula with your current numbers plugged in, and an explanation of what each piece means economically. Every number updates as you move the sliders.</p>
+
+<div class="formula-grid">
+  <section class="card">
+    <div class="hd"><h3>1 · The Black–Scholes(–Merton) formula</h3><p>European options on an underlying paying a continuous yield q</p></div>
+    <div class="bd prose">
+      <div class="eq">c = <span class="c1">S·e<sup>−qT</sup>·N(d<sub>1</sub>)</span> − <span class="c2">K·e<sup>−rT</sup>·N(d<sub>2</sub>)</span></div>
+      <div class="eq">p = <span class="c2">K·e<sup>−rT</sup>·N(−d<sub>2</sub>)</span> − <span class="c1">S·e<sup>−qT</sup>·N(−d<sub>1</sub>)</span></div>
+      <div class="eq">d<sub>1</sub> = <span class="frac"><span>ln(S/K) + (r − q + ½σ<sup>2</sup>)·T</span><span>σ·√T</span></span>,&nbsp;&nbsp; d<sub>2</sub> = d<sub>1</sub> − σ√T</div>
+      <p><b>N(·)</b> is the cumulative standard normal distribution: N(x) is the probability that a standard normal variable is smaller than x. It always lies between 0 and 1, and N(0) = 0.5.</p>
+      <p><b>Special cases.</b> With <span class="m">q = 0</span> this is the original 1973 Black–Scholes formula for a non-dividend stock. With <span class="m">q = r<sub>EUR</sub></span> (the foreign interest rate) it is the <b>Garman–Kohlhagen (1983)</b> formula for currency options. That is why you can switch the underlying above without changing the maths.</p>
+      <div class="callout">The formula has a simple structure. A call is worth <span style="color:var(--call);font-weight:700">what you expect to receive</span> (the underlying, if you exercise) minus <span style="color:var(--put);font-weight:700">what you expect to pay</span> (the strike, if you exercise), both in today's money and both weighted by how likely exercise is.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="hd"><h3>2 · Your numbers plugged in</h3><p id="stepsSub">Current inputs</p></div>
+    <div class="bd tw">
+      <table class="steps">
+        <thead><tr><th>Step</th><th>Calculation</th><th style="text-align:right">Value</th></tr></thead>
+        <tbody id="steps"></tbody>
+      </table>
+      <div class="terms" id="terms"></div>
+    </div>
+  </section>
+</div>
+
+<div class="formula-grid" style="margin-top:20px">
+  <section class="card">
+    <div class="hd"><h3>3 · What is happening inside the formula?</h3></div>
+    <div class="bd prose">
+      <p><b>a) The core idea is no-arbitrage, not forecasting.</b> Black, Scholes and Merton showed that you can replicate an option's payoff by continuously trading the underlying and a risk-free bond. If a portfolio produces exactly the same payoff as the option, it must cost the same. Otherwise there would be an arbitrage (law of one price). The option premium is the cost of this replicating portfolio.</p>
+      <p><b>b) Expected returns and risk preferences do not appear.</b> The expected return of the stock (μ) is not an input. Because the option can be hedged perfectly, investors' risk attitudes cancel out. We can therefore price as if everyone were risk-neutral, with the underlying growing at r − q, and discount at the risk-free rate r. This trick is called <b>risk-neutral valuation</b>.</p>
+      <p><b>c) ln(S/K): how far in or out of the money?</b> The logarithm measures the distance between spot and strike in percent (continuous) terms. It is positive when S &gt; K, which favours a call, and negative when S &lt; K.</p>
+      <p><b>d) (r − q + ½σ²)·T: the drift over the option's life.</b> Under risk-neutral pricing the underlying drifts at r − q. For currencies this is just the interest rate differential, so the expected spot equals the <b>forward rate</b> F = S·e<sup>(r−q)T</sup> (covered interest parity from Session 1). The ½σ² term comes from the lognormal distribution. It is the difference between the average log-return and the log of the average return.</p>
+      <p><b>e) Division by σ√T: measuring distance in standard deviations.</b> σ√T is the standard deviation of the log price at expiry. Dividing by it turns “percent away from the strike” into “number of standard deviations away”. A 5 % gap matters a lot if the asset barely moves (small σ√T) and very little if it is volatile or the option is long-dated.</p>
+      <p><b>f) N(d₂): the probability of exercise.</b> N(d₂) is the risk-neutral probability that the call ends in the money (S<sub>T</sub> &gt; K). So <span class="m">K·e<sup>−rT</sup>·N(d₂)</span> is the present value of the strike you expect to pay: the strike, times the probability you pay it, discounted to today.</p>
+      <p><b>g) N(d₁): the receive leg, and the hedge ratio.</b> <span class="m">S·e<sup>−qT</sup>·N(d₁)</span> is the present value of the underlying you expect to receive if you exercise. It uses N(d₁) &gt; N(d₂) because you only exercise in the good states, where the underlying is worth more than average. N(d₁) leans the probability toward those states. e<sup>−qT</sup>·N(d₁) is also the option's <b>delta</b>: how many units of the underlying you must hold to replicate (or hedge) one option.</p>
+      <p><b>h) e<sup>−qT</sup> and e<sup>−rT</sup>: continuous discounting.</b> The strike is paid at T, so it is discounted at the domestic rate r. Holding the option instead of the underlying means you miss its dividends or foreign interest, so the underlying is discounted at q.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="hd"><h3>4 · Equivalent forward form &amp; put–call parity</h3></div>
+    <div class="bd prose">
+      <p>Substituting the forward price <span class="m">F = S·e<sup>(r−q)T</sup></span> gives a compact version that FX traders use (Black 1976):</p>
+      <div class="eq small">c = e<sup>−rT</sup>·[ F·N(d<sub>1</sub>) − K·N(d<sub>2</sub>) ],&nbsp; d<sub>1</sub> = <span class="frac"><span>ln(F/K) + ½σ<sup>2</sup>T</span><span>σ√T</span></span></div>
+      <p>Read it like this: the option is the discounted expected payoff, where the forward rate is the market's risk-neutral centre of the distribution and σ√T is its width. For an option with K = F (“at-the-money forward”), d₁ = +½σ√T and d₂ = −½σ√T, so call and put have <b>the same price</b>.</p>
+      <p id="fwdLive" class="callout"></p>
+      <p><b>Put–call parity.</b> A long call plus a short put with the same strike and expiry produces exactly the payoff of a forward contract. Therefore:</p>
+      <div class="eq small">c − p = S·e<sup>−qT</sup> − K·e<sup>−rT</sup></div>
+      <p id="pcpLive" class="callout"></p>
+      <p>This is the link to the <b>synthetic forward</b> from Session 5: long call + short put = long forward. It also means that once you know the call price, the put price follows without any extra model.</p>
+    </div>
+  </section>
+</div>
+
+<div class="formula-grid" style="margin-top:20px">
+  <section class="card">
+    <div class="hd"><h3>5 · The Greeks: how the premium reacts</h3><p>Partial derivatives of the formula, evaluated at your current inputs</p></div>
+    <div class="bd tw">
+      <table class="steps">
+        <thead><tr><th>Greek</th><th>Meaning</th><th style="text-align:right">Call</th><th style="text-align:right">Put</th></tr></thead>
+        <tbody id="greeks"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="hd"><h3>6 · Assumptions &amp; limits</h3></div>
+    <div class="bd prose">
+      <ul>
+        <li><b>European exercise.</b> The option can only be exercised at T. American options, which can be exercised early, are worth at least as much.</li>
+        <li><b>Lognormal prices, constant volatility.</b> Returns are normally distributed with constant σ. Real markets show fat tails and a <b>volatility smile</b>: implied σ differs across strikes. Traders therefore quote options in implied volatility, not in price.</li>
+        <li><b>Constant interest rates and yield</b> r and q over the option's life.</li>
+        <li><b>Frictionless, continuous trading.</b> No transaction costs or taxes, unlimited short selling, and continuous rebalancing of the hedge. This is what makes replication, and therefore the no-arbitrage price, possible.</li>
+        <li><b>σ is the only input you cannot observe.</b> S, K, T, r and q are in the contract or on a screen. σ is either estimated from history or, more commonly, backed out from market prices (implied volatility).</li>
+      </ul>
+      <div class="callout warn">Treat the model as a language for option prices more than a precise forecast. Its biggest value is the intuition it gives you: which inputs matter, in which direction, and why.</div>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:20px">
+  <div class="hd"><h3>7 · Try this</h3><p>Short exercises to check your understanding with the dashboard</p></div>
+  <div class="bd prose">
+    <ol class="tasks">
+      <li>Set an at-the-money call. Pin it, then double the volatility. Roughly how much does the premium change? Does the break-even move further away or closer?</li>
+      <li>Reduce T step by step towards one day. What happens to the time value of an at-the-money option compared with a deep out-of-the-money option?</li>
+      <li>Switch to <b>Currency</b>. Set the EUR rate q above the USD rate r. Why is the EUR call now cheaper than the EUR put at K = S? Find the strike where both cost the same, and compare it with the forward rate shown in section 4.</li>
+      <li>Choose a deep in-the-money European <b>put</b> with a high r. Can the time value become negative? Why can't this happen for an American put?</li>
+      <li>Check put–call parity: write down c and p, then confirm that c − p = S·e<sup>−qT</sup> − K·e<sup>−rT</sup>.</li>
+      <li>Switch to <b>Short</b>. Where is the maximum profit, and where is the risk? Why do option writers care so much about volatility?</li>
+    </ol>
+  </div>
+</section>
+
+<section class="gg" id="gg-check"><h2 class="gg-h2"><span class="gg-no">?</span>Check yourself</h2><div class="gg-q"><div class="gg-qq">1. Why does higher volatility increase the value of both a call and a put?</div><details><summary>Show the answer</summary><div>The option holder gains from large moves in the favourable direction but cannot lose more than the premium. More volatility means more chance of a large favourable move; the downside stays capped.</div></details></div><div class="gg-q"><div class="gg-qq">2. A call and a put have the same strike equal to the forward rate. How do their premiums compare?</div><details><summary>Show the answer</summary><div>They are equal: by put–call parity C − P = present value of (F − K) = 0.</div></details></div><div class="gg-q"><div class="gg-qq">3. A firm thinks a bank's option quote is too expensive. Which input is the bank most likely pricing higher than the firm?</div><details><summary>Show the answer</summary><div>Implied volatility: all other inputs (spot, strike, time, interest rates) are observable.</div></details></div></section>
+<section class="gg" id="gg-key"><h2 class="gg-h2"><span class="gg-no">!</span>Key points</h2><ul class="gg-key"><li>The option premium depends on spot, strike, time, volatility and interest rates (and the foreign rate or dividend yield).</li><li>Volatility is the key unobservable input; option prices are often quoted as implied volatility.</li><li>Put–call parity links calls, puts and forwards; a long call plus a short put is a synthetic forward.</li><li>For hedgers, the premium is the price of keeping the upside; the Greeks show how the hedge value changes over its life.</li></ul></section>
+<footer>Black, F. &amp; Scholes, M. (1973), Journal of Political Economy 81(3); Merton, R. C. (1973), Bell Journal of Economics 4(1); Garman, M. &amp; Kohlhagen, S. (1983), Journal of International Money and Finance 2(3). Rates are continuously compounded, volatility is annualised, and the premium is per unit of the underlying.</footer>
+</div>
+
+<script>
+/* ---------------- maths ---------------- */
+function erf(x){ // Abramowitz–Stegun 7.1.26 refined: use high-precision series/continued fraction via W. J. Cody style approximation
+  const s = x<0?-1:1; x=Math.abs(x);
+  const t=1/(1+0.5*x);
+  const y=1-t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return s*y;
+}
+const N  = x => 0.5*(1+erf(x/Math.SQRT2));
+const nd = x => Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI);
+function bs(S,K,T,sig,r,q){
+  const sT=sig*Math.sqrt(T);
+  const d1=(Math.log(S/K)+(r-q+0.5*sig*sig)*T)/sT, d2=d1-sT;
+  const dq=Math.exp(-q*T), dr=Math.exp(-r*T);
+  const call=S*dq*N(d1)-K*dr*N(d2), put=K*dr*N(-d2)-S*dq*N(-d1);
+  return {d1,d2,dq,dr,sT,call,put,
+    Nd1:N(d1),Nd2:N(d2),
+    deltaC:dq*N(d1), deltaP:dq*(N(d1)-1),
+    gamma:dq*nd(d1)/(S*sT),
+    vega:S*dq*nd(d1)*Math.sqrt(T),
+    thetaC:-S*dq*nd(d1)*sig/(2*Math.sqrt(T)) - r*K*dr*N(d2) + q*S*dq*N(d1),
+    thetaP:-S*dq*nd(d1)*sig/(2*Math.sqrt(T)) + r*K*dr*N(-d2) - q*S*dq*N(-d1),
+    rhoC:K*T*dr*N(d2), rhoP:-K*T*dr*N(-d2)};
+}
+
+/* ---------------- configuration ---------------- */
+const MODES = {
+  stock:{ unit:"", ccy:"", dp:2, xmin:40, xmax:160,
+    def:{S:100,K:100,T:365,sigma:20,r:3,q:0},
+    rng:{S:[50,150,0.5],K:[50,150,0.5],T:[1,1095,1],sigma:[1,80,0.5],r:[0,10,0.05],q:[0,8,0.05]} },
+  fx:{ unit:" USD/EUR", ccy:"USD", dp:4, xmin:0.85, xmax:1.40,
+    def:{S:1.10,K:1.10,T:182,sigma:8,r:4,q:2},
+    rng:{S:[0.90,1.35,0.0025],K:[0.90,1.35,0.0025],T:[1,1095,1],sigma:[1,30,0.25],r:[0,10,0.05],q:[0,10,0.05]} }
+};
+const TEXT = {
+ stock:{
+  S:{name:"Spot price",sym:"S",short:"Today's market price of the share.",
+     eff:[["call ↑","up"],["put ↓","dn"]],
+     more:`<p>The current price of the underlying asset. Together with the strike it determines the option's <b>moneyness</b>: a call is <i>in the money</i> (ITM) if S &gt; K, <i>at the money</i> (ATM) if S ≈ K and <i>out of the money</i> (OTM) if S &lt; K. For puts it is the reverse.</p><p>A higher S makes it more likely that a call ends in the money, so the call becomes more valuable and the put cheaper. The sensitivity of the premium to S is the option's <b>delta</b>.</p>`},
+  K:{name:"Strike price",sym:"K",short:"Price at which the holder may buy (call) or sell (put) the share at expiry.",
+     eff:[["call ↓","dn"],["put ↑","up"]],
+     more:`<p>The strike (exercise price) is fixed in the contract. The holder of a call pays K and receives the share. The holder of a put delivers the share and receives K.</p><p>A higher strike makes the right to buy less attractive (call cheaper) and the right to sell more attractive (put dearer). For a hedger, choosing K is choosing the level of insurance: a better guaranteed price costs a higher premium.</p>`},
+  T:{name:"Time to expiry",sym:"T",short:"Remaining life of the option, in years (slider in days).",
+     eff:[["usually ↑","up"],["exceptions","mx"]],
+     more:`<p>The longer the option lives, the more the underlying can move, so the more likely a large favourable move becomes. Losses stay limited to the premium, so more time usually means a higher premium. The loss of value as expiry approaches is called <b>time decay</b> (theta).</p><p><b>Exception:</b> deep in-the-money <i>European</i> puts, and calls on high-yield underlyings, can lose value with longer T. You receive the strike (or the asset) later, and that delay costs interest (or dividends). Try it.</p>`},
+  sigma:{name:"Volatility",sym:"σ",short:"Annualised standard deviation of the share's log returns.",
+     eff:[["call ↑","up"],["put ↑","up"]],
+     more:`<p>Volatility measures how strongly the underlying fluctuates: σ = 20 % means a one-standard-deviation move over a year is about ±20 %. It is the only input that cannot be read off a screen. In practice it is either estimated from historical returns or <b>implied</b> from market prices of options.</p><p>Higher volatility raises <b>both</b> call and put prices. The option holder benefits from large moves in the favourable direction, while losses from large moves in the unfavourable direction are capped at the premium. This asymmetry is the essence of an option. The sensitivity is called <b>vega</b>.</p>`},
+  r:{name:"Risk-free interest rate",sym:"r",short:"Continuously compounded risk-free rate for maturity T.",
+     eff:[["call ↑","up"],["put ↓","dn"]],
+     more:`<p>The interest rate on a riskless investment of the same maturity, continuously compounded. It enters in two ways: it discounts the strike (K·e<sup>−rT</sup>), and it is the risk-neutral growth rate of the underlying.</p><p>A call holder pays K only later, and paying later is worth more when rates are high, so the call rises. A put holder receives K only later, so the put falls. The sensitivity is called <b>rho</b>. For short-dated options the effect is usually small.</p>`},
+  q:{name:"Dividend yield",sym:"q",short:"Continuous dividend yield paid by the share.",
+     eff:[["call ↓","dn"],["put ↑","up"]],
+     more:`<p>Shareholders receive dividends; option holders do not. Dividends lower the share price (it drops on the ex-dividend date), so a higher dividend yield makes calls cheaper and puts more valuable.</p><p>In the formula the spot price is reduced to S·e<sup>−qT</sup>: the value of the share <i>without</i> the dividends paid before expiry. Set q = 0 for the original Black–Scholes case.</p>`}
+ },
+ fx:{
+  S:{name:"Spot exchange rate",sym:"S",short:"Price of 1 EUR in USD today (USD per EUR, CME convention).",
+     eff:[["EUR call ↑","up"],["EUR put ↓","dn"]],
+     more:`<p>The underlying is one euro. Its price is quoted in US dollars (e.g. 1.10 USD per EUR), just like the CME EUR/USD contracts in class. A higher S means the euro has appreciated.</p><p>A EUR <b>call</b> (right to buy EUR at K) is what a US importer paying EUR, or a European exporter receiving USD, buys as insurance. It gains when the euro appreciates. A EUR <b>put</b> gains when the euro depreciates.</p>`},
+  K:{name:"Strike rate",sym:"K",short:"Exchange rate (USD per EUR) at which EUR can be bought (call) or sold (put).",
+     eff:[["call ↓","dn"],["put ↑","up"]],
+     more:`<p>The guaranteed exchange rate in the contract. For a hedger the strike is the “worst-case rate” they lock in. A EUR call with a lower K guarantees a cheaper euro but costs more premium.</p><p>Compare the strike not only with spot but with the <b>forward rate</b> (section 4). Option markets usually measure moneyness against the forward.</p>`},
+  T:{name:"Time to expiry",sym:"T",short:"Remaining life of the option, in years (slider in days).",
+     eff:[["usually ↑","up"],["exceptions","mx"]],
+     more:`<p>More time gives the exchange rate more room to move, which usually makes the option more valuable. The value lost as expiry approaches is called time decay (theta).</p><p>With a large interest differential, deep in-the-money European options can lose value with longer T, because their payoff is pushed further into the future and discounted more.</p>`},
+  sigma:{name:"Volatility",sym:"σ",short:"Annualised volatility of the EUR/USD exchange rate.",
+     eff:[["call ↑","up"],["put ↑","up"]],
+     more:`<p>How strongly EUR/USD fluctuates. Major currency pairs typically trade at implied volatilities of about 5–12 %, much lower than single stocks (20–40 %). That is why FX options look “cheap” compared with stock options.</p><p>Higher volatility raises both call and put prices, because the holder's downside is capped at the premium. In crises (2008, 2020, 2022) FX volatility jumps, and so does the cost of hedging with options.</p>`},
+  r:{name:"Domestic interest rate (USD)",sym:"r",short:"Continuously compounded USD interest rate: the currency in which the premium and strike are paid.",
+     eff:[["call ↑","up"],["put ↓","dn"]],
+     more:`<p>In Garman–Kohlhagen the <b>domestic</b> currency is the one the price is quoted in (USD here). The strike in USD is discounted at r<sub>USD</sub>.</p><p>A higher USD rate raises the forward rate F = S·e<sup>(r<sub>USD</sub>−r<sub>EUR</sub>)T</sup> (covered interest parity). The euro is expected to be worth more USD at expiry, so the EUR call rises and the EUR put falls.</p>`},
+  q:{name:"Foreign interest rate (EUR)",sym:"q = r<sub>EUR</sub>",short:"Continuously compounded EUR interest rate: the yield you would earn by holding euros.",
+     eff:[["call ↓","dn"],["put ↑","up"]],
+     more:`<p>Someone holding euros earns the EUR interest rate. An option holder does not. The foreign rate therefore plays exactly the role of a dividend yield, which is the whole trick behind Garman–Kohlhagen.</p><p>A higher EUR rate lowers the forward rate (the euro trades at a forward discount), making EUR calls cheaper and EUR puts more expensive. If r<sub>EUR</sub> &gt; r<sub>USD</sub>, an at-the-money-spot EUR put is worth more than the call.</p>`}
+ }
+};
+const ORDER=["S","K","T","sigma","r","q"];
+
+/* ---------------- state ---------------- */
+let st = {type:"call", pos:1, mode:"stock", p:{...MODES.stock.def}};
+let pinned = null;
+const $ = id => document.getElementById(id);
+const cfg = () => MODES[st.mode];
+const toUnits = p => ({S:p.S,K:p.K,T:p.T/365,sig:p.sigma/100,r:p.r/100,q:p.q/100});
+const fmt = (x,dp) => (x<0?"−":"")+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const fP = x => fmt(x,cfg().dp);
+const pct = (x,dp=1) => fmt(x*100,dp)+" %";
+
+function paramDisplay(k,v){
+  if(k==="S"||k==="K") return fmt(v,cfg().dp)+`<small>${st.mode==="fx"?"USD/EUR":""}</small>`;
+  if(k==="T") return `${fmt(v/365,2)} y<small>${v} days</small>`;
+  return fmt(v,2)+" %";
+}
+
+function buildParams(){
+  const box=$("params"); box.innerHTML="";
+  const T=TEXT[st.mode], R=cfg().rng;
+  ORDER.forEach(k=>{
+    const t=T[k], [mn,mx,stp]=R[k];
+    const d=document.createElement("div"); d.className="param";
+    d.innerHTML=`<div class="prow"><span class="pname"><span class="sym">${t.sym}</span>${t.name}</span><span class="pval" id="v_${k}"></span></div>
+      <input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${stp}" value="${st.p[k]}" aria-label="${t.name}">
+      <p class="pshort">${t.short}</p>
+      <div class="effect">${t.eff.map(e=>`<span class="chip ${e[1]}">${e[0]}</span>`).join("")}<span class="chip">when ${t.sym.replace(/<[^>]+>/g,"")} rises</span></div>
+      <details class="more"><summary>What does this mean?</summary><div>${t.more}</div></details>`;
+    box.appendChild(d);
+    d.querySelector("input").addEventListener("input",e=>{st.p[k]=+e.target.value;render();});
+  });
+  const sel=$("sensSel");
+  sel.options[4].text = st.mode==="fx" ? "Domestic (USD) rate r" : "Risk-free rate r";
+  sel.options[5].text = st.mode==="fx" ? "Foreign (EUR) rate q" : "Dividend yield q";
+}
+
+/* ---------------- SVG helpers ---------------- */
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const a in attrs)e.setAttribute(a,attrs[a]);if(parent)parent.appendChild(e);return e;}
+function niceTicks(a,b,n){const span=b-a;if(span<=0)return[a];const step0=span/n,mag=Math.pow(10,Math.floor(Math.log10(step0)));const err=step0/mag;const step=(err>=7.5?10:err>=3.5?5:err>=1.5?2:1)*mag;const out=[];for(let v=Math.ceil(a/step)*step;v<=b+1e-12;v+=step)out.push(+v.toPrecision(12));return out;}
+function axes(svg,W,H,m,x0,x1,y0,y1,fx,fy){
+  const g=el("g",{class:"grid"},svg), ax=el("g",{class:"axis"},svg);
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r), Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  niceTicks(y0,y1,6).forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)},g);const t=el("text",{x:m.l-8,y:Y(v)+4,"text-anchor":"end"},ax);t.textContent=fy(v);});
+  niceTicks(x0,x1,8).forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:m.t,y2:H-m.b},g);const t=el("text",{x:X(v),y:H-m.b+16,"text-anchor":"middle"},ax);t.textContent=fx(v);});
+  return {X,Y};
+}
+function path(pts,X,Y){return pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("");}
+
+/* ---------------- P&L chart ---------------- */
+function payoff(type,ST,K){return type==="call"?Math.max(ST-K,0):Math.max(K-ST,0);}
+function drawPnL(u,prem){
+  const svg=$("pnl"); svg.innerHTML="";
+  const W=760,H=380,m={l:64,r:18,t:16,b:40};
+  // axis always centred on today's spot S: S·(1 ± h); h from the mode's default span, widened if the strike lies further out
+  const c=cfg(), h=Math.max((c.xmax-c.xmin)/2/c.def.S, Math.abs(u.K-u.S)/u.S*1.2), x0=u.S*(1-h), x1=u.S*(1+h), n=240;
+  const s=st.pos, col=st.type==="call"?"var(--call)":"var(--put)";
+  const exp=[],tod=[],ref=[];
+  for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;
+    exp.push([x,s*(payoff(st.type,x,u.K)-prem)]);
+    const v=bs(x,u.K,u.T,u.sig,u.r,u.q);tod.push([x,s*((st.type==="call"?v.call:v.put)-prem)]);
+    if(pinned&&pinned.mode===st.mode)ref.push([x,pinned.pos*(payoff(pinned.type,x,pinned.K)-pinned.prem)]);
+  }
+  const all=[...exp,...tod,...ref].map(p=>p[1]);
+  let y0=Math.min(0,...all),y1=Math.max(0,...all);
+  const lo=-prem*2.2-(x1-x0)*0.04, hi=(x1-x0)*0.45;   // keep axis readable
+  y0=Math.max(y0,s>0?lo:-hi); y1=Math.min(y1,s>0?hi:-lo);
+  const pad=(y1-y0)*0.08; y0-=pad; y1+=pad;
+  const dp=cfg().dp;
+  const {X,Y}=axes(svg,W,H,m,x0,x1,y0,y1,v=>fmt(v,st.mode==="fx"?2:0),v=>fmt(v,st.mode==="fx"?3:0));
+  const clip=el("clipPath",{id:"cp"},el("defs",{},svg));el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b},clip);
+  const pg=el("g",{"clip-path":"url(#cp)"},svg);
+  el("line",{class:"zero",x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0)},pg);
+  // shading of profit / loss region along expiry line
+  const area = "M"+X(x0)+","+Y(0)+exp.map(p=>"L"+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("")+"L"+X(x1)+","+Y(0)+"Z";
+  el("clipPath",{id:"cpPos"},svg.querySelector("defs")).appendChild(el("rect",{x:m.l,y:m.t,width:W,height:Math.max(0,Y(0)-m.t)}));
+  el("clipPath",{id:"cpNeg"},svg.querySelector("defs")).appendChild(el("rect",{x:m.l,y:Y(0),width:W,height:Math.max(0,H-m.b-Y(0))}));
+  el("path",{d:area,fill:"var(--gain)","fill-opacity":.08,"clip-path":"url(#cpPos)"},pg);
+  el("path",{d:area,fill:"var(--loss)","fill-opacity":.08,"clip-path":"url(#cpNeg)"},pg);
+  if(ref.length) el("path",{d:path(ref,X,Y),fill:"none",stroke:"var(--ref)","stroke-width":2,"stroke-dasharray":"6 4"},pg);
+  el("path",{d:path(tod,X,Y),fill:"none",stroke:"var(--today)","stroke-width":2,"stroke-dasharray":"5 4"},pg);
+  el("path",{d:path(exp,X,Y),fill:"none",stroke:col,"stroke-width":3},pg);
+  // markers
+  const vline=(x,label,c,dy)=>{if(x<x0||x>x1)return;el("line",{x1:X(x),x2:X(x),y1:m.t,y2:H-m.b,stroke:c,"stroke-width":1,"stroke-dasharray":"2 3"},pg);
+    const t=el("text",{x:X(x)+4,y:m.t+12+dy,fill:c,"font-size":11},pg);t.textContent=label;};
+  vline(u.K,"K = "+fmt(u.K,dp),"var(--ink)",0);
+  vline(u.S,"S = "+fmt(u.S,dp),"var(--today)",14);
+  const be=st.type==="call"?u.K+prem:u.K-prem; vline(be,"break-even "+fmt(be,dp),"var(--gain)",28);
+  // premium label
+  const yp=Y(-s*prem); el("line",{x1:m.l,x2:m.l+10,y1:yp,y2:yp,stroke:col,"stroke-width":3},svg);
+  const tl=el("text",{x:m.l+14,y:yp+(s>0?14:-6),fill:col,"font-size":11,"font-weight":700},svg);tl.textContent=(s>0?"− premium ":"+ premium ")+fmt(prem,dp);
+  const xl=el("text",{x:W-m.r,y:H-6,"text-anchor":"end",fill:"var(--muted)","font-size":11},svg);xl.textContent=st.mode==="fx"?"EUR/USD spot at expiry, S_T (USD per EUR)":"Share price at expiry, S_T";
+  const yl=el("text",{x:14,y:m.t+(H-m.t-m.b)/2,transform:`rotate(-90 14 ${m.t+(H-m.t-m.b)/2})`,"text-anchor":"middle",fill:"var(--muted)","font-size":11},svg);yl.textContent="P&L per unit"+(st.mode==="fx"?" (USD per EUR)":"");
+  // hover
+  const hl=el("line",{y1:m.t,y2:H-m.b,stroke:"var(--ink)","stroke-width":1,opacity:0},svg);
+  const c1=el("circle",{r:4,fill:col,opacity:0},svg), c2=el("circle",{r:4,fill:"var(--today)",opacity:0},svg);
+  const hit=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  const move=ev=>{const r=svg.getBoundingClientRect();const px=(ev.clientX-r.left)/r.width*W;let x=x0+(px-m.l)/(W-m.l-m.r)*(x1-x0);x=Math.max(x0,Math.min(x1,x));
+    const e=s*(payoff(st.type,x,u.K)-prem),v=bs(x,u.K,u.T,u.sig,u.r,u.q),t=s*((st.type==="call"?v.call:v.put)-prem);
+    hl.setAttribute("x1",X(x));hl.setAttribute("x2",X(x));hl.setAttribute("opacity",.35);
+    c1.setAttribute("cx",X(x));c1.setAttribute("cy",Y(e));c1.setAttribute("opacity",1);
+    c2.setAttribute("cx",X(x));c2.setAttribute("cy",Y(t));c2.setAttribute("opacity",1);
+    $("pnlRead").innerHTML=`S<sub>T</sub> = ${fmt(x,dp)} · at expiry <b style="color:${e>=0?'var(--gain)':'var(--loss)'}">${fmt(e,dp)}</b> · today <b style="color:var(--today)">${fmt(t,dp)}</b>`;};
+  hit.addEventListener("pointermove",move);hit.addEventListener("pointerdown",move);
+  hit.addEventListener("pointerleave",()=>{[hl,c1,c2].forEach(e=>e.setAttribute("opacity",0));$("pnlRead").textContent="Hover over the chart to read values.";});
+  $("legExp").style.background=col;
+}
+
+/* ---------------- sensitivity chart ---------------- */
+function drawSens(){
+  const k=$("sensSel").value, svg=$("sens"); svg.innerHTML="";
+  const W=760,H=300,m={l:64,r:18,t:14,b:40};
+  const [mn,mx]=cfg().rng[k], n=160, C=[],P=[];
+  for(let i=0;i<=n;i++){const v=mn+(mx-mn)*i/n;const p={...st.p,[k]:v};const u=toUnits(p);
+    if(u.T<=0||u.sig<=0)continue;const b=bs(u.S,u.K,u.T,u.sig,u.r,u.q);C.push([v,b.call]);P.push([v,b.put]);}
+  const ys=[...C,...P].map(p=>p[1]);const y0=0,y1=Math.max(...ys)*1.08||1;
+  const dp=cfg().dp;
+  const fx=v=>k==="T"?fmt(v/365,1)+"y":(k==="S"||k==="K")?fmt(v,st.mode==="fx"?2:0):fmt(v,0)+"%";
+  const {X,Y}=axes(svg,W,H,m,mn,mx,y0,y1,fx,v=>fmt(v,st.mode==="fx"?3:0));
+  el("path",{d:path(P,X,Y),fill:"none",stroke:"var(--put)","stroke-width":st.type==="put"?3:1.6,opacity:st.type==="put"?1:.55},svg);
+  el("path",{d:path(C,X,Y),fill:"none",stroke:"var(--call)","stroke-width":st.type==="call"?3:1.6,opacity:st.type==="call"?1:.55},svg);
+  const u=toUnits(st.p),b=bs(u.S,u.K,u.T,u.sig,u.r,u.q),cur=st.p[k];
+  el("line",{x1:X(cur),x2:X(cur),y1:m.t,y2:H-m.b,stroke:"var(--ink)","stroke-dasharray":"2 3"},svg);
+  el("circle",{cx:X(cur),cy:Y(b.call),r:5,fill:"var(--call)",stroke:"#fff","stroke-width":1.5},svg);
+  el("circle",{cx:X(cur),cy:Y(b.put),r:5,fill:"var(--put)",stroke:"#fff","stroke-width":1.5},svg);
+  const labels={S:"Spot price S",K:"Strike K",T:"Time to expiry T",sigma:"Volatility σ",r:"Interest rate r",q:st.mode==="fx"?"Foreign rate q":"Dividend yield q"};
+  const xl=el("text",{x:W-m.r,y:H-6,"text-anchor":"end",fill:"var(--muted)","font-size":11},svg);xl.textContent=labels[k];
+  const yl=el("text",{x:14,y:m.t+(H-m.t-m.b)/2,transform:`rotate(-90 14 ${m.t+(H-m.t-m.b)/2})`,"text-anchor":"middle",fill:"var(--muted)","font-size":11},svg);yl.textContent="Premium";
+  $("sensRead").innerHTML=`now: call <b style="color:var(--call)">${fmt(b.call,dp)}</b> · put <b style="color:var(--put)">${fmt(b.put,dp)}</b>`;
+  const notes={
+    S:"Calls rise and puts fall with the spot. The curves are convex: delta (the slope) changes with S, and that change is gamma. Far from the strike the curves approach their intrinsic value.",
+    K:"The mirror image of the spot chart: a higher strike makes calls cheaper and puts dearer. Where the two curves cross, call = put; that strike equals the forward price F = S·e^{(r−q)T}.",
+    T:"Usually both premiums rise with maturity, steeply at first (time value of an ATM option grows with √T). With deep ITM puts or large rate differentials a curve can bend down: the payoff arrives later and is discounted more.",
+    sigma:"Both call and put rise with volatility, almost linearly for at-the-money options. At very low σ the premium collapses to the discounted intrinsic value of the forward. This is why option traders quote “vol” instead of price.",
+    r:st.mode==="fx"?"A higher USD rate raises the forward rate (covered interest parity), so EUR calls get dearer and EUR puts cheaper.":"A higher risk-free rate lowers the present value of the strike: calls rise, puts fall. For short maturities the effect is small.",
+    q:st.mode==="fx"?"A higher EUR rate pushes the forward rate below spot (forward discount): EUR calls get cheaper, EUR puts dearer. Holding euros pays interest; holding a EUR call does not.":"Dividends go to the shareholder, not the option holder: calls lose, puts gain as q rises."};
+  $("sensNote").textContent=notes[k];
+}
+
+/* ---------------- render ---------------- */
+function render(){
+  const u=toUnits(st.p), b=bs(u.S,u.K,u.T,u.sig,u.r,u.q), dp=cfg().dp, fx=st.mode==="fx";
+  ORDER.forEach(k=>{$("v_"+k).innerHTML=paramDisplay(k,st.p[k]);});
+  const isC=st.type==="call", prem=isC?b.call:b.put, intr=payoff(st.type,u.S,u.K), tv=prem-intr;
+  $("kPremL").textContent=(fx?"EUR ":"")+(isC?"Call":"Put")+" premium";
+  $("kPrem").textContent=fP(prem)+(fx?"":"");
+  $("kPremS").textContent=fx?`USD per EUR · ${fmt(prem*125000,0)} USD per CME contract (125,000 EUR)`:`${pct(prem/u.S,2)} of spot`;
+  $("premSub").textContent=fx?"USD paid today per 1 EUR of notional":"Price per share, paid today";
+  $("kIntr").textContent=fP(intr);
+  const mny=Math.abs(u.S-u.K)/u.K<0.005?"at the money":((isC?u.S>u.K:u.S<u.K)?"in the money":"out of the money");
+  $("kMoney").textContent=mny;
+  $("kTime").textContent=fP(tv);
+  const be=isC?u.K+prem:u.K-prem; $("kBE").textContent=fP(be);
+  $("kBES").textContent=isC?`K + premium · ${pct(be/u.S-1)} vs. spot`:`K − premium · ${pct(be/u.S-1)} vs. spot`;
+  $("kd1").textContent=fmt(b.d1,3); $("kd2").textContent=fmt(b.d2,3);
+  $("kProb").textContent=pct(isC?b.Nd2:1-b.Nd2);
+  $("kProbS").textContent=isC?"risk-neutral, N(d₂)":"risk-neutral, N(−d₂)";
+  $("kDelta").textContent=fmt(st.pos*(isC?b.deltaC:b.deltaP),3);
+  // decomposition bar
+  const tot=Math.max(prem,1e-12), iw=Math.max(0,Math.min(1,intr/tot))*100;
+  $("barI").style.width=iw+"%"; $("barT").style.width=(100-iw)+"%";
+  $("decompBar").style.outline=tv<-1e-9?"2px solid var(--loss)":"none";
+  $("decompNote").innerHTML = tv<-1e-9
+    ? `<b style="color:var(--loss)">Negative time value (${fP(tv)}).</b> This deep in-the-money European ${isC?"call":"put"} is worth less than its intrinsic value: you must wait until T to collect the payoff, and waiting costs ${isC?"the yield q on the underlying":"interest on the strike"}. An American option could be exercised now, which is why its value never falls below intrinsic value.`
+    : `Premium ${fP(prem)} = intrinsic ${fP(intr)} + time value ${fP(tv)}. ${intr===0?`The option is ${mny}, so the entire premium is time value, i.e. the value of the chance that it ends in the money.`:`Time value is ${pct(tv/prem,0)} of the premium.`}`;
+  drawPnL(u,prem); drawSens();
+
+  // steps table
+  const F=u.S*Math.exp((u.r-u.q)*u.T);
+  const lnSK=Math.log(u.S/u.K), drift=(u.r-u.q+0.5*u.sig*u.sig)*u.T;
+  $("stepsSub").textContent=`S = ${fP(u.S)}, K = ${fP(u.K)}, T = ${fmt(u.T,3)} y, σ = ${pct(u.sig,2)}, r = ${pct(u.r,2)}, q = ${pct(u.q,2)}`;
+  const rows=[
+    ["① Moneyness","ln(S/K) = ln("+fP(u.S)+" / "+fP(u.K)+")",fmt(lnSK,4)],
+    ["② Drift over T","(r − q + ½σ²)·T = ("+fmt(u.r,4)+" − "+fmt(u.q,4)+" + "+fmt(0.5*u.sig*u.sig,4)+")·"+fmt(u.T,3),fmt(drift,4)],
+    ["③ Volatility over T","σ·√T = "+fmt(u.sig,4)+" · "+fmt(Math.sqrt(u.T),4),fmt(b.sT,4)],
+    ["④ d₁","(① + ②) / ③",fmt(b.d1,4)],
+    ["⑤ d₂","d₁ − σ√T",fmt(b.d2,4)],
+    ["⑥ N(d₁), N(d₂)","standard normal CDF",fmt(b.Nd1,4)+" / "+fmt(b.Nd2,4)],
+    ["⑦ Discount factors","e^(−qT), e^(−rT)",fmt(b.dq,4)+" / "+fmt(b.dr,4)],
+    ["⑧ Call","S·e^(−qT)·N(d₁) − K·e^(−rT)·N(d₂)",fP(b.call)],
+    ["⑨ Put","K·e^(−rT)·N(−d₂) − S·e^(−qT)·N(−d₁)",fP(b.put)]];
+  $("steps").innerHTML=rows.map((r,i)=>`<tr${(i===7&&isC)||(i===8&&!isC)?' style="background:var(--panel2)"':''}><td><b>${r[0]}</b></td><td class="f">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("");
+  const A=u.S*b.dq*(isC?b.Nd1:N(-b.d1)), B=u.K*b.dr*(isC?b.Nd2:N(-b.d2));
+  $("terms").innerHTML = isC
+    ? `<div class="term"><div class="v" style="color:var(--call)">${fP(A)}</div><div class="l">PV of underlying received<br>S·e<sup>−qT</sup>·N(d₁)</div></div><div class="op">−</div>
+       <div class="term"><div class="v" style="color:var(--put)">${fP(B)}</div><div class="l">PV of strike paid<br>K·e<sup>−rT</sup>·N(d₂)</div></div><div class="op">=</div>
+       <div class="term"><div class="v">${fP(b.call)}</div><div class="l">Call premium</div></div>`
+    : `<div class="term"><div class="v" style="color:var(--put)">${fP(B)}</div><div class="l">PV of strike received<br>K·e<sup>−rT</sup>·N(−d₂)</div></div><div class="op">−</div>
+       <div class="term"><div class="v" style="color:var(--call)">${fP(A)}</div><div class="l">PV of underlying delivered<br>S·e<sup>−qT</sup>·N(−d₁)</div></div><div class="op">=</div>
+       <div class="term"><div class="v">${fP(b.put)}</div><div class="l">Put premium</div></div>`;
+  $("fwdLive").innerHTML=`<b>Your numbers:</b> F = ${fP(u.S)} · e<sup>(${fmt(u.r,4)} − ${fmt(u.q,4)})·${fmt(u.T,3)}</sup> = <b>${fmt(F,dp+1)}</b>. The forward is ${F>u.S?"above":"below"} spot because ${u.r>u.q?"r &gt; q":u.r<u.q?"q &gt; r":"r = q (then F = S)"}${fx?(u.r>u.q?" (the EUR trades at a forward premium)":u.r<u.q?" (the EUR trades at a forward discount)":""):""}. The strike is ${u.K>F?"above":"below"} the forward, so the ${u.K>F?"put":"call"} is the more expensive of the two. Set K = ${fmt(F,dp)} to make call = put.`;
+  const lhs=b.call-b.put, rhs=u.S*b.dq-u.K*b.dr;
+  $("pcpLive").innerHTML=`<b>Check:</b> c − p = ${fP(b.call)} − ${fP(b.put)} = <b>${fmt(lhs,dp+2)}</b> and S·e<sup>−qT</sup> − K·e<sup>−rT</sup> = ${fP(u.S*b.dq)} − ${fP(u.K*b.dr)} = <b>${fmt(rhs,dp+2)}</b> ✓`;
+  // greeks
+  const g=[
+    ["Delta Δ","Change in premium for a 1-unit rise in S; also the hedge ratio (units of the underlying per option).",fmt(b.deltaC,4),fmt(b.deltaP,4)],
+    ["Gamma Γ","Change in delta for a 1-unit rise in S. Largest at the money and close to expiry, where the hedge must be adjusted most often.",fmt(b.gamma,4),fmt(b.gamma,4)],
+    ["Vega ν","Change in premium for a 1 percentage-point rise in σ. Identical for calls and puts.",fP(b.vega/100),fP(b.vega/100)],
+    ["Theta Θ","Change in premium per calendar day that passes (time decay). Usually negative for a long option.",fP(b.thetaC/365),fP(b.thetaP/365)],
+    ["Rho ρ","Change in premium for a 1 percentage-point rise in r.",fP(b.rhoC/100),fP(b.rhoP/100)]];
+  $("greeks").innerHTML=g.map(r=>`<tr><td><b>${r[0]}</b></td><td style="color:var(--muted)">${r[1]}</td><td class="n" style="color:var(--call)">${r[2]}</td><td class="n" style="color:var(--put)">${r[3]}</td></tr>`).join("");
+}
+
+/* ---------------- wiring ---------------- */
+function seg(id,key,cast,after){
+  document.querySelectorAll("#"+id+" button").forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll("#"+id+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    st[key]=cast(b.dataset.v); if(after)after(); render();}));
+}
+seg("segType","type",String);
+seg("segPos","pos",Number);
+seg("segMode","mode",String,()=>{st.p={...MODES[st.mode].def};pinned=null;buildParams();});
+$("btnReset").onclick=()=>{st.p={...cfg().def};buildParams();render();};
+$("btnATM").onclick=()=>{st.p.K=st.p.S;$("r_K").value=st.p.K;render();};
+$("btnPin").onclick=()=>{const u=toUnits(st.p),b=bs(u.S,u.K,u.T,u.sig,u.r,u.q);pinned={mode:st.mode,type:st.type,pos:st.pos,K:u.K,prem:st.type==="call"?b.call:b.put};render();};
+$("btnClear").onclick=()=>{pinned=null;render();};
+$("sensSel").onchange=drawSens;
+buildParams(); render();
+</script>
+<script id="gg-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.GG={
+  v:id=>{const e=$(id);return e?parseFloat(e.value):NaN},
+  c:id=>{const e=$(id);return !!(e&&e.checked)},
+  t:id=>{const e=$(id);return e?e.textContent.trim():''},
+  f:(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–',
+  p:(x,d=2)=>isFinite(x)?(x*100).toFixed(d)+'%':'–',
+  render(){const box=$('gg-live');if(!box||!window.GG_LIVE)return;let st;try{st=window.GG_LIVE()}catch(e){console.error(e);return}
+   box.innerHTML=st.map((s,i)=>`<div class="gg-step"><span class="gg-sn">${i+1}</span><h3>${s.t}</h3>${s.why?`<p class="gg-why">${s.why}</p>`:''}${s.f?`<div class="gg-f">${s.f}</div>`:''}${s.n?`<div class="gg-n">${s.n}</div>`:''}${s.m?`<p class="gg-mean">${s.m}</p>`:''}${s.x||''}</div>`).join('')}
+ };
+ let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;GG.render()})};
+ ['input','change','click'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,30),true));
+ window.addEventListener('load',()=>{GG.render();setTimeout(GG.render,400)});
+ document.addEventListener('DOMContentLoaded',GG.render);
+})();
+</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<style id="gopt-css">
+.gopt-banner{margin:40px 0 4px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed #b8c3ce;border-radius:14px;background:#f7f9fb;font-family:Georgia,serif}
+.gopt-banner .ob-t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#16202a;font-weight:700}
+.gopt-banner .ob-d{color:#5b6b7a;font-size:14.5px;flex:1 1 320px}
+.gopt-banner button,.gopt-toggle{font-family:Georgia,serif;font-size:12.5px;border:1px solid #b8c3ce;border-radius:999px;padding:4px 12px;background:#fff;color:#16202a;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600}
+.gopt-banner button:hover,.gopt-toggle:hover{border-color:var(--gfm-ink,#2f6f8f);color:var(--gfm-ink,#2f6f8f)}
+.gopt{margin-top:16px!important;border:1px solid #dfe6ec!important;border-radius:14px!important;padding:14px 18px!important;background:#fff}
+.gopt.collapsed{background:#f7f9fb!important}
+.gopt .gopt-h{cursor:pointer;user-select:none}
+.gopt .gopt-pill{font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gfm-ink,#2f6f8f);border:1px solid var(--gfm-ink,#2f6f8f);border-radius:999px;padding:2px 8px;margin-left:10px;flex:none;-webkit-text-fill-color:currentColor}
+.gopt .gopt-toggle{margin-left:auto;flex:0 0 auto}
+.gopt .gopt-h{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px}
+.gopt.collapsed>.gopt-body{display:none}
+.gopt.collapsed .gopt-h{margin-bottom:0!important;border-bottom:0!important;padding-bottom:0!important}
+.gopt-body{padding-top:6px}
+.gopt .gopt-h,.gopt>section>.gopt-h{margin-top:0!important}
+.gopt>.hd{border-bottom:0}
+@media print{.gopt.collapsed>.gopt-body{display:block}.gopt-toggle,.gopt-banner button{display:none}}
+</style>
+<script id="gopt-js">(function(){
+ var FROM=3;
+ function num(h){if(h.dataset&&h.dataset.sec)return +h.dataset.sec;var s=h.querySelector(':scope>.num,:scope>.n,:scope>.stepno');return s?parseInt(s.textContent,10):null}
+ function isHead(el){return el.nodeType===1&&el.matches('h2,h3')&&!el.closest('.tp-brand')&&num(el)!=null&&(el.tagName==='H2'||el.classList.contains('gsec'))}
+ function hasHead(el){if(el.nodeType!==1)return false;if(isHead(el))return true;var a=el.querySelectorAll('h2,h3');for(var i=0;i<a.length;i++)if(isHead(a[i]))return true;return false}
+ function block(h){
+  var hd=h.closest('.hd');
+  if(hd){var card=hd.closest('.card')||hd.parentElement;return {box:card,head:hd,h:h}}
+  var p=h.parentElement,others=[].slice.call(p.querySelectorAll('h2,h3')).filter(function(x){return x!==h&&isHead(x)});
+  if(p.firstElementChild===h&&!others.length&&!p.matches('body,.wrap,main,.main,.col,.container,.stack,.page'))return {box:p,head:h,h:h};
+  var w=document.createElement('div');p.insertBefore(w,h);var n=h,nodes=[];
+  while(n){if(n!==h&&n.nodeType===1&&(hasHead(n)||n.matches('footer,.foot,.gopt-banner,.takeaway,.gx-take')))break;nodes.push(n);n=n.nextSibling}
+  nodes.forEach(function(x){w.appendChild(x)});return {box:w,head:h,h:h};
+ }
+ function refresh(){window.dispatchEvent(new Event('resize'));try{if(window.GG)GG.render()}catch(e){}}
+ function setOpen(b,open){b.box.classList.toggle('collapsed',!open);b.btn.textContent=open?'Hide ▴':'Show ▾';b.btn.setAttribute('aria-expanded',open);if(open)setTimeout(refresh,30)}
+ function run(){
+  if(!FROM||document.querySelector('.gopt-banner'))return;
+  var heads=[].slice.call(document.querySelectorAll('h2,h3')).filter(isHead).filter(function(h){return num(h)>=FROM});
+  if(!heads.length)return;
+  var first=heads[0];
+  // keep takeaways visible: move them in front of the optional part
+  var tks=[].slice.call(document.querySelectorAll('.takeaway,.gx-take')).filter(function(t){return first.compareDocumentPosition(t)&4});
+  var blocks=heads.map(block);
+  var banner=document.createElement('div');banner.className='gopt-banner';
+  banner.innerHTML='<span class="ob-t">Optional extensions</span><span class="ob-d">Sections 1–'+(FROM-1)+' above are the required part. The sections below go deeper and are voluntary: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  blocks[0].box.parentNode.insertBefore(banner,blocks[0].box);
+  tks.forEach(function(t){banner.parentNode.insertBefore(t,banner)});
+  blocks.forEach(function(b){
+   var top=b.head;while(top.parentElement&&top.parentElement!==b.box)top=top.parentElement;
+   var body=document.createElement('div');body.className='gopt-body';
+   while(top.nextSibling)body.appendChild(top.nextSibling);
+   b.box.appendChild(body);b.box.classList.add('gopt');
+   var hh=b.h;hh.classList.add('gopt-h');if(b.head!==hh)b.head.classList.add('gopt-h');
+   var pill=document.createElement('span');pill.className='gopt-pill';pill.textContent='Optional';
+   var btn=document.createElement('button');btn.type='button';btn.className='gopt-toggle';
+   hh.appendChild(pill);hh.appendChild(btn);b.btn=btn;
+   b.head.addEventListener('click',function(e){if(e.target.closest('a,input,select'))return;setOpen(b,b.box.classList.contains('collapsed'))});
+   setOpen(b,false);
+  });
+  var all=banner.querySelector('.ob-all');
+  all.addEventListener('click',function(){var open=blocks.some(function(b){return b.box.classList.contains('collapsed')});blocks.forEach(function(b){setOpen(b,open)});all.textContent=open?'Collapse all':'Expand all'});
+  function openFor(id){var t=id&&document.getElementById(id);if(!t)return;blocks.forEach(function(b){if(b.box.contains(t)&&b.box.classList.contains('collapsed'))setOpen(b,true)})}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(decodeURIComponent(a.getAttribute('href').slice(1)))},true);
+  if(location.hash)openFor(decodeURIComponent(location.hash.slice(1)));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Model</td><td>Black–Scholes(–Merton) for European options: exercise only at maturity.</td></tr><tr><td>Underlying</td><td>Prices are lognormal (geometric Brownian motion) with constant volatility σ; no jumps.</td></tr><tr><td>Rates</td><td>Constant continuously compounded risk-free rate r and dividend / foreign interest yield q (Garman–Kohlhagen in the FX mode).</td></tr><tr><td>Markets</td><td>No transaction costs or taxes, continuous trading, unlimited borrowing and short selling at r.</td></tr><tr><td>Time</td><td>Maturity entered in days and converted with a 365-day year; theta is shown per calendar day.</td></tr><tr><td>Numerics</td><td>The normal distribution is computed with a numerical approximation (error below 10<sup>−7</sup>).</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

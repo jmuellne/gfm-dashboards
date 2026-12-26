@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAPM: Sharpe ratio, Capital Market Line and beta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --accent:#3457a6;            /* beta / regression */
+    --accent2:#c2731f;           /* second series: noise, premium, idiosyncratic */
+    --accent3:#1f7a4d;           /* expected return / positive */
+    --danger:#b3402f;            /* negative */
+    /* aliases kept for inline styles used by the script */
+    --text:var(--ink); --text-dim:#3b4a58; --border:var(--rule); --bg:var(--paper); --surface:var(--panel);
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:26px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);max-width:66ch;margin:0}
+
+  .grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:26px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:26px;min-width:0}
+  @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+  .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  .card .hd h2{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700;line-height:1.4}
+  .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .card .bd{padding:18px}
+
+  /* sliders */
+  .slider-row{display:flex;flex-direction:column;gap:20px}
+  .slider-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:10px}
+  .slider-name{font-size:13.5px;font-weight:600}
+  .slider-val{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent);white-space:nowrap}
+  .slider-val.orange{color:var(--accent2)}
+  .slider-val.green{color:var(--accent3)}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;background:var(--rule-strong);outline:none;margin:6px 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff}
+  input[type=range].orange::-webkit-slider-thumb{background:var(--accent2)}
+  input[type=range].orange::-moz-range-thumb{background:var(--accent2)}
+  input[type=range].green::-webkit-slider-thumb{background:var(--accent3)}
+  input[type=range].green::-moz-range-thumb{background:var(--accent3)}
+  input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+
+  .btn{appearance:none;border:1px solid var(--rule-strong);background:#fff;border-radius:8px;padding:9px 12px;font-family:var(--mono);font-weight:500;font-size:12.5px;cursor:pointer;color:var(--ink);width:100%;transition:.15s}
+  .btn:hover{background:var(--panel2)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* CAPM formula */
+  .formula-box{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:13px;line-height:2;color:var(--ink)}
+  .formula-box .lhs{color:var(--accent3);font-weight:700}
+  .formula-box .op{color:var(--muted)}
+  .formula-box .rf{color:var(--ink)}
+  .formula-box .beta-val{color:var(--accent);font-weight:700}
+  .formula-box .premium{color:var(--accent2);font-weight:500}
+
+  /* KPI readout */
+  .kpi-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  @media(max-width:620px){.kpi-bar{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--paper);padding:12px 14px;min-width:0}
+  .kpi-label{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  .kpi-value{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink);letter-spacing:-.01em;line-height:1.25}
+  .kpi-sub{font-size:11.5px;color:var(--faint);margin-top:2px}
+  .kpi-value.blue{color:var(--accent)}
+  .kpi-value.orange{color:var(--accent2)}
+  .kpi-value.green{color:var(--accent3)}
+  .kpi-value.red{color:var(--danger)}
+
+  /* chart */
+  .chart-bd{padding:18px 24px 20px}
+  canvas#scatter{display:block;width:100%;background:var(--paper)}
+
+  /* interpretation */
+  .interp{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.interp{grid-template-columns:1fr}}
+  .verdict-card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;min-width:0}
+  .verdict-card h3{font-size:14.5px;font-weight:700;margin:0 0 4px;color:var(--ink)}
+  .verdict-card p{font-size:13.5px;color:var(--text-dim);line-height:1.55;margin:0}
+  .verdict-card.highlight{border-color:#cdd9ef;background:#eef3fb}
+
+  .tag{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:5px;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+  .tag.blue{background:rgba(52,87,166,.10);color:var(--accent)}
+  .tag.orange{background:rgba(194,115,31,.12);color:var(--accent2)}
+  .tag.green{background:rgba(31,122,77,.10);color:var(--accent3)}
+  .tag.red{background:rgba(179,64,47,.10);color:var(--danger)}
+
+  .risk-bar-wrap{margin-top:12px}
+  .risk-bar-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  .risk-bar-label span:last-child{font-family:var(--mono);color:var(--ink);font-weight:500}
+  .risk-bar-track{height:8px;background:var(--panel2);border:1px solid var(--rule);border-radius:5px;overflow:hidden;margin-bottom:8px}
+  .risk-bar-fill{height:100%;transition:width .4s ease}
+
+  #ci-display{word-break:break-word}
+
+  footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint)}
+</style>
+<style id="sharpe-root">:root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --accent:#3457a6;
+    --pos:#1f7a4d; --neg:#b3402f; --orange:#c2731f;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+    /* chart palette (read by the canvas script) */
+    --fg:#16202a; --fg2:#5b6b7a; --fg3:#8c9aa7;
+    --grid:#e4e9ee;
+    --frontier:#3457a6; --cml:#1f7a4d; --rfree:#1f7a4d; --tangency:#c2731f;
+    --dot:rgba(91,107,122,.30); --dot-eff:rgba(52,87,166,.06);
+  }</style><style id="sharpe-css">
+  
+  #mod-sharpe *,#mod-sharpe *::before,#mod-sharpe *::after{box-sizing:border-box}
+  #mod-sharpe{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  #mod-sharpe .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+  @media(max-width:480px){#mod-sharpe .wrap{padding:24px 16px 60px}}
+
+  #mod-sharpe header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:26px}
+  #mod-sharpe .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  #mod-sharpe h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+  #mod-sharpe .sub{color:var(--muted);max-width:66ch;margin:0}
+
+  #mod-sharpe .grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:26px;align-items:start}
+  @media(max-width:900px){#mod-sharpe .grid{grid-template-columns:minmax(0,1fr)}}
+  #mod-sharpe .col{display:flex;flex-direction:column;gap:26px;min-width:0}
+
+  #mod-sharpe .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+  #mod-sharpe .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  #mod-sharpe .card .hd h2{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  #mod-sharpe .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  #mod-sharpe .card .bd{padding:18px}
+
+  /* sliders */
+  #mod-sharpe .field{margin-bottom:20px}
+  #mod-sharpe .field:last-child{margin-bottom:0}
+  #mod-sharpe .field .lab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:10px}
+  #mod-sharpe .field .lab .name{font-size:13.5px;font-weight:600}
+  #mod-sharpe .field .lab .val{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent)}
+  #mod-sharpe input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;background:var(--rule-strong);outline:none;margin:6px 0}
+  #mod-sharpe input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  #mod-sharpe input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff}
+  #mod-sharpe input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+
+  #mod-sharpe .readout{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  #mod-sharpe .ro{background:var(--paper);padding:12px 14px}
+  #mod-sharpe .ro .k{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:3px}
+  #mod-sharpe .ro .v{font-family:var(--mono);font-size:17px;font-weight:500;color:var(--ink);letter-spacing:-.01em}
+  #mod-sharpe .ro .v.frontier-c{color:var(--frontier)}
+  #mod-sharpe .ro .v.tang-c{color:var(--tangency);font-weight:700}
+  #mod-sharpe .ro .v.cml-c{color:var(--cml);font-weight:700}
+
+  #mod-sharpe .chartbox{position:relative;padding:14px 14px 4px;overflow:hidden}
+  #mod-sharpe canvas{width:100%;height:480px;display:block;cursor:crosshair;background:#fff}
+  @media(max-width:620px){#mod-sharpe canvas{height:360px}}
+  #mod-sharpe .legend{display:flex;flex-wrap:wrap;gap:10px 18px;padding:6px 18px 16px;font-size:13px;color:var(--ink)}
+  #mod-sharpe .legend-item{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+  #mod-sharpe .legend-dot{width:20px;height:3px;border-radius:2px;display:inline-block}
+  #mod-sharpe .legend-dot.sq{width:10px;height:10px;border-radius:3px}
+  #mod-sharpe .legend-dot.dash{background:repeating-linear-gradient(90deg,var(--cml) 0 6px,transparent 6px 9px)!important}
+  #mod-sharpe .legend-dot.circ{width:9px;height:9px;border-radius:50%}
+
+  #mod-sharpe section.notes{margin-top:34px}
+  #mod-sharpe .notes .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media(max-width:760px){#mod-sharpe .notes .two{grid-template-columns:1fr}}
+  #mod-sharpe .notes h3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:0 0 12px}
+  #mod-sharpe .notes p{margin:0 0 10px;font-size:14.5px}
+  #mod-sharpe .formula{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;display:block;color:#243d4d;line-height:1.7}
+
+  #mod-sharpe .tooltip{
+    position:absolute;pointer-events:none;opacity:0;transition:opacity .15s;
+    background:#fff;border:1px solid var(--rule-strong);border-radius:8px;
+    padding:7px 10px;font-size:12px;line-height:1.5;
+    box-shadow:0 4px 16px rgba(22,32,42,.10);z-index:10;
+    font-family:var(--mono);color:var(--ink);white-space:nowrap;
+  }
+</style>
+<style id="capm-merge-css">
+#mod-sharpe .rfnote{font-size:12px;color:var(--muted);margin-top:2px}
+#mod-sharpe .twoasset{margin-top:22px}
+#mod-sharpe .twoasset h3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:0 0 12px}
+#mod-sharpe .twoasset p{margin:0 0 10px;font-size:14.5px;max-width:90ch}
+.bridge{margin:46px 0 30px}
+.bridge p{max-width:84ch;margin:0 0 12px}
+.bridge .formula{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;line-height:1.9;color:#243d4d;overflow-x:auto;margin:8px 0 6px}
+.bridge .formula .c,.twoasset .c{color:var(--muted)}
+.cmp{border-collapse:collapse;width:100%;max-width:84ch;font-size:13.5px;margin:6px 0 14px;background:#fff}
+.cmp th,.cmp td{border-bottom:1px solid var(--rule);padding:6px 10px;text-align:left;vertical-align:top}
+.cmp th{font-family:var(--mono);font-size:12px;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.cmp td.n,.cmp th.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+.bridge h3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:26px 0 12px;max-width:84ch}
+dl.flegend{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:2px 0 14px;padding:9px 14px 10px;background:#fff;border:1px dashed var(--rule-strong);border-radius:8px;font-size:12.5px;line-height:1.45;color:var(--ink)}
+dl.flegend::before{content:"Legend";grid-column:1/-1;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:2px}
+dl.flegend dt{font-family:var(--mono);font-size:12px;font-weight:500;color:#243d4d;white-space:nowrap}
+dl.flegend dd{margin:0;color:var(--muted)}
+@media(max-width:600px){dl.flegend{grid-template-columns:1fr}}
+#part-sharpe{margin-top:6px}
+.hint-s{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45}
+canvas#sml{display:block;width:100%;background:var(--paper)}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style id="gg-css">
+.gg{font-family:Georgia,serif;color:#16202a;margin:26px 0;line-height:1.55;font-size:16px}
+.gg *{box-sizing:border-box}
+.gg h2.gg-h2{display:flex;align-items:center;gap:10px;font-size:1.35rem;margin:0 0 10px;font-weight:700;border-bottom:2px solid var(--gfm-ink,#2E7D4F);padding-bottom:6px}
+.gg .gg-no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--gfm-ink,#2E7D4F);color:#fff;font-size:.9rem;font-family:"JetBrains Mono",monospace;padding:0 6px}
+.gg-box{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7);border-left:5px solid var(--gfm-ink,#2E7D4F);border-radius:8px;padding:16px 20px}
+.gg-box>.gg-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--gfm-ink,#2E7D4F);margin-bottom:6px}
+.gg-box p{margin:6px 0}
+.gg-tg{display:inline-block;min-width:150px;font-family:"JetBrains Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gfm-ink,#2E7D4F);font-weight:600;margin-right:6px}
+.gg-road{list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 4px;padding:0}
+.gg-road li{counter-increment:r;background:#fff;border:1px solid #dfe6ec;border-radius:6px;padding:8px 10px 9px;font-size:.92rem}
+.gg-road li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--gfm-ink,#2E7D4F);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.gg-road li b{display:block}
+.gg details.gg-det{margin-top:10px;background:#fff;border:1px solid #dfe6ec;border-radius:6px}
+.gg details.gg-det>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--gfm-ink,#2E7D4F)}
+.gg dl.gg-gloss{margin:0;padding:4px 14px 12px;display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 16px}
+.gg dl.gg-gloss dt{font-weight:700}
+.gg dl.gg-gloss dd{margin:0}
+@media(max-width:640px){.gg dl.gg-gloss{grid-template-columns:1fr}.gg dl.gg-gloss dd{margin-bottom:6px}.gg-tg{display:block}}
+.gg-note{color:#5b6b7a;font-size:.93rem;margin:0 0 12px}
+.gg-steps{display:flex;flex-direction:column;gap:10px}
+.gg-step{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 12px}
+.gg-step .gg-sn{grid-row:span 5;width:28px;height:28px;border-radius:50%;background:var(--gfm-pastel,#E4F2E7);color:var(--gfm-ink,#2E7D4F);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.gg-step>*:not(.gg-sn){grid-column:2;min-width:0}
+.gg-step h3{margin:0;font-size:1.02rem}
+.gg-step .gg-sn{grid-column:1!important;grid-row:1/span 6}
+.gg-step .gg-why{margin:0;color:#3a4856;font-size:.94rem}
+.gg-f,.gg-n{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88rem;border-radius:5px;padding:6px 10px;overflow-wrap:anywhere}
+.gg-f{background:#f4f6f8;border:1px solid #e4e9ee}
+.gg-n{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7)}
+.gg-f::before{content:"Formula  ";color:#8a97a5;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n::before{content:"Your numbers  ";color:var(--gfm-ink,#2E7D4F);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n b{color:var(--gfm-ink,#2E7D4F)}
+.gg-step .gg-mean{margin:2px 0 0;font-size:.92rem;color:#3a4856}
+.gg-step .gg-mean::before{content:"→ ";color:var(--gfm-ink,#2E7D4F);font-weight:700}
+.gg-q{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:10px 14px;margin-bottom:8px}
+.gg-q .gg-qq{font-weight:600}
+.gg-q details{margin-top:6px}.gg-q summary{cursor:pointer;color:var(--gfm-ink,#2E7D4F);font-weight:600;font-size:.92rem}
+.gg-q details>div{margin-top:6px;padding:8px 10px;background:var(--gfm-pastel2,#F2F9F3);border-radius:6px;font-size:.95rem}
+.gg ul.gg-key{margin:0;padding-left:20px}.gg ul.gg-key li{margin:4px 0}
+.gg ol.gg-refs{font-size:.92rem;color:#3a4856;padding-left:20px;margin:6px 0 0}
+.gg .gg-assume{font-size:.9rem;color:#5b6b7a;margin-top:10px}
+.gg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.gg-two{grid-template-columns:1fr}}
+.gg table.gg-t{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+.gg table.gg-t th,.gg table.gg-t td{border-bottom:1px solid #e4e9ee;padding:5px 8px;text-align:right}
+.gg table.gg-t th:first-child,.gg table.gg-t td:first-child{text-align:left}
+.gg table.gg-t th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+.gg table.gg-t td{font-family:"JetBrains Mono",monospace}
+.gg table.gg-t td:first-child{font-family:inherit}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">20 / 22</span><a class="gfm-lk" href="beta.html">‹ Prev</a><a class="gfm-lk" href="monte_carlo_npv.html">Next ›</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Global Financial Management · Portfolio Theory · CAPM</p>
+  <h1>The <span>CAPM</span>: from the Sharpe ratio to the cost of equity</h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+  <p class="sub tagline">Sharpe ratio · Capital Market Line · Security Market Line · Cost of equity</p>
+</header>
+<section class="gg" id="gg-intro"><div class="gg-box"><div class="gg-lbl">Before you start</div>
+<p><span class="gg-tg">What we do</span>We look at many risky portfolios at once, add a risk-free asset and find the single risky portfolio with the best risk–return trade-off: the tangency portfolio with the maximum Sharpe ratio. We then follow the step from this portfolio to the CAPM and use a stock's beta to find the return investors require, along the Security Market Line. Beta itself, and how it is estimated from return data, is introduced in the Beta dashboard just before this one.</p>
+<p><span class="gg-tg">Why</span>Two portfolios with different risk cannot be compared by return alone: the Sharpe ratio puts them on the same scale. With a risk-free asset, the portfolio with the highest Sharpe ratio is the best risky investment for every investor, and in equilibrium it is the market portfolio. This is what makes beta, and not total risk, the measure that sets the cost of equity: the hurdle for investments and an input to the WACC. Because beta is only estimated, it also matters how sensitive the cost of equity is to beta.</p>
+<p><span class="gg-tg">What you will learn</span>What the Sharpe ratio measures, why the tangency portfolio maximises it, how the Capital Market Line is built and how lending and borrowing let investors choose their risk; how the CAPM follows from it, what beta measures, how the CAPM turns beta into a required return, and how strongly that return reacts to beta.</p>
+<ol class="gg-road"><li><b>Find the tangency</b>The dashed line from r<sub>f</sub> touches the efficient frontier at the tangency portfolio: no line from r<sub>f</sub> is steeper.</li><li><b>Move r<sub>f</sub></b>The tangency point moves to riskier portfolios and the maximum Sharpe ratio falls.</li><li><b>Set beta</b>Move the stock along the Security Market Line, from a hedge (β &lt; 0) to an aggressive stock (β &gt; 1).</li><li><b>Set R<sub>f</sub> and the market risk premium</b>They fix the two anchors of the line: the T-bill at β = 0 and the market at β = 1.</li><li><b>Read the numbers</b>Scroll down: Sharpe ratios, the CML, the CAPM and the sensitivity of the cost of equity to beta, with your inputs.</li></ol>
+<details class="gg-det"><summary>Words you need (click to open)</summary><dl class="gg-gloss"><dt>Expected return E[R]</dt><dd>The average annual return you expect from a portfolio or a stock.</dd><dt>Standard deviation σ</dt><dd>Volatility of returns; the measure of total risk.</dd><dt>Risk-free rate r<sub>f</sub></dt><dd>Return of an investment without risk, such as a short-term government bill. Its σ is zero.</dd><dt>Excess return (risk premium)</dt><dd>E[R] − r<sub>f</sub>: what a portfolio or stock earns on top of the risk-free rate as pay for risk.</dd><dt>Sharpe ratio S</dt><dd>Excess return divided by risk: S = (E[R] − r<sub>f</sub>) / σ. Graphically, the slope of the line from r<sub>f</sub> to the portfolio.</dd><dt>Efficient frontier</dt><dd>The risky portfolios with the highest return for each level of risk.</dd><dt>Tangency portfolio T</dt><dd>The risky portfolio with the highest Sharpe ratio. In the CAPM, where all investors hold it, it is the market portfolio M.</dd><dt>Capital Market Line (CML)</dt><dd>All mixes of the risk-free asset and T: E[R<sub>p</sub>] = r<sub>f</sub> + S<sub>T</sub> × σ<sub>p</sub>.</dd><dt>Lending portfolio</dt><dd>Part of the money in T, the rest in the risk-free asset (y &lt; 100%): left of T on the CML.</dd><dt>Borrowing (levered) portfolio</dt><dd>Borrow at r<sub>f</sub> and invest more than 100% in T (y &gt; 100%): right of T on the CML.</dd><dt>Separation theorem (Tobin)</dt><dd>Step 1: everyone picks T. Step 2: each investor decides how much to put into T versus the risk-free asset.</dd><dt>Beta (β)</dt><dd>Sensitivity of a stock's return to the market's return: Cov(R<sub>i</sub>, R<sub>m</sub>) / Var(R<sub>m</sub>).</dd><dt>CAPM</dt><dd>E(R<sub>i</sub>) = R<sub>f</sub> + β × (E(R<sub>m</sub>) − R<sub>f</sub>): the required return for systematic risk.</dd><dt>Market risk premium (MRP)</dt><dd>Expected market return minus the risk-free rate.</dd><dt>Security Market Line (SML)</dt><dd>The CAPM drawn as a line: required return against beta, from R<sub>f</sub> at β = 0 through the market at β = 1.</dd><dt>Idiosyncratic risk</dt><dd>Firm-specific risk; diversifiable, therefore not priced.</dd></dl></details>
+</div></section>
+
+<section id="mod-sharpe">
+  <h2 id="part-sharpe">The Sharpe ratio and the Capital Market Line</h2>
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="hd"><h2>Inputs</h2></div>
+        <div class="bd">
+          <div class="field">
+            <div class="lab"><span class="name">Risk-free rate (r<sub>f</sub>)</span><span class="val" id="rf-val">2.00%</span></div>
+            <input type="range" id="rf-slider" min="0" max="8" step="0.25" value="2">
+          </div>
+          <div class="field">
+            <div class="lab"><span class="name">Number of assets</span><span class="val" id="n-val">800</span></div>
+            <input type="range" id="n-slider" min="100" max="1500" step="50" value="800">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Tangency portfolio</h2></div>
+        <div class="bd">
+          <div class="readout">
+            <div class="ro"><div class="k">Tangency σ</div><div class="v frontier-c" id="m-sig">—</div></div>
+            <div class="ro"><div class="k">Tangency E[R]</div><div class="v frontier-c" id="m-mu">—</div></div>
+            <div class="ro"><div class="k">Max Sharpe ratio</div><div class="v tang-c" id="m-sharpe">—</div></div>
+            <div class="ro"><div class="k">CML slope</div><div class="v cml-c" id="m-slope">—</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="hd"><h2>Risk–return space</h2></div>
+        <div class="chartbox">
+          <canvas id="chart"></canvas>
+          <div class="tooltip" id="tooltip"></div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot sq" style="background:var(--dot)"></span>Feasible portfolios</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--frontier)"></span>Efficient frontier</span>
+          <span class="legend-item"><span class="legend-dot dash" style="background:var(--cml)"></span>Capital Market Line</span>
+          <span class="legend-item"><span class="legend-dot circ" style="background:var(--tangency)"></span>Tangency portfolio</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="notes">
+    <div class="two">
+      <div>
+        <h3>The Sharpe ratio</h3>
+        <p>Measures excess return per unit of total risk. The tangency portfolio maximises this ratio — no other portfolio on the frontier offers a steeper line from r<sub>f</sub>.</p>
+        <div class="formula">S = (E[R] − r<sub>f</sub>) / σ</div>
+      </div>
+      <div>
+        <h3>The Capital Market Line</h3>
+        <p>Every point on the CML mixes just two things: the risk-free asset and the tangency portfolio T. Left of T, part of your money sits in the risk-free asset (you <b>lend</b> at r<sub>f</sub>). Right of T, you <b>borrow</b> at r<sub>f</sub> and invest more than your own money in T (leverage). Every point has the same Sharpe ratio as T, so the slope equals the maximum Sharpe ratio. See “Lending and borrowing” below.</p>
+        <div class="formula">E[R<sub>p</sub>] = r<sub>f</sub> + S<sub>max</sub> · σ<sub>p</sub></div>
+      </div>
+    </div>
+  
+    <div class="twoasset" id="cml-lend-borrow">
+      <h3>Lending and borrowing: moving along the CML</h3>
+      <p>Put a share w of your wealth in the tangency portfolio T and the rest, 1 − w, in the risk-free asset. The risk-free asset has no volatility and no covariance with T, so expected return and risk both grow in proportion to w. That is why all mixes lie on a straight line:</p>
+      <div class="formula">E[R<sub>p</sub>] = r<sub>f</sub> + w × (E[R<sub>T</sub>] − r<sub>f</sub>) &nbsp;&nbsp; σ<sub>p</sub> = w × σ<sub>T</sub></div>
+      <dl class="flegend"><dt>w</dt><dd>Share of your own wealth invested in T (w &lt; 1: lending, w &gt; 1: borrowing)</dd><dt>1 − w</dt><dd>Share in the risk-free asset (negative when you borrow)</dd><dt>E[R<sub>T</sub>], σ<sub>T</sub></dt><dd>Expected return and standard deviation of the tangency portfolio</dd><dt>E[R<sub>p</sub>], σ<sub>p</sub></dt><dd>Expected return and standard deviation of the mix</dd><dt>r<sub>f</sub></dt><dd>Risk-free rate</dd></dl>
+      <p><b>Moving left (w &lt; 1): “adding bonds”.</b> You keep part of your money in the risk-free asset, that is, you lend at r<sub>f</sub>, for example by buying T-bills or short-term government bonds. “Bonds” here means only the risk-free asset: long-term or corporate bonds carry interest-rate and default risk and would not sit on the line. With €100,000, investing €60,000 in T and €40,000 in T-bills gives w = 0.6, so risk and risk premium both shrink by 40%. At w = 0 you hold only T-bills and sit at r<sub>f</sub> on the vertical axis.</p>
+      <p><b>Moving right (w &gt; 1): “adding leverage”.</b> You borrow at r<sub>f</sub> and invest more than your own wealth in T. With €100,000 of your own money plus a €50,000 loan, €150,000 goes into T: w = 1.5 and 1 − w = −0.5, a short position in the risk-free asset. Gains and losses on T are multiplied by 1.5, and you pay r<sub>f</sub> on the loan. In practice leverage comes from margin loans, futures or leveraged funds.</p>
+      <table class="cmp"><thead><tr><th>Example: r<sub>f</sub> = 3%, E[R<sub>T</sub>] = 8%, σ<sub>T</sub> = 16%</th><th class="n">w</th><th class="n">E[R<sub>p</sub>]</th><th class="n">σ<sub>p</sub></th><th class="n">Sharpe</th></tr></thead><tbody>
+      <tr><td>All in T-bills</td><td class="n">0.0</td><td class="n">3.0%</td><td class="n">0%</td><td class="n">–</td></tr>
+      <tr><td>Half T-bills, half T (lending)</td><td class="n">0.5</td><td class="n">5.5%</td><td class="n">8%</td><td class="n">0.3125</td></tr>
+      <tr><td>All in T</td><td class="n">1.0</td><td class="n">8.0%</td><td class="n">16%</td><td class="n">0.3125</td></tr>
+      <tr><td>50% borrowed on top (leverage)</td><td class="n">1.5</td><td class="n">10.5%</td><td class="n">24%</td><td class="n">0.3125</td></tr>
+      </tbody></table>
+      <p><b>Why the slope is the maximum Sharpe ratio.</b> Lending and borrowing change how much risk you take, not the reward per unit of risk: every row has the Sharpe ratio of T. Because T has the highest Sharpe ratio of all risky portfolios, the CML is the steepest line available and lies above the efficient frontier everywhere except at T, where the two touch.</p>
+      <p><b>Two-fund separation.</b> All investors hold the same risky portfolio T. Risk appetite only decides where they sit on the line: cautious investors lend, aggressive investors borrow. Two caveats. In practice investors borrow at more than r<sub>f</sub>, so the line bends downward to the right of T. And the CML only describes efficient portfolios: a single stock lies well below it, because its total risk includes firm-specific risk that diversification removes at no cost.</p>
+    </div>
+
+    <div class="twoasset">
+      <h3>With only two risky assets</h3>
+      <p>The cloud above stands for many assets. With just two risky assets A and B the tangency weight has a closed form. Write the excess returns as E<sub>A</sub> = μ<sub>A</sub> − r<sub>f</sub> and E<sub>B</sub> = μ<sub>B</sub> − r<sub>f</sub>:</p>
+      <div class="formula">w<sup>T</sup><sub>A</sub> = (E<sub>A</sub>σ<sub>B</sub>² − E<sub>B</sub>σ<sub>AB</sub>) / [E<sub>A</sub>σ<sub>B</sub>² + E<sub>B</sub>σ<sub>A</sub>² − (E<sub>A</sub> + E<sub>B</sub>)σ<sub>AB</sub>] &nbsp;&nbsp; w<sup>T</sup><sub>B</sub> = 1 − w<sup>T</sup><sub>A</sub></div>
+      <dl class="flegend"><dt>w<sup>T</sup><sub>A</sub>, w<sup>T</sup><sub>B</sub></dt><dd>Weights of A and B in the tangency portfolio T</dd><dt>μ<sub>A</sub>, μ<sub>B</sub></dt><dd>Expected returns of A and B</dd><dt>r<sub>f</sub></dt><dd>Risk-free rate</dd><dt>E<sub>A</sub>, E<sub>B</sub></dt><dd>Excess returns of A and B over r<sub>f</sub></dd><dt>σ<sub>A</sub>, σ<sub>B</sub></dt><dd>Standard deviations of A and B</dd><dt>σ<sub>AB</sub></dt><dd>Covariance of A and B, σ<sub>AB</sub> = ρ × σ<sub>A</sub> × σ<sub>B</sub></dd></dl>
+      <p><b>Example</b> with the two stocks of the Portfolio Diversification dashboard (μ<sub>A</sub> = 12%, σ<sub>A</sub> = 20%, μ<sub>B</sub> = 8%, σ<sub>B</sub> = 15%, ρ = 0.3) and r<sub>f</sub> = 3%: E<sub>A</sub> = 9%, E<sub>B</sub> = 5%, σ<sub>AB</sub> = 0.009, so w<sup>T</sup><sub>A</sub> = (0.09 × 0.0225 − 0.05 × 0.009) / (0.09 × 0.0225 + 0.05 × 0.04 − 0.14 × 0.009) = 0.001575 / 0.002765 = <b>57.0%</b>. T then has μ<sub>T</sub> = 10.28%, σ<sub>T</sub> = 14.68% and a Sharpe ratio of (10.28% − 3%) / 14.68% = <b>0.496</b>. No other mix of A and B, and no other line from r<sub>f</sub>, does better.</p>
+    </div>
+</section>
+
+</section>
+
+<section class="bridge" id="to-capm">
+  <h2>From the tangency portfolio to the CAPM</h2>
+  <p>If all investors agree on expected returns and risks, they all hold the same tangency portfolio and differ only in how much they lend or borrow. In equilibrium the tangency portfolio must then be the <b>market portfolio M</b>, which holds every risky asset at its market weight. For a single stock, total risk σ no longer matters: what counts is how much the stock adds to the risk of M, its covariance with the market scaled as <b>beta</b>. The Capital Market Line prices efficient portfolios by total risk; the CAPM (Security Market Line) prices every asset by beta.</p>
+  <div class="formula">CML: E[R<sub>p</sub>] = r<sub>f</sub> + [(E[R<sub>m</sub>] − r<sub>f</sub>) / σ<sub>m</sub>] × σ<sub>p</sub> &nbsp;&nbsp;<span class="c">(efficient portfolios only)</span><br>CAPM: E[R<sub>i</sub>] = r<sub>f</sub> + β<sub>i</sub> × (E[R<sub>m</sub>] − r<sub>f</sub>), &nbsp; β<sub>i</sub> = Cov(R<sub>i</sub>, R<sub>m</sub>) / σ<sub>m</sub>² &nbsp;&nbsp;<span class="c">(every asset)</span></div>
+  <dl class="flegend"><dt>E[R<sub>p</sub>], σ<sub>p</sub></dt><dd>Expected return and standard deviation of an efficient portfolio (a mix of M and the risk-free asset)</dd><dt>E[R<sub>i</sub>]</dt><dd>Expected (required) return of a single asset i</dd><dt>E[R<sub>m</sub>], σ<sub>m</sub></dt><dd>Expected return and standard deviation of the market portfolio M</dd><dt>r<sub>f</sub></dt><dd>Risk-free rate</dd><dt>E[R<sub>m</sub>] − r<sub>f</sub></dt><dd>Market risk premium (MRP)</dd><dt>β<sub>i</sub></dt><dd>Beta of asset i: its covariance with the market divided by the market variance</dd></dl>
+  <h3>The Security Market Line: what creates it</h3>
+  <p>If everyone holds M, an investor judges a single asset by what it does to the risk of M, not by its own volatility. The asset’s marginal contribution to the variance of M is its covariance with the market, Cov(R<sub>i</sub>, R<sub>m</sub>). In equilibrium the extra return each asset offers must be proportional to that contribution. If it were not, investors would buy or sell the asset until its price, and with it its expected return, adjusted. Scaling the covariance by σ<sub>m</sub>² gives β. The market portfolio has β = 1, the risk-free asset has β = 0, and every asset lies on the straight line through these two points.</p>
+  <div class="formula">σ<sub>i</sub>² = β<sub>i</sub>² × σ<sub>m</sub>² + σ<sub>ε</sub>² &nbsp;&nbsp;<span class="c">(systematic risk + firm-specific risk)</span></div>
+  <dl class="flegend"><dt>σ<sub>i</sub>²</dt><dd>Total variance of asset i</dd><dt>β<sub>i</sub>² × σ<sub>m</sub>²</dt><dd>Systematic part: moves with the market, cannot be diversified away</dd><dt>σ<sub>ε</sub>²</dt><dd>Firm-specific part: averages out in a broad portfolio</dd></dl>
+  <p><b>Why only beta earns a premium.</b> Investors can remove firm-specific risk themselves, at no cost, by diversifying. The market therefore pays only for the systematic part, and β measures exactly that part.</p>
+  <p><b>What the SML is used for.</b> First, plug in a beta to get the return investors require: the cost of equity, the hurdle rate in valuation and an input to WACC. Second, it measures mispricing. A stock above the SML offers more return than its beta justifies (a positive Jensen’s alpha), so it is underpriced: investors buy it, its price rises and its expected return falls back onto the line. A stock below the SML is overpriced. In the beta regression of R<sub>i</sub> − r<sub>f</sub> on R<sub>m</sub> − r<sub>f</sub>, the slope estimates β and the intercept estimates α.</p>
+  <h3>CML and SML side by side</h3>
+  <table class="cmp"><thead><tr><th></th><th>Capital Market Line</th><th>Security Market Line</th></tr></thead><tbody>
+  <tr><td><b>Horizontal axis</b></td><td>Total risk σ</td><td>Systematic risk β</td></tr>
+  <tr><td><b>Valid for</b></td><td>Efficient portfolios only (mixes of M and the risk-free asset)</td><td>Every asset and every portfolio</td></tr>
+  <tr><td><b>Slope</b></td><td>Sharpe ratio of M, (E[R<sub>m</sub>] − r<sub>f</sub>) / σ<sub>m</sub></td><td>Market risk premium, E[R<sub>m</sub>] − r<sub>f</sub></td></tr>
+  <tr><td><b>Answers</b></td><td>How much to put in risky vs. risk-free assets</td><td>What return an asset must earn: cost of equity, pricing, alpha</td></tr>
+  </tbody></table>
+  <p><b>How the two lines connect.</b> Beta can be written as β<sub>i</sub> = ρ<sub>im</sub> × σ<sub>i</sub> / σ<sub>m</sub>, where ρ<sub>im</sub> is the correlation with the market. An efficient portfolio is perfectly correlated with M (ρ = 1), so β = σ<sub>p</sub> / σ<sub>m</sub>. Substituted into the SML, this gives exactly the CML. The CML is the special case of the SML for portfolios with no firm-specific risk left.</p>
+  <p><b>Example.</b> Take r<sub>f</sub> = 3%, E[R<sub>m</sub>] = 8% and σ<sub>m</sub> = 16%, and a single stock with σ = 40% and a correlation of 0.3 with the market. Its β = 0.3 × 40% / 16% = 0.75 and its required return is 3% + 0.75 × 5% = 6.75%: it sits exactly on the SML. Judged by its total risk, the CML would ask 3% + 0.3125 × 40% = 15.5%, so the same stock sits far below the CML. Both hold at once. The systematic part of its volatility is only β × σ<sub>m</sub> = 12%; the firm-specific part is σ<sub>ε</sub> = √(40%² − 12%²) ≈ 38.2%, and the market does not pay for it.</p>
+  <p>The second part puts the CAPM to work: turn a beta into a required return (the cost of equity). Beta and its estimation from return data are covered in the Beta dashboard, which comes just before this one.</p>
+</section>
+
+<div class="grid">
+
+  <!-- ── CONTROLS ── -->
+  <aside class="col controls">
+    <div class="card">
+      <div class="hd"><h2>Model Parameters</h2></div>
+      <div class="bd">
+      <div class="slider-row">
+        <div class="slider-item">
+          <div class="slider-header">
+            <span class="slider-name">Beta of the stock (β)</span>
+            <span class="slider-val" id="val-beta">1.20</span>
+          </div>
+          <input type="range" id="sl-beta" min="-0.5" max="2.5" step="0.05" value="1.2">
+          <div class="hint-s">How beta is estimated from return data, and how precise the estimate is, is covered in the <b>Beta</b> dashboard.</div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h2>Market Conditions</h2></div>
+      <div class="bd">
+      <div class="slider-row">
+        <div class="slider-item">
+          <div class="slider-header">
+            <span class="slider-name">Risk-free Rate (R<sub>f</sub>)</span>
+            <span class="slider-val" id="val-rf">3.0%</span>
+          </div>
+          <input type="range" id="sl-rf" min="0" max="8" step="0.25" value="3">
+        </div>
+        <div class="slider-item">
+          <div class="slider-header">
+            <span class="slider-name">Market Risk Premium</span>
+            <span class="slider-val orange" id="val-mrp">5.0%</span>
+          </div>
+          <input type="range" class="orange" id="sl-mrp" min="2" max="10" step="0.25" value="5">
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h2>CAPM Formula</h2></div>
+      <div class="bd">
+      <div class="formula-box">
+        <span class="lhs">E(Rᵢ)</span>
+        <span class="op"> = </span>
+        <span class="rf" id="fm-rf">3.0%</span>
+        <span class="op"> + </span>
+        <span class="beta-val" id="fm-beta">1.20</span>
+        <span class="op"> × </span>
+        <span class="premium" id="fm-mrp">5.0%</span>
+        <br>
+        <span class="op" style="font-size:12px">⟹  E(Rᵢ) = </span>
+        <span class="lhs" id="fm-result" style="font-size:16px">9.0%</span>
+      </div>
+      <dl class="flegend"><dt>E(R<sub>i</sub>)</dt><dd>Required (expected) return on stock i: its cost of equity</dd><dt>R<sub>f</sub></dt><dd>Risk-free rate</dd><dt>β</dt><dd>Beta of stock i: its systematic risk relative to the market</dd><dt>MRP</dt><dd>Market risk premium, E(R<sub>m</sub>) − R<sub>f</sub></dd></dl>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <div class="col main">
+
+    <div class="card">
+      <div class="bd">
+    <div class="kpi-bar">
+      <div class="kpi">
+        <div class="kpi-label">E(Rᵢ) CAPM</div>
+        <div class="kpi-value green" id="kpi-er">—</div>
+        <div class="kpi-sub">required return on the stock</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Risk premium of the stock</div>
+        <div class="kpi-value orange" id="kpi-prem">—</div>
+        <div class="kpi-sub">β × MRP</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Market return E(Rₘ)</div>
+        <div class="kpi-value blue" id="kpi-rm">—</div>
+        <div class="kpi-sub">R<sub>f</sub> + MRP, the return at β = 1</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Δ E(Rᵢ) per 0.1 of β</div>
+        <div class="kpi-value" id="kpi-sens" style="color:var(--text)">—</div>
+        <div class="kpi-sub">0.1 × MRP</div>
+      </div>
+    </div>
+      </div>
+    </div>
+
+    <div class="card chart-area">
+      <div class="hd"><h2 class="chart-title">Security Market Line: required return by beta</h2></div>
+      <div class="chart-bd">
+        <canvas id="sml" height="380"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h2 class="interp-title">Interpretation &amp; Implications</h2></div>
+      <div class="bd">
+      <div class="interp">
+        <div class="verdict-card highlight" id="card-beta">
+          <div class="tag blue" id="tag-beta">β &gt; 1</div>
+          <h3 id="card-beta-title">Aggressive stock</h3>
+          <p id="card-beta-body">—</p>
+        </div>
+        <div class="verdict-card" id="card-sens">
+          <div class="tag green">Estimation matters</div>
+          <h3>A beta is never observed</h3>
+          <p id="card-sens-body">—</p>
+        </div>
+      </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<section class="gg" id="gg-calc-sharpe"><h2 class="gg-h2"><span class="gg-no">∑</span>The formulas and your numbers: Sharpe ratio and Capital Market Line</h2>
+<p class="gg-note">Every formula is shown once in general form and once with the numbers you have set above. Change an input and the numbers update.</p>
+<div class="gg-steps" id="gg-live-sharpe" data-live="GG_LIVE_SHARPE"></div>
+<p class="gg-assume"><b>Assumptions.</b> The frontier in this dashboard is a stylised curve: E[R] = 4% + 0.55 × √(σ − 6%) + 0.008 × (σ − 6%), with the minimum-variance portfolio at σ = 6% and E[R] = 4%. The grey dots are simulated portfolios inside the feasible region. Investors can lend and borrow at the same risk-free rate; returns are judged by mean and standard deviation only.</p></section>
+<section class="gg" id="gg-calc-capm"><h2 class="gg-h2"><span class="gg-no">∑</span>The formulas and your numbers: beta and the CAPM</h2>
+<p class="gg-note">Every formula is shown once in general form and once with the numbers you have set above. Change an input and the numbers update.</p>
+<div class="gg-steps" id="gg-live-capm" data-live="GG_LIVE_CAPM"></div>
+</section>
+<section class="gg" id="gg-check"><h2 class="gg-h2"><span class="gg-no">?</span>Check yourself</h2><div class="gg-q"><div class="gg-qq">1. A fund earns 9% with σ = 15%; another earns 12% with σ = 25%. r<sub>f</sub> = 2%. Which has the better Sharpe ratio?</div><details><summary>Show the answer</summary><div>Fund 1: (9 − 2) / 15 = <b>0.467</b>. Fund 2: (12 − 2) / 25 = <b>0.400</b>. Fund 1 is better per unit of risk, even though its return is lower.</div></details></div><div class="gg-q"><div class="gg-qq">2. The tangency portfolio has E[R] = 10% and σ = 16%, r<sub>f</sub> = 2%. You want a portfolio with σ = 24%. What do you do and what return do you expect?</div><details><summary>Show the answer</summary><div>y = 24 / 16 = 150%: borrow 50% of your money at r<sub>f</sub> and invest 150% in T. E[R] = 2% + 1.5 × 8% = <b>14%</b>. Sharpe ratio stays at 0.5.</div></details></div><div class="gg-q"><div class="gg-qq">3. Why does the tangency point move to the right when r<sub>f</sub> rises?</div><details><summary>Show the answer</summary><div>The line from r<sub>f</sub> starts higher. To be tangent it must touch the frontier where it is flatter, i.e. at riskier, higher-return portfolios.</div></details></div><div class="gg-q"><div class="gg-qq">4. What is the Sharpe ratio of the risk-free asset, and why is it not defined in the usual sense?</div><details><summary>Show the answer</summary><div>Excess return 0 and σ = 0: 0 / 0. The risk-free asset is the starting point of the CML, not a point on the frontier.</div></details></div><div class="gg-q"><div class="gg-qq">5. R<sub>f</sub> = 3%, MRP = 5%, β = 1.2. What is the cost of equity? And with β̂ = 1.35?</div><details><summary>Show the answer</summary><div>3% + 1.2 × 5% = <b>9.0%</b>; with 1.35: <b>9.75%</b>. A 0.15 error in beta moves the cost of equity by 75 basis points.</div></details></div><div class="gg-q"><div class="gg-qq">6. Why is idiosyncratic risk not priced in the CAPM?</div><details><summary>Show the answer</summary><div>Because investors can diversify it away at no cost by holding many stocks; only risk that remains in a diversified portfolio (systematic risk) earns a premium.</div></details></div></section>
+<section class="gg" id="gg-key"><h2 class="gg-h2"><span class="gg-no">!</span>Key points</h2><ul class="gg-key"><li>The Sharpe ratio (E[R] − r<sub>f</sub>) / σ measures reward per unit of total risk; graphically, it is the slope of the line from r<sub>f</sub>.</li><li>The tangency portfolio has the highest Sharpe ratio of all risky portfolios. The Capital Market Line E[R<sub>p</sub>] = r<sub>f</sub> + S<sub>max</sub> × σ<sub>p</sub> combines it with the risk-free asset and beats every other risky portfolio.</li><li>Risk appetite decides only the mix of T and the risk-free asset (lending or borrowing), not which risky portfolio to hold. In equilibrium T is the market portfolio.</li><li>For a single asset only systematic risk counts. Beta is the only firm-specific input to the CAPM: E(R) = R<sub>f</sub> + β × MRP.</li><li>The Security Market Line runs from R<sub>f</sub> (β = 0) through the market (β = 1); its slope is the market risk premium.</li><li>Beta is never observed, only estimated (see the Beta dashboard): every error in beta passes into the cost of equity, scaled by the MRP.</li></ul><h3 style="margin:16px 0 0;font-size:1rem">Further reading</h3><ol class="gg-refs"><li>Brealey, R. A., Myers, S. C., &amp; Allen, F. (2020). <i>Principles of Corporate Finance</i> (13th ed.). McGraw-Hill, chapters 7, 8 and 9.</li><li>Sharpe, W. F. (1964). Capital asset prices: A theory of market equilibrium under conditions of risk. <i>Journal of Finance</i>, 19(3), 425–442.</li><li>Sharpe, W. F. (1966). Mutual fund performance. <i>Journal of Business</i>, 39(1), 119–138.</li><li>Sharpe, W. F. (1994). The Sharpe ratio. <i>Journal of Portfolio Management</i>, 21(1), 49–58.</li><li>Tobin, J. (1958). Liquidity preference as behavior towards risk. <i>Review of Economic Studies</i>, 25(2), 65–86.</li></ol></section>
+<footer>
+  CAPM: E(Rᵢ) = R<sub>f</sub> + β·(E(R<sub>m</sub>)−R<sub>f</sub>) · Stylised efficient frontier · For teaching purposes only
+</footer>
+
+</div>
+
+<script>(function(){
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+const tooltipEl = document.getElementById('tooltip');
+
+const cs = getComputedStyle(document.documentElement);
+const colors = {
+  fg: cs.getPropertyValue('--fg').trim(),
+  fg2: cs.getPropertyValue('--fg2').trim(),
+  fg3: cs.getPropertyValue('--fg3').trim(),
+  grid: cs.getPropertyValue('--grid').trim(),
+  dot: cs.getPropertyValue('--dot').trim(),
+  dotEff: cs.getPropertyValue('--dot-eff').trim(),
+  frontier: cs.getPropertyValue('--frontier').trim(),
+  cml: cs.getPropertyValue('--cml').trim(),
+  tangency: cs.getPropertyValue('--tangency').trim(),
+  rfree: cs.getPropertyValue('--rfree').trim(),
+};
+
+const xMin=0,xMax=36,yMin=-2,yMax=16;
+const pad={l:56,r:24,t:20,b:44};
+let W,H;
+const sigMinV=6, muAtMinV=4;
+
+// Frontier curves
+const NF=300;
+const frontierPts=[], lowerPts=[];
+for(let i=0;i<=NF;i++){
+  const t=i/NF, sig=sigMinV+t*28;
+  frontierPts.push({sigma:sig, mu:muAtMinV+0.55*Math.sqrt(sig-sigMinV)+0.008*(sig-sigMinV)});
+  lowerPts.push({sigma:sig, mu:muAtMinV-0.22*Math.sqrt(sig-sigMinV)-0.003*(sig-sigMinV)});
+}
+
+// Seeded random
+let seed=42;
+function srand(s){seed=s}
+function rand(){seed=(seed*16807+0)%2147483647;return(seed-1)/2147483646}
+function rng(a,b){return a+rand()*(b-a)}
+
+let randPts=[];
+function genPoints(n){
+  srand(42);randPts=[];
+  for(let i=0;i<n;i++){
+    const sig=rng(6.8,34);
+    const idx=Math.min(Math.max(Math.round(((sig-sigMinV)/28)*NF),0),NF);
+    const hi=frontierPts[idx].mu, lo=lowerPts[idx].mu;
+    const mu=rng(lo+0.2,hi-0.2);
+    if(mu>lo&&mu<hi) randPts.push({sigma:sig,mu});
+  }
+}
+genPoints(800);
+
+function resize(){
+  const rect=canvas.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=rect.width*dpr;
+  canvas.height=rect.height*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  W=rect.width;H=rect.height;
+}
+
+function toX(s){return pad.l+(s-xMin)/(xMax-xMin)*(W-pad.l-pad.r)}
+function toY(m){return pad.t+(1-(m-yMin)/(yMax-yMin))*(H-pad.t-pad.b)}
+function fromX(px){return xMin+(px-pad.l)/(W-pad.l-pad.r)*(xMax-xMin)}
+function fromY(py){return yMin+(1-(py-pad.t)/(H-pad.t-pad.b))*(yMax-yMin)}
+
+function findTangency(rf){
+  let best=-Infinity,pt=frontierPts[0];
+  for(const p of frontierPts){
+    if(p.sigma<0.5)continue;
+    const s=(p.mu-rf)/p.sigma;
+    if(s>best){best=s;pt=p}
+  }
+  return{...pt,sharpe:best};
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+  const rf=parseFloat(document.getElementById('rf-slider').value);
+
+  // Grid
+  ctx.strokeStyle=colors.grid;ctx.lineWidth=1;
+  for(let s=0;s<=35;s+=5){ctx.beginPath();ctx.moveTo(toX(s),pad.t);ctx.lineTo(toX(s),H-pad.b);ctx.stroke()}
+  for(let m=0;m<=16;m+=2){ctx.beginPath();ctx.moveTo(pad.l,toY(m));ctx.lineTo(W-pad.r,toY(m));ctx.stroke()}
+
+  // Axes
+  ctx.strokeStyle='#cdd6de';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,H-pad.b);ctx.lineTo(W-pad.r,H-pad.b);ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle=colors.fg2;ctx.font='400 10.5px "JetBrains Mono",ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='top';
+  for(let s=0;s<=35;s+=5)ctx.fillText(s+'%',toX(s),H-pad.b+6);
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let m=0;m<=16;m+=2)ctx.fillText(m+'%',pad.l-10,toY(m));
+
+  // Axis titles
+  ctx.fillStyle=colors.fg2;ctx.font='600 12px Georgia,serif';
+  ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.fillText('Portfolio standard deviation (σ)',(pad.l+W-pad.r)/2,H-pad.b+24);
+  ctx.save();ctx.translate(10,(pad.t+H-pad.b)/2);ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center';ctx.fillText('Expected return E[R]',0,0);ctx.restore();
+
+  // Shaded feasible region
+  ctx.beginPath();
+  ctx.moveTo(toX(frontierPts[0].sigma),toY(frontierPts[0].mu));
+  for(const p of frontierPts)ctx.lineTo(toX(p.sigma),toY(p.mu));
+  for(let i=lowerPts.length-1;i>=0;i--)ctx.lineTo(toX(lowerPts[i].sigma),toY(lowerPts[i].mu));
+  ctx.closePath();ctx.fillStyle=colors.dotEff;ctx.fill();
+
+  // Random portfolios
+  for(const p of randPts){
+    ctx.beginPath();ctx.arc(toX(p.sigma),toY(p.mu),1.8,0,Math.PI*2);
+    ctx.fillStyle=colors.dot;ctx.fill();
+  }
+
+  // Lower frontier
+  ctx.beginPath();ctx.moveTo(toX(lowerPts[0].sigma),toY(lowerPts[0].mu));
+  for(const p of lowerPts)ctx.lineTo(toX(p.sigma),toY(p.mu));
+  ctx.strokeStyle=colors.frontier;ctx.globalAlpha=0.25;ctx.lineWidth=1.5;
+  ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+
+  // Efficient frontier
+  ctx.beginPath();ctx.moveTo(toX(frontierPts[0].sigma),toY(frontierPts[0].mu));
+  for(const p of frontierPts)ctx.lineTo(toX(p.sigma),toY(p.mu));
+  ctx.strokeStyle=colors.frontier;ctx.lineWidth=2.5;ctx.stroke();
+
+  // CML
+  const tang=findTangency(rf);
+  const cmlEnd=xMax+2;
+  const cmlMuEnd=rf+tang.sharpe*cmlEnd;
+  ctx.beginPath();ctx.moveTo(toX(0),toY(rf));
+  ctx.lineTo(toX(cmlEnd),toY(Math.min(cmlMuEnd,yMax+4)));
+  ctx.strokeStyle=colors.cml;ctx.lineWidth=2;ctx.setLineDash([8,4]);ctx.stroke();ctx.setLineDash([]);
+
+  // Risk-free dot
+  ctx.beginPath();ctx.arc(toX(0),toY(rf),5,0,Math.PI*2);
+  ctx.fillStyle=colors.rfree;ctx.fill();
+  ctx.fillStyle=colors.fg;ctx.font='700 11px "JetBrains Mono",ui-monospace,monospace';
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText('rf',toX(0)+10,toY(rf));
+
+  // Tangency portfolio
+  ctx.beginPath();ctx.arc(toX(tang.sigma),toY(tang.mu),8,0,Math.PI*2);
+  ctx.fillStyle=colors.tangency;ctx.globalAlpha=0.2;ctx.fill();ctx.globalAlpha=1;
+  ctx.beginPath();ctx.arc(toX(tang.sigma),toY(tang.mu),5,0,Math.PI*2);
+  ctx.fillStyle=colors.tangency;ctx.fill();
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();
+
+  // Minimum variance point
+  ctx.beginPath();ctx.arc(toX(sigMinV),toY(muAtMinV),3.5,0,Math.PI*2);
+  ctx.fillStyle=colors.fg3;ctx.fill();
+  ctx.fillStyle=colors.fg2;ctx.font='500 11px "JetBrains Mono",ui-monospace,monospace';
+  ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.fillText('MVP',toX(sigMinV),toY(muAtMinV)+8);
+
+  // Update metrics
+  document.getElementById('m-sig').textContent=tang.sigma.toFixed(1)+'%';
+  document.getElementById('m-mu').textContent=tang.mu.toFixed(1)+'%';
+  document.getElementById('m-sharpe').textContent=tang.sharpe.toFixed(3);
+  document.getElementById('m-slope').textContent=tang.sharpe.toFixed(3);
+}
+
+// Tooltip on hover
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  const sig=fromX(mx), mu=fromY(my);
+  if(sig<xMin||sig>xMax||mu<yMin||mu>yMax){tooltipEl.style.opacity='0';return}
+  const rf=parseFloat(document.getElementById('rf-slider').value);
+  const sharpe=sig>0.1?(mu-rf)/sig:0;
+  tooltipEl.innerHTML=`σ=${sig.toFixed(1)}%&nbsp;&nbsp;E[R]=${mu.toFixed(1)}%<br>Sharpe=${sharpe.toFixed(3)}`;
+  tooltipEl.style.opacity='1';
+  tooltipEl.style.left=(mx+16)+'px';
+  tooltipEl.style.top=(my-10)+'px';
+});
+canvas.addEventListener('mouseleave',()=>{tooltipEl.style.opacity='0'});
+
+// Controls
+document.getElementById('rf-slider').addEventListener('input',function(){
+  document.getElementById('rf-val').textContent=parseFloat(this.value).toFixed(2)+'%';
+  draw();
+});
+document.getElementById('n-slider').addEventListener('input',function(){
+  const n=parseInt(this.value);
+  document.getElementById('n-val').textContent=n;
+  genPoints(n);draw();
+});
+
+// Init
+window.addEventListener('resize',()=>{resize();draw()});
+resize();draw();
+
+})();</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const slBeta=$('sl-beta'),slRf=$('sl-rf'),slMrp=$('sl-mrp'),canvas=$('sml'),ctx=canvas.getContext('2d');
+[slBeta,slRf,slMrp].forEach(s=>s.addEventListener('input',update));
+const pc=(v,d=2)=>(v*100).toFixed(d).replace('-','−')+'%';
+function drawSML(beta,rf,mrp){
+  const dpr=window.devicePixelRatio||1,W=canvas.parentElement.clientWidth-48,H=380;
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+  const PAD={t:20,r:24,b:48,l:64},pw=W-PAD.l-PAD.r,ph=H-PAD.t-PAD.b;
+  ctx.clearRect(0,0,W,H);
+  const bl=-0.5,br=2.5,ys=[rf+bl*mrp,rf+br*mrp,0,rf],yl=Math.min(...ys)-0.01,yr=Math.max(...ys)+0.01;
+  const X=v=>PAD.l+(v-bl)/(br-bl)*pw,Y=v=>PAD.t+ph-(v-yl)/(yr-yl)*ph;
+  ctx.strokeStyle='#e4e9ee';ctx.lineWidth=1;ctx.font='11px "JetBrains Mono", ui-monospace, monospace';ctx.fillStyle='#5b6b7a';
+  for(let b=-0.5;b<=2.5001;b+=0.5){ctx.beginPath();ctx.moveTo(X(b),PAD.t);ctx.lineTo(X(b),PAD.t+ph);ctx.stroke();ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(b.toFixed(1),X(b),PAD.t+ph+18);}
+  const step=(yr-yl)>0.2?0.05:0.02;
+  for(let v=Math.ceil(yl/step)*step;v<=yr+1e-9;v+=step){ctx.beginPath();ctx.moveTo(PAD.l,Y(v));ctx.lineTo(PAD.l+pw,Y(v));ctx.stroke();ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(pc(v,0),PAD.l-7,Y(v));}
+  ctx.strokeStyle='#5b6b7a';ctx.lineWidth=1.2;
+  if(yl<0&&yr>0){ctx.beginPath();ctx.moveTo(PAD.l,Y(0));ctx.lineTo(PAD.l+pw,Y(0));ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(X(0),PAD.t);ctx.lineTo(X(0),PAD.t+ph);ctx.stroke();
+  // SML
+  ctx.strokeStyle='#3457a6';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(X(bl),Y(rf+bl*mrp));ctx.lineTo(X(br),Y(rf+br*mrp));ctx.stroke();
+  // guides for the stock
+  const er=rf+beta*mrp;ctx.strokeStyle='rgba(31,122,77,.55)';ctx.setLineDash([4,4]);ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(X(beta),Y(yl));ctx.lineTo(X(beta),Y(er));ctx.lineTo(X(bl),Y(er));ctx.stroke();ctx.setLineDash([]);
+  // labels: below-right of the line for the anchors, above-left for the stock (the line rises, so both sides stay clear)
+  const dot=(b,v,col,lab,r,above)=>{ctx.beginPath();ctx.arc(X(b),Y(v),r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    ctx.font='600 12.5px Georgia,serif';ctx.fillStyle=col;
+    if(above){const w=ctx.measureText(lab).width;if(X(b)-r-4-w<PAD.l+2){ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(lab,X(b)+r+6,Y(v)+r+16);}else{ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(lab,X(b)-r-4,Y(v)-r-2);}}
+    else{ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(lab,X(b)+r+6,Y(v)+r+2);}};
+  dot(0,rf,'#5b6b7a','T-bill (β = 0): '+pc(rf),5,false);
+  dot(1,rf+mrp,'#c2731f','Market (β = 1): '+pc(rf+mrp),6,false);
+  dot(beta,er,'#1f7a4d','Your stock: '+pc(er),7,true);
+  ctx.fillStyle='#5b6b7a';ctx.font='12.5px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.fillText('Beta (β): systematic risk',PAD.l+pw/2,H-4);
+  ctx.save();ctx.translate(14,PAD.t+ph/2);ctx.rotate(-Math.PI/2);ctx.textBaseline='top';ctx.fillText('Required return E(Rᵢ)',0,0);ctx.restore();
+  ctx.font='600 12px Georgia,serif';ctx.fillStyle='#3457a6';ctx.textAlign='right';ctx.textBaseline='bottom';
+  ctx.fillText('SML: slope = MRP = '+pc(mrp,2),X(br)-4,Y(rf+br*mrp)-6);
+}
+function update(){
+  const beta=+slBeta.value,rf=+slRf.value/100,mrp=+slMrp.value/100,er=rf+beta*mrp;
+  $('val-beta').textContent=beta.toFixed(2);$('val-rf').textContent=(rf*100).toFixed(2)+'%';$('val-mrp').textContent=(mrp*100).toFixed(2)+'%';
+  $('fm-rf').textContent=(rf*100).toFixed(1)+'%';$('fm-beta').textContent=beta.toFixed(2);$('fm-mrp').textContent=(mrp*100).toFixed(1)+'%';$('fm-result').textContent=pc(er);
+  $('kpi-er').textContent=pc(er);$('kpi-prem').textContent=pc(beta*mrp);$('kpi-rm').textContent=pc(rf+mrp);$('kpi-sens').textContent='±'+pc(0.1*mrp);
+  drawSML(beta,rf,mrp);
+  const tag=$('tag-beta'),tt=$('card-beta-title'),tb=$('card-beta-body');
+  if(beta<0){tag.textContent='β < 0';tag.className='tag red';tt.textContent='Inverse / hedge stock';tb.textContent=`This stock tends to move against the market. Under the CAPM its required return (${pc(er)}) is below the risk-free rate: it offers insurance value. Examples: some gold miners, long-volatility funds.`;}
+  else if(beta<0.5){tag.textContent='β ≈ 0–0.5';tag.className='tag green';tt.textContent='Defensive stock';tb.textContent=`Very low market sensitivity. Little systematic risk, so the CAPM demands only a modest premium over the risk-free rate: ${pc(er)}. Typical for utilities and consumer staples.`;}
+  else if(beta<0.9){tag.textContent='β < 1';tag.className='tag green';tt.textContent='Low-beta defensive';tb.textContent=`The stock moves less than the market. Its required return of ${pc(er)} lies between the risk-free rate (${pc(rf)}) and the market return (${pc(rf+mrp)}).`;}
+  else if(beta<1.1){tag.textContent='β ≈ 1';tag.className='tag blue';tt.textContent='Market-like exposure';tb.textContent=`Beta near 1: systematic risk close to a broad index, so the required return (${pc(er)}) is close to the market return (${pc(rf+mrp)}).`;}
+  else if(beta<1.8){tag.textContent='β > 1';tag.className='tag blue';tt.textContent='Aggressive / growth stock';tb.textContent=`Amplifies market swings. Investors require ${pc(er)}, more than the market's ${pc(rf+mrp)}, as compensation for higher systematic risk. Common in technology, discretionary and leveraged firms.`;}
+  else {tag.textContent='β >> 1';tag.className='tag red';tt.textContent='High-leverage / speculative';tb.textContent=`Extreme beta: the stock magnifies market moves by more than 80%. The CAPM demands a large premium: ${pc(er)}.`;}
+  $('card-sens-body').textContent=`Every 0.1 of beta moves the required return by ${pc(0.1*mrp)}. A beta of ${beta.toFixed(2)} ± 0.3, a typical uncertainty for a single-firm estimate, gives a cost of equity between ${pc(rf+(beta-0.3)*mrp)} and ${pc(rf+(beta+0.3)*mrp)}. How beta is estimated, and how to make it more precise (longer samples, industry betas), is the topic of the Beta dashboard.`;
+}
+window.addEventListener('resize',update);
+update();
+})();
+</script>
+
+<script>window.GG_LIVE_SHARPE=function(){const f=GG.f,p=GG.p;
+const rf=GG.v('rf-slider');
+const mu=s=>4+0.55*Math.sqrt(Math.max(s-6,0))+0.008*(s-6);
+let best=-1e9,sT=6,mT=4;for(let i=0;i<=300;i++){const s=6+28*i/300,m=mu(s),sh=(m-rf)/s;if(sh>best){best=sh;sT=s;mT=m}}
+const ST=best,pts=[6,12,20,30],row=s=>{const m=mu(s),sh=(m-rf)/s;return `<tr><td>${s===6?'Minimum-variance':'Frontier'} portfolio</td><td>${f(s,1)}%</td><td>${f(m,2)}%</td><td>(${f(m,2)} − ${f(rf,2)}) / ${f(s,1)}</td><td><b>${f(sh,3)}</b></td></tr>`};
+const tab=`<table class="gg-t"><tr><th>Portfolio</th><th>σ</th><th>E[R]</th><th>Calculation</th><th>Sharpe ratio</th></tr>${pts.map(row).join('')}<tr><td><b>Tangency portfolio T</b></td><td>${f(sT,1)}%</td><td>${f(mT,2)}%</td><td>(${f(mT,2)} − ${f(rf,2)}) / ${f(sT,1)}</td><td><b>${f(ST,3)}</b></td></tr></table>`;
+const mix=y=>{const s=y*sT,m=rf+y*(mT-rf);return `<tr><td>${p(y,0)} in T, ${y>1?p(y-1,0)+' borrowed at r<sub>f</sub>':p(1-y,0)+' in the risk-free asset'}</td><td>${f(y,2)} × ${f(sT,1)}% = ${f(s,2)}%</td><td>${f(rf,2)}% + ${f(y,2)} × (${f(mT,2)}% − ${f(rf,2)}%) = <b>${f(m,2)}%</b></td><td>${f((m-rf)/s,3)}</td></tr>`};
+const tab2=`<table class="gg-t"><tr><th>Mix</th><th>σ<sub>p</sub> = y × σ<sub>T</sub></th><th>E[R<sub>p</sub>] = r<sub>f</sub> + y × (E[R<sub>T</sub>] − r<sub>f</sub>)</th><th>Sharpe</th></tr>${[0.5,1,1.5].map(mix).join('')}</table>`;
+const s30=30,m30=mu(30),c30=rf+ST*30;
+return [
+{t:`The Sharpe ratio of a portfolio`,why:`Excess return per unit of risk. On the chart it is the slope of the straight line from r<sub>f</sub> to the portfolio: the steeper the line, the better the reward for each unit of risk.`,f:`S = (E[R] − r<sub>f</sub>) / σ`,n:`with r<sub>f</sub> = ${f(rf,2)}%: see the table for portfolios along the frontier`,x:tab,m:`Riskier portfolios earn more, but not proportionally more. The Sharpe ratio rises from the MVP up to T and falls after it.`},
+{t:`The tangency portfolio maximises the Sharpe ratio`,why:`The dashboard tries every point on the frontier and keeps the one with the steepest line from r<sub>f</sub>. That line just touches (is tangent to) the frontier.`,f:`T = argmax over frontier portfolios of (E[R] − r<sub>f</sub>) / σ`,n:`σ<sub>T</sub> = <b>${f(sT,2)}%</b>, E[R<sub>T</sub>] = <b>${f(mT,2)}%</b>, S<sub>max</sub> = (${f(mT,2)} − ${f(rf,2)}) / ${f(sT,2)} = <b>${f(ST,3)}</b>`,m:`Raise r<sub>f</sub> and T moves to riskier portfolios: when the safe asset pays more, only higher-return portfolios are worth the risk.`},
+{t:`The Capital Market Line`,why:`Every mix of the risk-free asset and T lies on a straight line from r<sub>f</sub> through T. Its slope is the maximum Sharpe ratio.`,f:`E[R<sub>p</sub>] = r<sub>f</sub> + S<sub>max</sub> × σ<sub>p</sub>`,n:`E[R<sub>p</sub>] = ${f(rf,2)}% + ${f(ST,3)} × σ<sub>p</sub>`,m:`One percentage point of extra risk on the CML buys ${f(ST,3)} percentage points of extra expected return.`},
+{t:`Choosing your risk: lending and borrowing`,why:`A cautious investor puts only part of the money into T (lending at r<sub>f</sub>); an aggressive investor borrows at r<sub>f</sub> and invests more than 100% in T. Return and risk both scale with the share y in T, so the Sharpe ratio stays the same.`,f:`σ<sub>p</sub> = y × σ<sub>T</sub> &nbsp;&nbsp; E[R<sub>p</sub>] = r<sub>f</sub> + y × (E[R<sub>T</sub>] − r<sub>f</sub>)`,x:tab2},
+{t:`Why the CML beats the frontier`,why:`Compare a risky frontier portfolio with the CML mix that has the same risk.`,f:`E[R]<sub>CML</sub>(σ) − E[R]<sub>frontier</sub>(σ)`,n:`at σ = 30%: CML ${f(rf,2)}% + ${f(ST,3)} × 30% = ${f(c30,2)}% vs. frontier ${f(m30,2)}% → <b>${f(c30-m30,2)} pp more</b>`,m:`Apart from T itself, every frontier portfolio is beaten by a mix of T and the risk-free asset with the same risk. This is why all investors should hold the same risky portfolio.`}
+];};</script>
+<script>window.GG_LIVE_CAPM=function(){const f=GG.f,p=GG.p;
+const b=GG.v('sl-beta'),rf=GG.v('sl-rf')/100,mrp=GG.v('sl-mrp')/100,er=rf+b*mrp,lo=rf+(b-0.3)*mrp,hi=rf+(b+0.3)*mrp;
+return [
+{t:`The CAPM: from beta to the required return`,why:`Investors only require compensation for systematic (market) risk, measured by beta.`,f:`E(R<sub>i</sub>) = R<sub>f</sub> + β × MRP`,n:`${p(rf,1)} + ${f(b)} × ${p(mrp,1)} = <b>${p(er)}</b>`},
+{t:`Two reference points on the Security Market Line`,why:`A risk-free asset has β = 0 and earns R<sub>f</sub>; the market portfolio has β = 1 and earns R<sub>f</sub> + MRP. Every other asset lies on the straight line through these two points.`,f:`β = 0: E(R) = R<sub>f</sub> &nbsp;&nbsp; β = 1: E(R<sub>m</sub>) = R<sub>f</sub> + MRP`,n:`T-bill: <b>${p(rf)}</b> &nbsp;&nbsp; market: ${p(rf,1)} + ${p(mrp,1)} = <b>${p(rf+mrp)}</b>`,m:b>1?`Your stock (β = ${f(b)}) requires more than the market.`:(b<0?`Your stock (β = ${f(b)}) requires less than the risk-free rate.`:`Your stock (β = ${f(b)}) requires between the risk-free rate and the market return.`)},
+{t:`The stock's risk premium`,why:`The premium above the risk-free rate scales with beta: twice the beta, twice the premium.`,f:`E(R<sub>i</sub>) − R<sub>f</sub> = β × MRP`,n:`${f(b)} × ${p(mrp,1)} = <b>${p(b*mrp)}</b>`},
+{t:`Sensitivity to beta`,why:`Beta is never observed, only estimated from return data (see the Beta dashboard). Any error in beta passes into the cost of equity, scaled by the MRP.`,f:`Δ E(R<sub>i</sub>) = Δβ × MRP`,n:`β ± 0.3 → cost of equity between <b>${p(lo)}</b> and <b>${p(hi)}</b>`,m:`One tenth of beta is worth ${f(0.1*mrp*10000,0)} basis points of cost of equity at this MRP.`}
+];};</script>
+
+<script id="gg-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.GG={
+  v:id=>{const e=$(id);return e?parseFloat(e.value):NaN},
+  c:id=>{const e=$(id);return !!(e&&e.checked)},
+  t:id=>{const e=$(id);return e?e.textContent.trim():''},
+  f:(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–',
+  p:(x,d=2)=>isFinite(x)?(x*100).toFixed(d)+'%':'–',
+  render(){const box=$('gg-live');if(!box||!window.GG_LIVE)return;let st;try{st=window.GG_LIVE()}catch(e){console.error(e);return}
+   box.innerHTML=st.map((s,i)=>`<div class="gg-step"><span class="gg-sn">${i+1}</span><h3>${s.t}</h3>${s.why?`<p class="gg-why">${s.why}</p>`:''}${s.f?`<div class="gg-f">${s.f}</div>`:''}${s.n?`<div class="gg-n">${s.n}</div>`:''}${s.m?`<p class="gg-mean">${s.m}</p>`:''}${s.x||''}</div>`).join('')}
+ };
+ let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;GG.render()})};
+ ['input','change','click'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,30),true));
+ window.addEventListener('load',()=>{GG.render();setTimeout(GG.render,400)});
+ document.addEventListener('DOMContentLoaded',GG.render);
+})();
+</script>
+<script id="gg-multi">(function(){if(!window.GG)return;GG.render=function(){document.querySelectorAll('.gg-steps[data-live]').forEach(function(box){var fn=window[box.dataset.live];if(!fn)return;var st;try{st=fn()}catch(e){console.error(e);return}
+box.innerHTML=st.map(function(s,i){return '<div class="gg-step"><span class="gg-sn">'+(i+1)+'</span><h3>'+s.t+'</h3>'+(s.why?'<p class="gg-why">'+s.why+'</p>':'')+(s.f?'<div class="gg-f">'+s.f+'</div>':'')+(s.n?'<div class="gg-n">'+s.n+'</div>':'')+(s.m?'<p class="gg-mean">'+s.m+'</p>':'')+(s.x||'')+'</div>'}).join('')})};GG.render();})();</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<style id="gopt-css">
+.gopt-banner{margin:40px 0 4px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed #b8c3ce;border-radius:14px;background:#f7f9fb;font-family:Georgia,serif}
+.gopt-banner .ob-t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#16202a;font-weight:700}
+.gopt-banner .ob-d{color:#5b6b7a;font-size:14.5px;flex:1 1 320px}
+.gopt-banner button,.gopt-toggle{font-family:Georgia,serif;font-size:12.5px;border:1px solid #b8c3ce;border-radius:999px;padding:4px 12px;background:#fff;color:#16202a;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600}
+.gopt-banner button:hover,.gopt-toggle:hover{border-color:var(--gfm-ink,#2f6f8f);color:var(--gfm-ink,#2f6f8f)}
+.gopt{margin-top:16px!important;border:1px solid #dfe6ec!important;border-radius:14px!important;padding:14px 18px!important;background:#fff}
+.gopt.collapsed{background:#f7f9fb!important}
+.gopt .gopt-h{cursor:pointer;user-select:none}
+.gopt .gopt-pill{font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gfm-ink,#2f6f8f);border:1px solid var(--gfm-ink,#2f6f8f);border-radius:999px;padding:2px 8px;margin-left:10px;flex:none;-webkit-text-fill-color:currentColor}
+.gopt .gopt-toggle{margin-left:auto;flex:0 0 auto}
+.gopt .gopt-h{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px}
+.gopt.collapsed>.gopt-body{display:none}
+.gopt.collapsed .gopt-h{margin-bottom:0!important;border-bottom:0!important;padding-bottom:0!important}
+.gopt-body{padding-top:6px}
+.gopt .gopt-h,.gopt>section>.gopt-h{margin-top:0!important}
+.gopt>.hd{border-bottom:0}
+@media print{.gopt.collapsed>.gopt-body{display:block}.gopt-toggle,.gopt-banner button{display:none}}
+</style>
+<script id="gopt-js">(function(){
+ var FROM=0;function FROMFN(){var h=document.querySelector('#gg-calc-sharpe h2');return h&&h.dataset.sec?+h.dataset.sec:0}
+ function num(h){if(h.dataset&&h.dataset.sec)return +h.dataset.sec;var s=h.querySelector(':scope>.num,:scope>.n,:scope>.stepno');return s?parseInt(s.textContent,10):null}
+ function isHead(el){return el.nodeType===1&&el.matches('h2,h3')&&!el.closest('.tp-brand')&&num(el)!=null&&(el.tagName==='H2'||el.classList.contains('gsec'))}
+ function hasHead(el){if(el.nodeType!==1)return false;if(isHead(el))return true;var a=el.querySelectorAll('h2,h3');for(var i=0;i<a.length;i++)if(isHead(a[i]))return true;return false}
+ function block(h){
+  var hd=h.closest('.hd');
+  if(hd){var card=hd.closest('.card')||hd.parentElement;return {box:card,head:hd,h:h}}
+  var p=h.parentElement,others=[].slice.call(p.querySelectorAll('h2,h3')).filter(function(x){return x!==h&&isHead(x)});
+  if(p.firstElementChild===h&&!others.length&&!p.matches('body,.wrap,main,.main,.col,.container,.stack,.page'))return {box:p,head:h,h:h};
+  var w=document.createElement('div');p.insertBefore(w,h);var n=h,nodes=[];
+  while(n){if(n!==h&&n.nodeType===1&&(hasHead(n)||n.matches('footer,.foot,.gopt-banner,.takeaway,.gx-take')))break;nodes.push(n);n=n.nextSibling}
+  nodes.forEach(function(x){w.appendChild(x)});return {box:w,head:h,h:h};
+ }
+ function refresh(){window.dispatchEvent(new Event('resize'));try{if(window.GG)GG.render()}catch(e){}}
+ function setOpen(b,open){b.box.classList.toggle('collapsed',!open);b.btn.textContent=open?'Hide ▴':'Show ▾';b.btn.setAttribute('aria-expanded',open);if(open)setTimeout(refresh,30)}
+ function run(){
+  FROM=FROMFN();
+  if(!FROM||document.querySelector('.gopt-banner'))return;
+  var heads=[].slice.call(document.querySelectorAll('h2,h3')).filter(isHead).filter(function(h){return num(h)>=FROM});
+  if(!heads.length)return;
+  var first=heads[0];
+  // keep takeaways visible: move them in front of the optional part
+  var tks=[].slice.call(document.querySelectorAll('.takeaway,.gx-take')).filter(function(t){return first.compareDocumentPosition(t)&4});
+  var blocks=heads.map(block);
+  var banner=document.createElement('div');banner.className='gopt-banner';
+  banner.innerHTML='<span class="ob-t">Optional extensions</span><span class="ob-d">Sections 1–'+(FROM-1)+' above are the required part. The sections below go deeper and are voluntary: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  blocks[0].box.parentNode.insertBefore(banner,blocks[0].box);
+  tks.forEach(function(t){banner.parentNode.insertBefore(t,banner)});
+  blocks.forEach(function(b){
+   var top=b.head;while(top.parentElement&&top.parentElement!==b.box)top=top.parentElement;
+   var body=document.createElement('div');body.className='gopt-body';
+   while(top.nextSibling)body.appendChild(top.nextSibling);
+   b.box.appendChild(body);b.box.classList.add('gopt');
+   var hh=b.h;hh.classList.add('gopt-h');if(b.head!==hh)b.head.classList.add('gopt-h');
+   var pill=document.createElement('span');pill.className='gopt-pill';pill.textContent='Optional';
+   var btn=document.createElement('button');btn.type='button';btn.className='gopt-toggle';
+   hh.appendChild(pill);hh.appendChild(btn);b.btn=btn;
+   b.head.addEventListener('click',function(e){if(e.target.closest('a,input,select'))return;setOpen(b,b.box.classList.contains('collapsed'))});
+   setOpen(b,false);
+  });
+  var all=banner.querySelector('.ob-all');
+  all.addEventListener('click',function(){var open=blocks.some(function(b){return b.box.classList.contains('collapsed')});blocks.forEach(function(b){setOpen(b,open)});all.textContent=open?'Collapse all':'Expand all'});
+  function openFor(id){var t=id&&document.getElementById(id);if(!t)return;blocks.forEach(function(b){if(b.box.contains(t)&&b.box.classList.contains('collapsed'))setOpen(b,true)})}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(decodeURIComponent(a.getAttribute('href').slice(1)))},true);
+  if(location.hash)openFor(decodeURIComponent(location.hash.slice(1)));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Stylised frontier</td><td>The efficient frontier is a smooth illustrative curve, μ = 4% + 0.55√(σ − 6%) + 0.008(σ − 6%), with the minimum-variance portfolio at σ = 6%, μ = 4%; it is not estimated from data.</td></tr><tr><td>Individual assets</td><td>The grey dots are random assets with volatilities between 6.8% and 34%, placed between the frontier and its lower branch (fixed seed 42).</td></tr><tr><td>Borrowing and lending</td><td>Unlimited borrowing and lending at the risk-free rate; no short-sale limits.</td></tr><tr><td>Investors</td><td>All investors agree on expected returns and risks (mean–variance world, one period).</td></tr><tr><td>CAPM inputs</td><td>Beta, the risk-free rate and the market risk premium are set directly and stay constant; one period; the CAPM holds exactly (no alpha).</td></tr><tr><td>Sensitivity</td><td>The cost-of-equity range uses β ± 0.3 as an illustrative estimation uncertainty for a single-firm beta.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>

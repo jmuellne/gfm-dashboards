@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Participating Forward — Exporter & Importer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202a; --muted:#5b6b7a; --faint:#8c9aa7;
+    --rule:#e4e9ee; --rule-strong:#cdd6de;
+    --paper:#ffffff; --panel:#f7f9fb; --panel2:#eef3f7;
+    --base:#c2731f;       /* receivable / payable P/L */
+    --option:#2f6f8f;     /* long call / put P/L */
+    --overall:#1f7a4d;    /* hedged overall payoff */
+    --loss:#b3402f;
+    --accent:#2f6f8f;
+    --shadow:0 1px 2px rgba(22,32,42,.04),0 8px 28px rgba(22,32,42,.06);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:32px 24px 80px}
+
+  /* Header */
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:26px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  h1{font-size:30px;line-height:1.12;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:62ch;margin:0}
+
+  /* Role switch */
+  .roleswitch{display:inline-flex;border:1px solid var(--rule-strong);border-radius:10px;overflow:hidden;margin-top:18px;background:var(--panel)}
+  .roleswitch button{
+    appearance:none;border:0;background:transparent;cursor:pointer;font-family:var(--sans);
+    font-weight:600;font-size:14px;color:var(--muted);padding:9px 20px;transition:.15s;
+  }
+  .roleswitch button .tag{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--faint);font-weight:500;margin-top:1px}
+  .roleswitch button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .roleswitch button[aria-pressed="true"] .tag{color:#aebcc7}
+  .roleswitch button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+  /* Layout */
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:26px;align-items:start}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow)}
+  .card .hd{padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+  .card .hd h2{margin:0;font-size:13px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}
+  .card .hd p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+  .card .bd{padding:18px}
+
+  /* Inputs */
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;margin-bottom:6px;gap:8px}
+  .field label .q{color:var(--faint);font-family:var(--mono);font-size:10.5px;letter-spacing:.04em}
+  .inputrow{display:flex;align-items:center;gap:8px}
+  .inputrow .pre{font-family:var(--mono);font-size:13px;color:var(--muted);min-width:30px}
+  input[type=number]{
+    width:100%;font-family:var(--mono);font-size:15px;color:var(--ink);
+    border:1px solid var(--rule-strong);border-radius:8px;padding:9px 11px;background:#fff;
+  }
+  input[type=number]:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45}
+
+  .segmented{display:flex;border:1px solid var(--rule-strong);border-radius:8px;overflow:hidden}
+  .segmented button{flex:1;appearance:none;border:0;background:#fff;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--muted);padding:9px 6px;transition:.15s}
+  .segmented button[aria-pressed="true"]{background:var(--panel2);color:var(--ink)}
+  .segmented button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .segmented button+button{border-left:1px solid var(--rule-strong)}
+
+  /* Results readout */
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .ro{background:var(--paper);padding:12px 14px}
+  .ro .k{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px;display:flex;align-items:center;gap:5px}
+  .ro .v{font-family:var(--mono);font-size:16px;font-weight:500;color:var(--ink);letter-spacing:-.01em}
+  .ro .u{font-size:11px;color:var(--faint);font-weight:400}
+  .ro.wide{grid-column:1 / -1}
+  .ro.flag{background:#fbf6ec}
+  .ro.flag .v{color:#9a6a16}
+  .badge{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;padding:1px 6px;border-radius:999px;text-transform:uppercase;font-weight:700}
+  .badge.over{background:#fbeee0;color:#9a6a16}
+  .badge.under{background:#e7f1ea;color:#1f7a4d}
+  .badge.exact{background:#eef3f7;color:#5b6b7a}
+
+  /* Chart */
+  .chartwrap{position:relative}
+  svg.chart{display:block;width:100%;height:auto;font-family:var(--mono)}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;padding:0 18px 16px;font-size:13px;color:var(--ink)}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+  .legend i{width:22px;height:3px;border-radius:2px;display:inline-block}
+  .readbar{display:flex;flex-wrap:wrap;gap:18px;padding:11px 18px;border-top:1px solid var(--rule);background:var(--panel);font-family:var(--mono);font-size:12.5px}
+  .readbar b{color:var(--muted);font-weight:500}
+  .readbar .val{font-weight:700}
+
+  /* Table */
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:8px 12px;text-align:right;font-family:var(--mono);white-space:nowrap}
+  th{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--rule-strong);background:var(--panel);position:sticky;top:0}
+  th:first-child,td:first-child{text-align:left}
+  tbody tr+tr td{border-top:1px solid var(--rule)}
+  td.pos{color:var(--overall)} td.neg{color:var(--loss)}
+  tr.atm{background:#f4f8fb}
+  tr.atm td{font-weight:700}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+  /* Prose / explanation */
+  section.notes{margin-top:34px}
+  .notes h3{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--rule);padding-bottom:8px;margin:30px 0 14px}
+  .notes p{margin:0 0 12px;max-width:78ch}
+  .notes .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media(max-width:760px){.notes .two{grid-template-columns:1fr}}
+  .fbox{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+  .fbox .lbl{font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px}
+  code,.formula{font-family:var(--mono);font-size:13px;background:var(--panel2);padding:2px 6px;border-radius:5px;color:#243d4d}
+  .formula.block{display:block;padding:10px 12px;margin:8px 0;line-height:1.7;white-space:pre-wrap;background:var(--panel)}
+  .tvm{display:flex;gap:12px;align-items:flex-start;background:#fbf6ec;border:1px solid #ecdcc0;border-radius:10px;padding:14px 16px;margin:8px 0 0}
+  .tvm .mk{font-family:var(--mono);font-weight:700;color:#9a6a16;font-size:13px;flex:none}
+  .tvm p{margin:0;font-size:13.5px;color:#5b4a2c;max-width:none}
+  .footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .dir-ex{--accent:#2f6f8f}
+  .dir-im{--accent:#7a4f9a}
+  .s1ctl{padding:4px 18px 14px}
+  .s1ctl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;font-weight:600}
+  .s1ctl .row .v{font-family:var(--mono);font-size:15px}
+  .s1ctl input[type=range]{width:100%;accent-color:var(--ink);height:26px;margin:4px 0 0}
+  .riskbar{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border-top:1px solid var(--rule)}
+  .riskbar>div{background:#fff;padding:10px 18px;font-size:12.5px}
+  .riskbar .t{font-weight:700;font-size:13px;margin-bottom:3px;display:flex;align-items:center;gap:7px}
+  .riskbar .t i{width:18px;height:0;border-top:3px solid;display:inline-block}
+  .riskbar .l{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono)}
+  .riskbar .l b{color:var(--muted);font-weight:500;font-family:var(--sans)}
+  .riskwords{padding:12px 18px 16px;font-size:13.5px;color:var(--ink);border-top:1px solid var(--rule)}
+  .riskwords p{margin:0 0 6px}
+  @media(max-width:600px){.riskbar{grid-template-columns:1fr}}
+  .chartscroll{overflow-x:auto}
+  .chartscroll svg{min-width:640px}
+  abbr{text-decoration:none;border-bottom:1px dotted var(--faint);cursor:help}
+</style>
+<style id="tp-brand-css">
+:root{--gfm-pastel:#E4F2E7;--gfm-pastel2:#F2F9F3;--gfm-ink:#2E7D4F;--gfm-bar:rgba(46,125,79,.18)}
+.tp-brand{background:var(--gfm-pastel);border-bottom:3px solid var(--gfm-ink)}
+.tp-brand .tp-in{max-width:1180px;margin:0 auto;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.tp-brand img{height:60px;width:auto;display:block;flex:0 0 auto}
+.gfm-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Georgia,serif;font-size:14px;line-height:1.2}
+.gfm-nav .gfm-pill{background:var(--gfm-ink);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;text-decoration:none}
+.gfm-nav .gfm-pos{font-family:"JetBrains Mono",monospace;color:var(--gfm-ink);font-size:12.5px;margin:0 4px}
+.gfm-nav a.gfm-lk{color:var(--gfm-ink);text-decoration:none;border:1px solid var(--gfm-ink);border-radius:6px;padding:3px 10px;background:#fff;font-weight:600}
+.gfm-nav a.gfm-lk:hover{background:var(--gfm-ink);color:#fff}
+html.tp-framed .tp-brand{display:none}
+.eyebrow,.kicker{color:var(--gfm-ink)!important}
+@media (max-width:600px){.tp-brand .tp-in{padding:8px 14px}.tp-brand img{height:42px}.gfm-nav .gfm-pos{display:none}}
+@media print{.tp-brand img{height:44px}.gfm-nav a.gfm-lk{display:none}}
+</style>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('tp-framed');}catch(e){document.documentElement.classList.add('tp-framed');}</script>
+<style>
+  /* additions for two-option strategies (same visual language) */
+  :root{--comp:#7a4f9a}
+  .ro .v.pos{color:var(--overall)} .ro .v.neg{color:var(--loss)}
+  .ro.key{background:#eef6f1}
+  .ro.key .v{color:var(--overall);font-weight:700}
+  .legrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+  .legrow label{white-space:nowrap}
+  .grid>*{min-width:0}
+  .legrow .field{margin-bottom:0}
+  .leghd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase;margin:4px 0 10px;color:var(--ink)}
+  .leghd i{width:18px;height:0;border-top:3px solid;display:inline-block}
+  .sep{border:0;border-top:1px solid var(--rule);margin:18px 0}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .presets button{appearance:none;border:1px solid var(--rule-strong);background:#fff;border-radius:999px;padding:6px 13px;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+  .presets button:hover{border-color:var(--ink)}
+  .presets button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .presetnote{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:0 10px 10px 0;padding:12px 16px;font-size:13.5px;margin:0 0 6px}
+  .presetnote p{margin:0}
+  @media(max-width:520px){.legrow{grid-template-columns:1fr}}
+</style>
+<style id="ch-colors">:root{--ch-base:#2b5fad;--ch-total:#d62728;--ch-deriv:#e08a1e;--ch-deriv2:#7a4f9a}</style>
+<style id="gg-css">
+.gg{font-family:Georgia,serif;color:#16202a;margin:26px 0;line-height:1.55;font-size:16px}
+.gg *{box-sizing:border-box}
+.gg h2.gg-h2{display:flex;align-items:center;gap:10px;font-size:1.35rem;margin:0 0 10px;font-weight:700;border-bottom:2px solid var(--gfm-ink,#2E7D4F);padding-bottom:6px}
+.gg .gg-no{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--gfm-ink,#2E7D4F);color:#fff;font-size:.9rem;font-family:"JetBrains Mono",monospace;padding:0 6px}
+.gg-box{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7);border-left:5px solid var(--gfm-ink,#2E7D4F);border-radius:8px;padding:16px 20px}
+.gg-box>.gg-lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--gfm-ink,#2E7D4F);margin-bottom:6px}
+.gg-box p{margin:6px 0}
+.gg-tg{display:inline-block;min-width:150px;font-family:"JetBrains Mono",monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gfm-ink,#2E7D4F);font-weight:600;margin-right:6px}
+.gg-road{list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0 4px;padding:0}
+.gg-road li{counter-increment:r;background:#fff;border:1px solid #dfe6ec;border-radius:6px;padding:8px 10px 9px;font-size:.92rem}
+.gg-road li::before{content:"Step " counter(r);display:block;font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--gfm-ink,#2E7D4F);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.gg-road li b{display:block}
+.gg details.gg-det{margin-top:10px;background:#fff;border:1px solid #dfe6ec;border-radius:6px}
+.gg details.gg-det>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--gfm-ink,#2E7D4F)}
+.gg dl.gg-gloss{margin:0;padding:4px 14px 12px;display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:6px 16px}
+.gg dl.gg-gloss dt{font-weight:700}
+.gg dl.gg-gloss dd{margin:0}
+@media(max-width:640px){.gg dl.gg-gloss{grid-template-columns:1fr}.gg dl.gg-gloss dd{margin-bottom:6px}.gg-tg{display:block}}
+.gg-note{color:#5b6b7a;font-size:.93rem;margin:0 0 12px}
+.gg-steps{display:flex;flex-direction:column;gap:10px}
+.gg-step{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:4px 12px}
+.gg-step .gg-sn{grid-row:span 5;width:28px;height:28px;border-radius:50%;background:var(--gfm-pastel,#E4F2E7);color:var(--gfm-ink,#2E7D4F);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.gg-step>*:not(.gg-sn){grid-column:2;min-width:0}
+.gg-step h3{margin:0;font-size:1.02rem}
+.gg-step .gg-sn{grid-column:1!important;grid-row:1/span 6}
+.gg-step .gg-why{margin:0;color:#3a4856;font-size:.94rem}
+.gg-f,.gg-n{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88rem;border-radius:5px;padding:6px 10px;overflow-wrap:anywhere}
+.gg-f{background:#f4f6f8;border:1px solid #e4e9ee}
+.gg-n{background:var(--gfm-pastel2,#F2F9F3);border:1px solid var(--gfm-pastel,#E4F2E7)}
+.gg-f::before{content:"Formula  ";color:#8a97a5;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n::before{content:"Your numbers  ";color:var(--gfm-ink,#2E7D4F);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.gg-n b{color:var(--gfm-ink,#2E7D4F)}
+.gg-step .gg-mean{margin:2px 0 0;font-size:.92rem;color:#3a4856}
+.gg-step .gg-mean::before{content:"→ ";color:var(--gfm-ink,#2E7D4F);font-weight:700}
+.gg-q{border:1px solid #dfe6ec;border-radius:8px;background:#fff;padding:10px 14px;margin-bottom:8px}
+.gg-q .gg-qq{font-weight:600}
+.gg-q details{margin-top:6px}.gg-q summary{cursor:pointer;color:var(--gfm-ink,#2E7D4F);font-weight:600;font-size:.92rem}
+.gg-q details>div{margin-top:6px;padding:8px 10px;background:var(--gfm-pastel2,#F2F9F3);border-radius:6px;font-size:.95rem}
+.gg ul.gg-key{margin:0;padding-left:20px}.gg ul.gg-key li{margin:4px 0}
+.gg ol.gg-refs{font-size:.92rem;color:#3a4856;padding-left:20px;margin:6px 0 0}
+.gg .gg-assume{font-size:.9rem;color:#5b6b7a;margin-top:10px}
+.gg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.gg-two{grid-template-columns:1fr}}
+.gg table.gg-t{border-collapse:collapse;width:100%;font-size:.9rem;margin:6px 0}
+.gg table.gg-t th,.gg table.gg-t td{border-bottom:1px solid #e4e9ee;padding:5px 8px;text-align:right}
+.gg table.gg-t th:first-child,.gg table.gg-t td:first-child{text-align:left}
+.gg table.gg-t th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#5b6b7a}
+.gg table.gg-t td{font-family:"JetBrains Mono",monospace}
+.gg table.gg-t td:first-child{font-family:inherit}
+</style>
+<style id="gfin-css">
+h1,h1 *{color:#16202a!important;-webkit-text-fill-color:#16202a!important;background:none!important}
+h2 .num,h2 .n,h2 .stepno,h3 .stepno,.gsec-n,.gg-no,.gx-flow li::before,.expq .flow li::before{font-family:Georgia,serif!important}
+p.gs-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+</style>
+<style id="gax-css">
+.gax-link{display:block;text-align:right;margin:-4px 0 6px;font:400 .78rem Georgia,serif}
+.gax-link a{color:#8a95a3;text-decoration:none;border-bottom:1px dotted #b8c0ca}
+.gax-link a:hover{color:#5b6b7a}
+#model-assumptions{max-width:1100px;margin:36px auto 18px;padding:0 24px;font-family:Georgia,serif;color:#5b6b7a}
+#model-assumptions details{border-top:1px solid #e4e9ee;padding-top:8px}
+#model-assumptions summary{cursor:pointer;font-size:.85rem;color:#8a95a3;list-style-position:inside}
+#model-assumptions summary:hover{color:#5b6b7a}
+#model-assumptions .gax-in{font:400 .84rem/1.45 Georgia,serif;margin-top:8px}
+#model-assumptions sub,#model-assumptions sup{font-size:.75em}
+#model-assumptions table{width:100%;border-collapse:collapse}
+#model-assumptions td{border-bottom:1px solid #eef1f4;padding:6px 8px;vertical-align:top;text-align:left;font:inherit;white-space:normal;color:inherit;background:none}
+#model-assumptions td:first-child{width:24%;font-weight:600;color:#3d4a57}
+#model-assumptions p{margin:0 0 8px}
+@media print{#model-assumptions details{display:block}}
+</style></head>
+<body>
+<div class="tp-brand"><div class="tp-in"><nav class="gfm-nav" aria-label="Calculation dashboards"><a class="gfm-pill" href="index.html" title="Calculation dashboards">Classroom Calculation</a><span class="gfm-pos">14 / 22</span><a class="gfm-lk" href="vertical_spread_hedge.html">‹ Prev</a><a class="gfm-lk" href="interest_rate_hedge.html">Next ›</a><a class="gfm-lk" href="index.html">All calculations</a></nav><img src="data:image/png;base64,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" alt="WU Vienna"></div></div>
+
+<div class="wrap dir-ex" id="root">
+
+  <header class="top">
+    <p class="eyebrow" id="eyebrow">Advanced FOREX Management · Option strategies</p>
+    <h1 id="h1"></h1><!--gaxl--><div class="gax-link"><a href="#model-assumptions">Model assumptions</a></div><!--/gaxl-->
+    <p class="sub" id="lede"></p>
+<section class="gg" id="gg-intro"><div class="gg-box"><div class="gg-lbl">Before you start</div>
+<p><span class="gg-tg">What we do</span>A participating forward buys full protection with one option and sells a smaller option at the same strike. The firm is fully hedged on one side and keeps a chosen share of the favourable move on the other.</p>
+<p><span class="gg-tg">Why</span>It combines the certainty of a forward with part of the upside of an option, often at zero net premium. The participation rate is the lever between cost and upside.</p>
+<p><span class="gg-tg">What you will learn</span>How the two option legs are sized and priced, where each leg is exercised, what the combined payoff looks like across spot rates, and how the strategy compares with a forward and a plain option hedge.</p>
+<ol class="gg-road"><li><b>Pick a role</b>Exporter or importer: the legs flip between calls and puts.</li><li><b>Set strikes and premiums</b>The hedging leg is bought at the ask, the financing leg is sold at the bid.</li><li><b>Read the hedge construction</b>Contracts, notionals and the net premium.</li><li><b>Move the spot rate in t1</b>Payoff chart and scenario table show each leg and the total.</li><li><b>Open "Formulae used" and "Check yourself"</b>All formulas and three questions with answers.</li></ol>
+<details class="gg-det"><summary>Words you need (click to open)</summary><dl class="gg-gloss"><dt>Long / short option</dt><dd>Long: bought right, premium paid. Short: sold obligation, premium received.</dd><dt>Strike K</dt><dd>Exchange rate at which an option can be exercised.</dd><dt>Bid / ask</dt><dd>Price at which the market buys (bid) or sells (ask). The hedger buys at the ask and sells at the bid.</dd><dt>Participating forward</dt><dd>Long option on 100% and short option on (1 − participation) × 100% of the volume, same strike.</dd><dt>Participation rate</dt><dd>Share of the favourable movement the firm keeps.</dd><dt>Over- / under-hedging</dt><dd>Rounding to whole contracts leaves too much or too little covered.</dd></dl></details>
+</div></section>
+    <div class="roleswitch" role="group" aria-label="Hedger type">
+      <button id="btnExp" aria-pressed="true" onclick="setRole('exporter')">Exporter<span class="tag" id="tagExp"></span></button>
+      <button id="btnImp" aria-pressed="false" onclick="setRole('importer')">Importer<span class="tag" id="tagImp"></span></button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- CONTROLS -->
+    <div class="card" id="controls">
+      <div class="hd"><h2>Parameters</h2><p id="ctrlSub"></p></div>
+      <div class="bd">
+
+        <div class="field">
+          <label for="usd"><span id="usdLbl">Receivable</span> <span class="q">USD volume</span></label>
+          <div class="inputrow"><span class="pre">$</span><input id="usd" type="number" step="1000"></div>
+          <div class="hint" id="usdHint"></div>
+        </div>
+
+        <div class="field">
+          <label for="spot"><span>Spot rate today, S<sub>t0</sub></span> <span class="q">EUR/USD</span></label>
+          <div class="inputrow"><input id="spot" type="number" step="0.001"></div>
+          <div class="hint">USD per 1 EUR at the moment the deal is struck. Values the exposure and converts both premiums into EUR.</div>
+        </div>
+
+        <hr class="sep">
+        <div class="leghd"><i style="border-color:var(--ch-deriv)"></i><span id="leg1Name">Hedging option</span></div>
+        <div class="legrow">
+          <div class="field">
+            <label for="k1"><span id="k1Lbl">Strike K</span> <span class="q">EUR/USD</span></label>
+            <div class="inputrow"><input id="k1" type="number" step="0.005"></div>
+          </div>
+          <div class="field">
+            <label for="p1">Premium <span class="q">ask</span></label>
+            <div class="inputrow"><input id="p1" type="number" step="0.001"></div>
+          </div>
+        </div>
+        <div class="hint" id="leg1Hint" style="margin-bottom:16px"></div>
+
+        <div class="leghd"><i style="border-color:var(--ch-deriv2);border-top-style:dashed"></i><span id="leg2Name">Complementary option</span></div>
+        <div class="legrow">
+          <div class="field" id="k2Field">
+            <label for="k2"><span>Strike K<sub>2</sub></span> <span class="q">EUR/USD</span></label>
+            <div class="inputrow"><input id="k2" type="number" step="0.005"></div>
+          </div>
+          <div class="field" id="k2Same" style="display:none">
+            <label>Strike <span class="q">EUR/USD</span></label>
+            <div class="inputrow"><input type="text" id="k2Ro" readonly style="width:100%;font-family:var(--mono);font-size:15px;color:var(--muted);border:1px dashed var(--rule-strong);border-radius:8px;padding:9px 11px;background:var(--panel)"></div>
+          </div>
+          <div class="field">
+            <label for="p2">Premium <span class="q">bid</span></label>
+            <div class="inputrow"><input id="p2" type="number" step="0.001"></div>
+          </div>
+        </div>
+        <div class="hint" id="leg2Hint" style="margin-bottom:16px"></div>
+
+        <div class="field" id="partField" style="display:none">
+          <label for="part">Participation rate <span class="q">% of the upside kept</span></label>
+          <div class="inputrow"><input id="part" type="number" step="5" min="0" max="100"></div>
+          <div class="hint">The complementary (short) option covers only (1 − participation) of the volume. 0% = synthetic forward, 100% = plain option hedge.</div>
+        </div>
+
+        <hr class="sep">
+        <div class="field">
+          <label for="sig"><span>Exchange-rate risk σ until t₁</span> <span class="q">% · risk picture</span></label>
+          <div class="inputrow"><input id="sig" type="number" step="0.5" min="0.5" max="20" value="5"></div>
+          <div class="hint">How much the spot rate typically moves away from S<sub>t0</sub> until maturity (one standard deviation). Only used for the distribution of outcomes next to the payoff chart.</div>
+        </div>
+
+        <div class="field">
+          <label for="cs">Contract size <span class="q">EUR / contract</span></label>
+          <div class="inputrow"><input id="cs" type="number" step="1000" value="125000"></div>
+          <div class="hint">Standardised CME EUR contract. Each option leg is traded in whole contracts.</div>
+        </div>
+
+        <div class="field">
+          <label>Rounding of contracts <span class="q">applies to both legs</span></label>
+          <div class="segmented" role="group" aria-label="Rounding">
+            <button id="rOver" aria-pressed="true" onclick="setMode('over')">Over ↑</button>
+            <button id="rUnder" aria-pressed="false" onclick="setMode('under')">Under ↓</button>
+            <button id="rNone" aria-pressed="false" onclick="setMode('none')">None</button>
+          </div>
+          <div class="hint" id="roundHint">Round the number of contracts up (slight over-cover) or down (slight under-cover). “None” uses fractional contracts, as in the hedging-option column of the Excel sheet.</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div style="display:flex;flex-direction:column;gap:26px">
+      <div class="card">
+        <div class="hd"><h2>Hedge construction</h2><p>Derived from the parameters, ignoring the time value of money.</p></div>
+        <div class="bd">
+          <div class="readout" id="readout"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2 id="chartTitle">Payoff at maturity (t₁)</h2><p>EUR profit / loss against the realised spot rate. Move the slider (or the cursor over the chart) to choose a scenario. On the right, the lecture’s risk-and-return distribution is turned on its side and shares the same EUR axis: the dots show where this scenario lands <b>unhedged</b> and <b>hedged</b>.</p></div>
+        <div class="chartwrap">
+          <div class="legend" id="legend"></div>
+          <div class="chartscroll"><svg class="chart" id="svg" viewBox="0 0 820 440" role="img" aria-label="Strategy payoff chart with distribution of outcomes"></svg></div>
+          <div class="s1ctl"><div class="row"><label for="s1">Scenario: realised spot S<sub>t1</sub></label><span class="v" id="s1v">–</span></div>
+            <input type="range" id="s1" min="1" max="2" step="0.001" value="1.41" aria-label="Realised spot rate at t1"></div>
+          <div class="readbar" id="readbar"></div>
+          <div class="riskbar">
+            <div><div class="t"><i style="border-color:var(--ch-base);border-top-style:dashed"></i>Unhedged (base transaction only)</div>
+              <div class="l"><b>Expected value E(V)</b><span id="uEV">–</span></div><div class="l"><b>Risk σ</b><span id="uSD">–</span></div><div class="l"><b>Chance of a worse result</b><span id="uPW">–</span></div></div>
+            <div><div class="t"><i style="border-color:var(--ch-total)"></i>Hedged (overall payoff)</div>
+              <div class="l"><b>Expected value E(V)</b><span id="hEV">–</span></div><div class="l"><b>Risk σ</b><span id="hSD">–</span></div><div class="l"><b>Chance of a worse result</b><span id="hPW">–</span></div></div>
+          </div>
+          <div class="riskwords" id="riskwords"></div>
+          <div class="tvm-flag" role="note" style="display:flex;gap:12px;align-items:flex-start;background:#fbf6ec;border:1px solid #ecdcc0;border-radius:10px;padding:12px 16px;margin:4px 18px 18px;font-size:13.5px;line-height:1.5;color:#5b4a2c"><span style="font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;color:#9a6a16;font-size:12px;letter-spacing:.04em;flex:none;padding-top:1px">TIME VALUE<br>IGNORED</span><span><b>Simplification: the time value of money is disregarded.</b> Both premiums are paid or received up front (t<sub>0</sub>), while the option payoffs materialise only at maturity (t<sub>1</sub>). Here they are simply added as if they occurred at the same time. A correct calculation would bring them to the same date (compound to t<sub>1</sub> or discount to t<sub>0</sub>).</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Try this</h2><p>Each button sets the parameters. Then move the slider and compare the green line with the orange one.</p></div>
+        <div class="bd">
+          <div class="presets" id="presets"></div>
+          <div class="presetnote" id="presetnote"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Scenario table</h2><p>Realised spot S<sub>t1</sub> against the base transaction, both option legs, and the combined hedged position (EUR). The highlighted rows are the strikes.</p></div>
+        <div class="bd" style="padding:0">
+          <div class="tablewrap"><table id="table"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPLANATIONS -->
+  <section class="notes">
+    <h3 id="ideaTitle">The idea</h3>
+    <div id="idea"></div>
+
+    <h3>What each parameter does</h3>
+    <div class="two">
+      <div>
+        <p><b>Exposure (USD volume).</b> The receivable (exporter) or payable (importer) denominated in USD. Its EUR value moves with the spot rate; that is the risk to be hedged.</p>
+        <p><b>Spot S<sub>t0</sub>.</b> Today’s EUR/USD. It values the exposure at inception and converts both USD premiums into EUR.</p>
+        <p id="pStrike"></p>
+      </div>
+      <div>
+        <p><b>Premiums (pips).</b> USD per EUR of option notional. The hedger <b>pays</b> the ask for the option it buys and <b>receives</b> the bid for the option it sells. The received premium finances (part of) the protection.</p>
+        <p><b>Contract size &amp; rounding.</b> Exchange-traded options come in fixed EUR blocks. Over-hedging rounds up, under-hedging rounds down; “None” shows the exact (fractional) hedge.</p>
+        <p id="pPart" style="display:none"><b>Participation rate.</b> Share of the favourable exchange-rate move the hedger keeps. The short option is written on only (1 − participation) of the volume, so above (exporter: below) the strike part of the gain remains.</p>
+      </div>
+    </div>
+
+    <h3 id="riskTitle">Risk profile</h3>
+    <p id="riskProfile"></p>
+
+    <h3>Distribution of outcomes</h3>
+    <p>The panel to the right of the payoff chart is the risk-and-return picture from the lecture (E(V) in the middle, risk as ± one standard deviation), turned on its side so that it shares the EUR axis of the payoff chart. The orange dashed shape shows the <b>unhedged</b> outcomes, the green shape the <b>hedged</b> ones; bars mark outcomes that occur with a fixed probability (a floor, a cap or a certain result).</p>
+    <p id="distText"></p>
+    <p style="font-size:13px;color:var(--muted)">Assumption for the picture: S<sub>t1</sub> = S<sub>t0</sub>·exp(σz + σ²/2) with z standard normal, evaluated on 3,000 fixed quantiles (no random numbers). This centres the EUR value of the USD exposure on its value today, so the unhedged E(V) is zero.</p>
+
+    <h3>Formulae used</h3>
+    <div class="two">
+      <div>
+        <div class="fbox">
+          <div class="lbl">Hedge sizing (both legs)</div>
+          <span class="formula block" id="fHedge"></span>
+          <span id="fHedgeTxt"></span>
+        </div>
+        <div class="fbox">
+          <div class="lbl">Premiums</div>
+          <span class="formula block">Premium(USD) = contracts × contract size × pips
+Premium(EUR) = Premium(USD) ÷ S<sub>t0</sub>
+Net premium = paid (long leg) − received (short leg)</span>
+          The long leg costs its ask premium, the short leg earns its bid premium. Both are converted at today’s spot.
+        </div>
+        <div class="fbox">
+          <div class="lbl" id="fBaseLbl"></div>
+          <span class="formula block" id="fBase"></span>
+          <span id="fBaseTxt"></span>
+        </div>
+      </div>
+      <div>
+        <div class="fbox">
+          <div class="lbl" id="fL1Lbl"></div>
+          <span class="formula block" id="fL1"></span>
+          <span id="fL1Txt"></span>
+        </div>
+        <div class="fbox">
+          <div class="lbl" id="fL2Lbl"></div>
+          <span class="formula block" id="fL2"></span>
+          <span id="fL2Txt"></span>
+          <div style="margin-top:10px">Overall payoff = base P/L + long option P/L + short option P/L.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Check yourself</h3>
+    <div id="check"></div>
+
+    <div class="tvm">
+      <span class="mk">Note</span>
+      <p><b>Simplified model — time value of money is ignored.</b> The premiums are exchanged at t₀ while the option payoffs and the transaction settle at t₁, yet here they are simply added without discounting. No risk-free rate, carry, or forward points are applied. The figures therefore illustrate the <em>shape</em> of a hedged position, not an exact economic valuation.</p>
+    </div>
+  </section>
+
+  <div class="footer">
+    <span>Uses CME-style EUR option quotations · premiums in USD pips per EUR.</span>
+    <span id="footSrc">Replication of classroom workbook · Assoc. Prof. PD Dr. Jakob Müllner · own calculation.</span>
+  </div><section class="gg" id="gg-key"><h2 class="gg-h2"><span class="gg-no">!</span>Key points</h2><ul class="gg-key"><li>Combining a long and a short option changes the payoff shape: the short leg finances the long leg by giving up part of the upside.</li><li>Every strategy can be read leg by leg: which option is exercised in which range of spot rates.</li><li>Zero-cost strategies are not free: the cost is the upside given up.</li><li>Choose the strategy by the outcome the firm needs: fixed (forward), floor (option), corridor (spread) or floor plus a share of the upside (participating forward).</li></ul></section>
+
+
+</div>
+
+<script>
+/* RiskDist: sideways outcome distribution sharing the P/L chart's y-axis.
+   Exchange-rate model: S_t1 = S0 · exp(σ·z + σ²/2), z ~ N(0,1) on a fixed quantile grid
+   (deterministic, no random numbers). This centres the EUR value of a USD amount on today's
+   value, so the unhedged position has an expected gain/loss of zero. */
+const RiskDist=(function(){
+  function normInv(p){ // Acklam's rational approximation
+    const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],
+          b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+          c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+          d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+    const pl=0.02425;let q,r;
+    if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+    q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  }
+  const N=3000;let zs=null;
+  function rates(S0,sig){if(!zs){zs=[];for(let i=0;i<N;i++)zs.push(normInv((i+0.5)/N));}
+    return zs.map(z=>S0*Math.exp(sig*z+sig*sig/2));}
+  function analyse(vals,yLo,yHi){
+    const R=(yHi-yLo)||1, n=vals.length, v=vals.slice().sort((a,b)=>a-b);
+    let mean=0;v.forEach(x=>mean+=x);mean/=n;let vr=0;v.forEach(x=>vr+=(x-mean)*(x-mean));const sd=Math.sqrt(vr/n);
+    if(Math.abs(mean)<=1e-4*Math.max(sd,1))mean=0; // remove quantile-grid rounding noise
+    // point masses (outcomes that are certain or floored)
+    const eps=0.0015*R, atoms=[], cont=[];let i=0;
+    while(i<n){let j=i;while(j+1<n&&v[j+1]-v[i]<=eps)j++;const cnt=j-i+1;
+      if(cnt/n>=0.03){let s=0;for(let k=i;k<=j;k++)s+=v[k];atoms.push({y:s/cnt,p:cnt/n});}else for(let k=i;k<=j;k++)cont.push(v[k]);
+      i=j+1;}
+    const h=0.014*R, G=220, grid=[];
+    const lo=yLo-0.02*R, hi=yHi+0.02*R;
+    for(let g=0;g<=G;g++){const y=lo+(hi-lo)*g/G;let f=0;
+      for(const x of cont){const u=(y-x)/h;if(u>-4&&u<4)f+=Math.exp(-0.5*u*u);}
+      grid.push({y,f:f/(n*h*Math.sqrt(2*Math.PI))});}
+    return {v,mean,sd,atoms,grid,contMass:cont.length/n};
+  }
+  function fAt(an,y){const g=an.grid;if(y<=g[0].y||y>=g[g.length-1].y)return 0;
+    const t=(y-g[0].y)/(g[g.length-1].y-g[0].y)*(g.length-1),i=Math.floor(t),w=t-i;return g[i].f*(1-w)+g[Math.min(i+1,g.length-1)].f*w;}
+  function atomAt(an,y,R){return an.atoms.find(a=>Math.abs(a.y-y)<=0.004*R);}
+  function pWorse(an,y,R){const tol=0.0015*R;let lo=0,hi=an.v.length;while(lo<hi){const m=(lo+hi)>>1;if(an.v[m]<y-tol)lo=m+1;else hi=m;}return lo/an.v.length;}
+  function peak(an){let p=0;an.grid.forEach(g=>{if(g.f>p)p=g.f;});return p;}
+  /* o: {X0,X1,Y,yLo,yHi,U,H,curU,curH,chartX,colU,colH,id} -> svg string */
+  function draw(o){
+    const R=o.yHi-o.yLo, wA=(o.X1-o.X0)*0.9, top=o.Y(o.yHi), bot=o.Y(o.yLo);
+    const pU=peak(o.U), pH=peak(o.H);
+    const maxP=pU>0?Math.max(pU,Math.min(pH,3*pU)):(pH||1);
+    const xOf=f=>o.X1-Math.min(f/maxP,1.06)*wA;
+    let s=`<clipPath id="${o.id}-cp"><rect x="${o.X0-4}" y="${top}" width="${o.X1-o.X0+40}" height="${bot-top}"/></clipPath><g clip-path="url(#${o.id}-cp)">`;
+    s+=`<line x1="${o.X1}" x2="${o.X1}" y1="${top}" y2="${bot}" stroke="#9aa4b1" stroke-width="1.2"/>`;
+    const area=(an,col,dash,fill)=>{if(an.contMass<0.002)return '';const pts=an.grid.map(g=>`${xOf(g.f).toFixed(1)} ${o.Y(g.y).toFixed(1)}`);
+      return `<path d="M${o.X1} ${o.Y(an.grid[0].y)} L${pts.join(' L')} L${o.X1} ${o.Y(an.grid[an.grid.length-1].y)} Z" fill="${fill}" stroke="none"/>`+
+             `<path d="M${pts.join(' L')}" fill="none" stroke="${col}" stroke-width="2.2" ${dash?'stroke-dasharray="6 4"':''}/>`;};
+    s+=area(o.U,o.colU,true,o.fillU||'rgba(31,111,139,.08)');
+    s+=area(o.H,o.colH,false,o.fillH||'rgba(26,36,51,.08)');
+    const atomsSvg=(an,col)=>an.atoms.map(a=>{const xe=o.X1-a.p*wA,y=o.Y(a.y);
+      return `<line x1="${o.X1}" x2="${xe}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="6" stroke-linecap="round" opacity=".85"/>`+
+             `<text x="${xe}" y="${y-9}" font-size="12" style="fill:${col};font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px">${a.p>0.995?'100% · certain':Math.round(a.p*100)+'%'}</text>`;}).join('');
+    s+=atomsSvg(o.U,o.colU)+atomsSvg(o.H,o.colH);
+    if(pH>3*pU&&pU>0)s+=`<text x="${o.X0}" y="${top+14}" font-size="11">◄ hedged peak off scale</text>`;
+    // E(V) ± σ brackets (like the "Risk" bar on the lecture slide)
+    const br=(an,col,dx,lab)=>{const a=o.Y(an.mean+an.sd),b=o.Y(an.mean-an.sd),m=o.Y(an.mean),x=o.X1+dx;
+      if(an.sd<R*0.002)return `<circle cx="${x}" cy="${m}" r="3" fill="${col}"/>`;
+      return `<line x1="${x}" x2="${x}" y1="${a}" y2="${b}" stroke="${col}" stroke-width="2.5"/><line x1="${x-4}" x2="${x+4}" y1="${a}" y2="${a}" stroke="${col}" stroke-width="2"/><line x1="${x-4}" x2="${x+4}" y1="${b}" y2="${b}" stroke="${col}" stroke-width="2"/><circle cx="${x}" cy="${m}" r="3.5" fill="#fff" stroke="${col}" stroke-width="2"/>`;};
+    s+=br(o.U,o.colU,9,'U')+br(o.H,o.colH,19,'H');
+    // Value at Risk marker (illustrative only): 5% worst outcomes of the unhedged position
+    const vq=o.U.v[Math.floor(0.05*o.U.v.length)], varOK=o.U.sd>R*0.002&&vq>o.yLo&&vq<o.yHi;
+    if(varOK){const yq=o.Y(vq), tail=o.U.grid.filter(g=>g.y<=vq);
+      if(tail.length>1&&o.U.contMass>=0.002){const pts=tail.map(g=>`${xOf(g.f).toFixed(1)} ${o.Y(g.y).toFixed(1)}`);
+        s+=`<path d="M${o.X1} ${o.Y(tail[0].y).toFixed(1)} L${pts.join(' L')} L${o.X1} ${yq.toFixed(1)} Z" fill="rgba(179,54,74,.30)" stroke="none"/>`;}
+      s+=`<line x1="${o.X0-4}" x2="${o.X1}" y1="${yq}" y2="${yq}" stroke="#b3364a" stroke-width="1.6" stroke-dasharray="5 3"><title>Value at Risk (illustrative): with 95% confidence, the unhedged result will not fall more than this amount below its expected value.</title></line>`;}
+    s+='</g>';
+    // moving points
+    const pos=(an,y)=>{const at=atomAt(an,y,R);return at?[o.X1-at.p*wA,o.Y(at.y)]:[xOf(fAt(an,y)),o.Y(y)];};
+    const inR=y=>y>=o.yLo&&y<=o.yHi;
+    [[o.U,o.curU,o.colU],[o.H,o.curH,o.colH]].forEach(([an,y,col])=>{if(!inR(y))return;const [x,yy]=pos(an,y);
+      s+=`<line x1="${o.chartX}" x2="${x}" y1="${yy}" y2="${yy}" stroke="${col}" stroke-width="1.3" stroke-dasharray="2 4" opacity=".9"/>`;});
+    [[o.U,o.curU,o.colU],[o.H,o.curH,o.colH]].forEach(([an,y,col])=>{if(!inR(y))return;const [x,yy]=pos(an,y);
+      s+=`<circle cx="${x}" cy="${yy}" r="7" fill="${col}" stroke="#fff" stroke-width="2.5"/>`;});
+    s+=`<text x="${(o.X0+o.X1)/2}" y="${top-4}" text-anchor="middle" font-size="12.5" style="font-weight:600">Distribution of outcomes</text>`;
+    s+=`<text x="${(o.X0+o.X1)/2}" y="${bot+20}" text-anchor="middle" font-size="12">◄ more likely</text>`;
+    if(varOK){const yq=o.Y(vq), dv=Math.max(0,o.U.mean-vq), d=o.fmtVaR?o.fmtVaR(dv):'EUR '+Math.round(dv).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+      s+=`<text x="${o.X0}" y="${yq-6}" font-size="11.5" style="fill:#b3364a;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px">VaR 95% ≈ ${d}</text>`;
+      s+=`<text x="${o.X0}" y="${yq+14}" font-size="10.5" style="fill:#b3364a;paint-order:stroke;stroke:#fff;stroke-width:4px">unhedged: worst 5% below ▼</text>`;}
+    return s;
+  }
+  const cache={};
+  function get(key,fn){if(!cache[key]){const ks=Object.keys(cache);if(ks.length>40)ks.forEach(k=>delete cache[k]);cache[key]=fn();}return cache[key];}
+  return {rates,analyse,draw,pWorse,get};
+})();
+
+const COMMON_RISKWORDS = (D,d,{F,pct})=>{
+  const atoms=D.H.atoms.slice().sort((a,b)=>b.p-a.p);
+  let s;
+  if(D.H.sd<Math.max(D.U.sd*0.01,1)) s=`<p><b>The hedged result is (almost) certain:</b> risk falls from ${F.e0(D.U.sd)} to ${F.e0(D.H.sd)}. Every scenario ends at about ${F.es(D.H.mean)}.</p>`;
+  else s=`<p><b>Risk falls from ${F.e0(D.U.sd)} to ${F.e0(D.H.sd)}</b> (${pct(1-D.H.sd/Math.max(D.U.sd,1e-9))} less).`+
+    (atoms.length?' '+atoms.slice(0,2).map(a=>`With a probability of about <b>${pct(a.p)}</b> the hedged result ends exactly at ${F.es(a.y)}`).join('; ')+'.':'')+`</p>`;
+  s+=`<p>Expected value: hedged ${F.es(D.H.mean)} vs. unhedged ${F.es(D.U.mean)}. ${d.net>=0?'The difference is mostly the net premium paid.':'The hedger collects a net premium, but gives up part of the favourable outcomes in return.'}</p>`;
+  return s;
+};
+const EFF = (d,ov)=>{ // effective exchange rate of the hedged USD amount
+  const eur=d.valueEUR0+ (d.ex?ov:-ov);   // exporter: EUR received; importer: EUR paid
+  return d.usd/eur;
+};
+
+
+const CFG_PF = {
+  id:'participating-forward', name:'Participating forward', title:'Participating Forward',
+  lede:'Like a synthetic forward — same strike — but the option you sell covers <b>only part of the volume</b>. Full protection against the bad direction, and a share of the good direction stays with the firm. Choose a side and vary the participation rate.',
+  tag:{exporter:'Long EUR Call + partial Short EUR Put',importer:'Long EUR Put + partial Short EUR Call'},
+  sheets:{exporter:'“5.1.7 Part Forward Exporter”',importer:'“5.1.8 Part. Forward Importer”'},
+  strikes:'one', participation:true,
+  defaults:{exporter:{usd:1737500,spot:1.41,k1:1.39,p1:0.0753,p2:0.0247,part:50},importer:{usd:1737500,spot:1.41,k1:1.39,p1:0.0254,p2:0.0273,part:20}},
+  leg1Hint:{exporter:'Covers 100% of the receivable: full protection against a stronger euro (S above K).',importer:'Covers 100% of the payable: full protection against a weaker euro (S below K).'},
+  leg2Hint:{exporter:'Same strike, but only (1 − participation) of the volume. Its premium finances part of the call.',importer:'Same strike, but only (1 − participation) of the volume. Its premium finances part of the put.'},
+  pStrike:{exporter:'<b>Strike K.</b> Used for both options. It is the worst exchange rate the exporter can end up with (plus net premium). Below K, the participation rate decides how much of the gain stays with the firm.',importer:'<b>Strike K.</b> Used for both options. It is the worst exchange rate the importer can end up with (minus net premium). Above K, the participation rate decides how much of the gain stays with the firm.'},
+  sizingTxt:'The short option is written on (1 − participation) of the volume. In the Excel sheet this leg is rounded up (ROUNDUP); with the default values both legs give whole numbers.',
+  readout:(d,payoff,{mn,mx,F})=>{
+    const worst=d.ex?payoff(Math.max(d.K1,d.spot)*1.25,d).overall:payoff(Math.min(d.K1,d.spot)*0.8,d).overall;
+    const eff=d.N2/Math.max(d.N1,1);
+    return `<div class="ro"><div class="k">Short leg ÷ long leg <span class="u">volume covered by ②</span></div><div class="v">${(eff*100).toFixed(0)}%</div></div>
+      <div class="ro"><div class="k">Participation in ${d.ex?'a weaker':'a stronger'} euro</div><div class="v">${((1-eff)*100).toFixed(0)}%</div></div>
+      <div class="ro key"><div class="k">Worst case (floor) <span class="u">${d.ex?'strong € beyond K':'weak € beyond K'}</span></div><div class="v">${F.es(worst)}</div></div>
+      <div class="ro key"><div class="k">Worst effective rate <span class="u">USD ÷ hedged EUR</span></div><div class="v">${F.r(EFF(d,worst))}</div></div>`;
+  },
+  riskwords:COMMON_RISKWORDS,
+  idea:{
+    exporter:`<p>The participating forward sits between a synthetic forward and a plain option hedge. The exporter buys a <b>Long EUR Call on 100%</b> of the volume and sells a <b>Short EUR Put with the same strike on only part</b> of it.</p><ul><li><b>S above K</b> (strong euro): the call fully protects the receivable — the result is a floor, like with a forward.</li><li><b>S below K</b> (weak euro): the put is exercised on its share of the volume; on the rest the exporter keeps the gain. With 50% participation, half of the favourable move stays with the firm.</li></ul><p>0% participation = synthetic forward; 100% participation = plain call hedge. The put premium reduces the cost compared with the plain option.</p>`,
+    importer:`<p>The participating forward sits between a synthetic forward and a plain option hedge. The importer buys a <b>Long EUR Put on 100%</b> of the volume and sells a <b>Short EUR Call with the same strike on only part</b> of it.</p><ul><li><b>S below K</b> (weak euro): the put fully protects the payable — the result is a floor, like with a forward.</li><li><b>S above K</b> (strong euro): the call is exercised on its share of the volume; on the rest the importer keeps the gain. With 20% participation, a fifth of the favourable move stays with the firm.</li></ul><p>0% participation = synthetic forward; 100% participation = plain put hedge. The call premium reduces the cost compared with the plain option.</p>`},
+  risk:{
+    exporter:'Above K the overall payoff is flat: the worst case is fixed. Below K it rises with a slope equal to the participation rate times the slope of the unhedged receivable. Downside closed, upside partly open.',
+    importer:'Below K the overall payoff is flat: the worst case is fixed. Above K it rises with a slope equal to the participation rate times the slope of the unhedged payable. Downside closed, upside partly open.'},
+  dist:{exporter:'The green distribution has a bar at the floor (all scenarios beyond K) and a narrower tail on the favourable side: the participation rate decides how wide it is.',importer:'The green distribution has a bar at the floor (all scenarios beyond K) and a narrower tail on the favourable side: the participation rate decides how wide it is.'},
+  presetIntro:'Start with the Excel values, then move the participation rate between 0% and 100%.',
+  presets:{
+    exporter:[
+      {label:'Excel start values · 50%',note:'Call and put at 1.39, put on half the volume. Above 1.39 the result is fixed; below 1.39 the exporter keeps half of the gain.'},
+      {label:'0% → synthetic forward',set:{part:0},note:'The put covers the whole volume: flat payoff in every scenario. This is the synthetic forward.'},
+      {label:'25%',set:{part:25},note:'A quarter of the upside is kept. The put finances more of the call, so the floor is higher than with 50%.'},
+      {label:'80%',set:{part:80},note:'Most of the upside is kept, but the put finances little: the floor is lower (more expensive protection).'},
+      {label:'100% → plain call',set:{part:100},note:'No put at all: this is the simple option hedge. Full upside, highest premium.'}],
+    importer:[
+      {label:'Excel start values · 20%',note:'Put and call at 1.39, call on 80% of the volume. Below 1.39 the result is fixed; above 1.39 the importer keeps 20% of the gain.'},
+      {label:'0% → synthetic forward',set:{part:0},note:'The call covers the whole volume: flat payoff in every scenario. This is the synthetic forward.'},
+      {label:'50%',set:{part:50},note:'Half of the upside is kept. The call finances less of the put, so the floor is lower than with 20%.'},
+      {label:'80%',set:{part:80},note:'Most of the upside is kept, but the floor drops further: protection becomes more expensive.'},
+      {label:'100% → plain put',set:{part:100},note:'No call at all: this is the simple option hedge. Full upside, highest premium.'}]},
+  check:{
+    exporter:[['What is the difference to a vertical spread?','In a vertical spread both options have different strikes and the same volume: a corridor. In a participating forward both have the same strike, but the short option has a smaller volume: a floor plus a share of the upside.'],
+      ['Why does the floor fall when the participation rate rises?','Less put is sold, so less premium is received to pay for the call. Keeping more upside costs more.'],
+      ['What happens at 0% and at 100% participation?','0%: the put covers everything — a synthetic forward with a flat payoff. 100%: no put — a plain long call hedge.']],
+    importer:[['What is the difference to a vertical spread?','In a vertical spread both options have different strikes and the same volume: a corridor. In a participating forward both have the same strike, but the short option has a smaller volume: a floor plus a share of the upside.'],
+      ['Why does the floor fall when the participation rate rises?','Less call is sold, so less premium is received to pay for the put. Keeping more upside costs more.'],
+      ['What happens at 0% and at 100% participation?','0%: the call covers everything — a synthetic forward with a flat payoff. 100%: no call — a plain long put hedge.']]}
+};
+
+const CFG = CFG_PF;
+
+const F={
+  c0:v=>'$'+Math.round(v).toLocaleString('en-US'),
+  e0:v=>'€'+Math.round(v).toLocaleString('en-US'),
+  e2:v=>(Math.round(v)<0?'−€':'€')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:0}),
+  es:v=>(Math.round(v)<0?'−€':Math.round(v)>0?'+€':'€')+Math.abs(Math.round(v)).toLocaleString('en-US'),
+  r:v=>v.toFixed(4),
+  r3:v=>v.toFixed(3),
+  n:v=>v.toLocaleString('en-US',{maximumFractionDigits:0})
+};
+let role='exporter', mode='over', s1=null, lastSpot=null, preset=null;
+function $(id){return document.getElementById(id)}
+function num(id){return parseFloat($(id).value)||0}
+const TWO = CFG.strikes==='two', PART = !!CFG.participation;
+
+function L(){ // role-specific labels
+  const ex=role==='exporter';
+  return ex?{leg1:'Long EUR Call',leg2:'Short EUR Put',l1s:'call',l2s:'put',exp:'receivable',Exp:'Receivable'}
+           :{leg1:'Long EUR Put',leg2:'Short EUR Call',l1s:'put',l2s:'call',exp:'payable',Exp:'Payable'};
+}
+function loadDefaults(){
+  const d=CFG.defaults[role];
+  $('usd').value=d.usd;$('spot').value=d.spot;$('k1').value=d.k1;$('p1').value=d.p1;$('p2').value=d.p2;
+  if(TWO)$('k2').value=d.k2; if(PART)$('part').value=d.part;
+}
+function setRole(r){
+  role=r;preset=null;
+  $('btnExp').setAttribute('aria-pressed', r==='exporter');
+  $('btnImp').setAttribute('aria-pressed', r==='importer');
+  $('root').className = r==='exporter'?'wrap dir-ex':'wrap dir-im';
+  loadDefaults();s1=null;lastSpot=null;
+  syncLabels();compute();
+}
+function setMode(m){
+  mode=m;
+  $('rOver').setAttribute('aria-pressed', m==='over');
+  $('rUnder').setAttribute('aria-pressed', m==='under');
+  $('rNone').setAttribute('aria-pressed', m==='none');
+  compute();
+}
+
+function calc(){
+  const ex=role==='exporter';
+  const usd=num('usd'), spot=num('spot'), K1=num('k1'), K2=TWO?num('k2'):K1, p1=num('p1'), p2=num('p2'), cs=num('cs')||1;
+  const part=PART?Math.min(1,Math.max(0,num('part')/100)):0;
+  const sig=Math.min(0.4,Math.max(0.002,num('sig')/100));
+  const rnd=x=>mode==='over'?Math.ceil(x-1e-9):mode==='under'?Math.floor(x+1e-9):x;
+  const raw1=usd/K1/cs, raw2=usd/K2/cs*(1-part);
+  const c1=rnd(raw1), c2=rnd(raw2);
+  const N1=c1*cs, N2=c2*cs;                       // EUR notional of each leg
+  const prem1USD=N1*p1, prem2USD=N2*p2, prem1=prem1USD/spot, prem2=prem2USD/spot;
+  return {ex,usd,spot,K1,K2,p1,p2,cs,part,sig,raw1,raw2,c1,c2,N1,N2,prem1USD,prem2USD,prem1,prem2,net:prem1-prem2,valueEUR0:usd/spot};
+}
+// Payoffs exactly as in the Excel sheets (EUR)
+function payoff(s,d){
+  let base,l1,l2;
+  if(d.ex){
+    base=-(s-d.spot)*(d.usd/d.spot)/s;                                        // receivable (EUR short)
+    l1 = d.K1<=s ? (s-d.K1)*d.N1/s - d.prem1 : -d.prem1;                       // long EUR call
+    l2 = s>=d.K2 ? d.prem2 : (s-d.K2)*d.N2/s + d.prem2;                        // short EUR put
+  }else{
+    base=(s-d.spot)*(d.usd/d.spot)/s;                                         // payable (EUR long)
+    l1 = s<d.K1 ? (d.K1-s)*d.N1/s - d.prem1 : -d.prem1;                        // long EUR put
+    l2 = s<d.K2 ? d.prem2 : (d.K2-s)*d.N2/s + d.prem2;                         // short EUR call
+  }
+  return {base,l1,l2,overall:base+l1+l2};
+}
+
+function syncLabels(){
+  const ex=role==='exporter', l=L();
+  $('h1').textContent=CFG.title;
+  $('lede').innerHTML=CFG.lede;
+  $('tagExp').textContent=CFG.tag.exporter; $('tagImp').textContent=CFG.tag.importer;
+  $('ctrlSub').innerHTML=`USD ${l.exp} hedged with a <b>${l.leg1}</b> plus a <b>${l.leg2}</b>${PART?' on part of the volume':''}.`;
+  $('usdLbl').textContent=l.Exp;
+  $('usdHint').textContent=ex?'The USD amount the firm will receive at maturity (t₁). This is the exposure to be hedged.':'The USD amount the firm must pay at maturity (t₁). This is the exposure to be hedged.';
+  $('leg1Name').textContent='① '+l.leg1+' · bought';
+  $('leg2Name').textContent='② '+l.leg2+' · sold';
+  $('k1Lbl').innerHTML=TWO?'Strike K<sub>1</sub>':'Strike K';
+  $('k2Field').style.display=TWO?'':'none'; $('k2Same').style.display=TWO?'none':'';
+  $('partField').style.display=PART?'':'none'; $('pPart').style.display=PART?'':'none';
+  $('leg1Hint').innerHTML=CFG.leg1Hint[role];
+  $('leg2Hint').innerHTML=CFG.leg2Hint[role];
+  $('pStrike').innerHTML=CFG.pStrike[role];
+  $('chartTitle').textContent='Payoff at maturity (t₁) — '+l.leg1+' + '+l.leg2;
+  $('ideaTitle').textContent='The idea — '+CFG.name;
+  $('idea').innerHTML=CFG.idea[role];
+  $('riskTitle').textContent='Risk profile — '+(ex?'Exporter':'Importer')+' ('+l.leg1+' + '+l.leg2+')';
+  $('riskProfile').innerHTML=CFG.risk[role];
+  $('distText').innerHTML=CFG.dist[role];
+  $('check').innerHTML=CFG.check[role].map(([q,a])=>`<details style="border:1px solid var(--rule);border-radius:10px;margin:8px 0;padding:0 14px"><summary style="cursor:pointer;padding:10px 0;font-weight:600">${q}</summary><p>${a}</p></details>`).join('');
+  $('footSrc').textContent='Replication of classroom workbook (Advanced FOREX Management – Hedging Calculations, sheets '+CFG.sheets[role]+') · Assoc. Prof. PD Dr. Jakob Müllner · own calculation.';
+  const rd=mode==='over'?'ROUNDUP':mode==='under'?'ROUNDDOWN':'(no rounding)';
+  $('fHedge').innerHTML=`① Contracts = ${rd}( USD ÷ K${TWO?'₁':''} ÷ contract size )\n② Contracts = ${rd}( USD ÷ K${TWO?'₂':''} ÷ contract size${PART?' × (1 − participation)':''} )\nNotional (EUR) = contracts × contract size`;
+  $('fHedgeTxt').innerHTML=CFG.sizingTxt;
+  if(ex){
+    $('fBaseLbl').textContent='P/L on the receivable (EUR)';
+    $('fBase').innerHTML='−(S_t1 − S_t0) × (USD ÷ S_t0) ÷ S_t1';
+    $('fBaseTxt').textContent='Equivalent to USD÷S_t1 − USD÷S_t0: the receivable loses when the EUR strengthens (S_t1 above S_t0).';
+    $('fL1Lbl').textContent='① P/L on the Long EUR Call (EUR)';
+    $('fL1').innerHTML=`if S_t1 ≥ K${TWO?'₁':''}:  (S_t1 − K${TWO?'₁':''}) × notional① ÷ S_t1 − Premium①\notherwise:      − Premium①`;
+    $('fL1Txt').textContent='Exercised when the euro is stronger than the strike: this protects the receivable.';
+    $('fL2Lbl').textContent='② P/L on the Short EUR Put (EUR)';
+    $('fL2').innerHTML=`if S_t1 ≥ K${TWO?'₂':''}:  + Premium②\notherwise:      (S_t1 − K${TWO?'₂':''}) × notional② ÷ S_t1 + Premium②`;
+    $('fL2Txt').textContent='The buyer exercises against the firm when the euro is weaker than the strike: the firm gives up that gain in exchange for the premium.';
+  }else{
+    $('fBaseLbl').textContent='P/L on the payable (EUR)';
+    $('fBase').innerHTML='(S_t1 − S_t0) × (USD ÷ S_t0) ÷ S_t1';
+    $('fBaseTxt').textContent='Equivalent to USD÷S_t0 − USD÷S_t1: the payable gets more expensive when the EUR weakens (S_t1 below S_t0).';
+    $('fL1Lbl').textContent='① P/L on the Long EUR Put (EUR)';
+    $('fL1').innerHTML=`if S_t1 < K${TWO?'₁':''}:  (K${TWO?'₁':''} − S_t1) × notional① ÷ S_t1 − Premium①\notherwise:      − Premium①`;
+    $('fL1Txt').textContent='Exercised when the euro is weaker than the strike: this protects the payable.';
+    $('fL2Lbl').textContent='② P/L on the Short EUR Call (EUR)';
+    $('fL2').innerHTML=`if S_t1 < K${TWO?'₂':''}:  + Premium②\notherwise:      (K${TWO?'₂':''} − S_t1) × notional② ÷ S_t1 + Premium②`;
+    $('fL2Txt').textContent='The buyer exercises against the firm when the euro is stronger than the strike: the firm gives up that gain in exchange for the premium.';
+  }
+  // presets
+  const ps=CFG.presets[role];
+  $('presets').innerHTML=ps.map((p,i)=>`<button data-i="${i}" class="${preset===i?'on':''}">${p.label}</button>`).join('');
+  $('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>applyPreset(+b.dataset.i));
+  $('presetnote').innerHTML='<p>'+(preset===null?CFG.presetIntro:ps[preset].note)+'</p>';
+}
+function applyPreset(i){
+  const p=CFG.presets[role][i];preset=i;loadDefaults();
+  Object.entries(p.set||{}).forEach(([k,v])=>{$(k).value=v;});
+  if(p.mode)setMode(p.mode);
+  syncLabels();compute();
+}
+
+function xRange(d){
+  const dev=Math.max(Math.abs(d.K1-d.spot),Math.abs(d.K2-d.spot))/d.spot;
+  const w=Math.max(0.14, dev*1.25);
+  return [d.spot*(1-w), d.spot*(1+w)];
+}
+function scenarioRange(d){const [a,b]=xRange(d),n=15,out=[];for(let i=0;i<n;i++)out.push(a+(b-a)*i/(n-1));
+  [d.K1,d.K2].forEach(k=>{if(k>a&&k<b&&!out.some(s=>Math.abs(s-k)<1e-6))out.push(k);});
+  return out.sort((x,y)=>x-y);}
+
+function compute(){
+  const d=calc(), l=L();
+  if(!TWO)$('k2Ro').value=d.K1.toFixed(4)+'  (= K)';
+  const badge=(raw,c)=>Math.abs(raw-Math.round(raw))<1e-9||mode==='none'?'<span class="badge exact">'+(mode==='none'?'fractional':'exact')+'</span>':(c>raw?'<span class="badge over">rounded up</span>':'<span class="badge under">rounded down</span>');
+  const netTxt=d.net>=0?'net cost':'net credit';
+  // range statistics
+  const [lo,hi]=xRange(d);let mn=Infinity,mx=-Infinity;for(let i=0;i<=400;i++){const s=lo+(hi-lo)*i/400;const o=payoff(s,d).overall;mn=Math.min(mn,o);mx=Math.max(mx,o);}
+  let extra=CFG.readout(d,payoff,{mn,mx,lo,hi,F,l});
+  $('readout').innerHTML=`
+    <div class="ro"><div class="k">Exposure value at t₀</div><div class="v">${F.e0(d.valueEUR0)}</div></div>
+    <div class="ro"><div class="k">EUR hedge needed <span class="u">USD ÷ K${TWO?'₁':''}</span></div><div class="v">${F.e0(d.usd/d.K1)}</div></div>
+    <div class="ro"><div class="k">① ${l.leg1} · contracts ${badge(d.raw1,d.c1)}</div><div class="v">${mode==='none'?d.c1.toFixed(3):d.c1} <span class="u">raw ${d.raw1.toFixed(3)}</span></div></div>
+    <div class="ro"><div class="k">② ${l.leg2} · contracts ${badge(d.raw2,d.c2)}</div><div class="v">${mode==='none'?d.c2.toFixed(3):d.c2} <span class="u">raw ${d.raw2.toFixed(3)}</span></div></div>
+    <div class="ro"><div class="k">① Notional <span class="u">EUR</span></div><div class="v">${F.e0(d.N1)}</div></div>
+    <div class="ro"><div class="k">② Notional <span class="u">EUR</span></div><div class="v">${F.e0(d.N2)}</div></div>
+    <div class="ro"><div class="k">① Premium paid <span class="u">EUR @ S₀ · ${F.c0(d.prem1USD)}</span></div><div class="v neg">−${F.e0(d.prem1)}</div></div>
+    <div class="ro"><div class="k">② Premium received <span class="u">EUR @ S₀ · ${F.c0(d.prem2USD)}</span></div><div class="v pos">+${F.e0(d.prem2)}</div></div>
+    <div class="ro wide flag"><div class="k">Net premium <span class="u">${netTxt} · paid − received</span></div><div class="v">${d.net>=0?'−':'+'}${F.e0(Math.abs(d.net))} <span class="u">(${d.net>=0?'the hedger pays':'the hedger receives'} ${(Math.abs(d.prem1USD-d.prem2USD)/Math.max(d.N1,1)*1e4).toFixed(0)} pips on the hedge notional)</span></div></div>
+    ${extra}`;
+  buildScenarios(d);drawChart(d);
+}
+
+function buildScenarios(d){
+  const l=L();
+  let h=`<thead><tr><th>S<sub>t1</sub></th><th>P/L ${l.exp}</th><th>① ${l.leg1}</th><th>② ${l.leg2}</th><th>Overall payoff</th></tr></thead><tbody>`;
+  scenarioRange(d).forEach(s=>{const r=payoff(s,d);const k=Math.abs(s-d.K1)<1e-6||Math.abs(s-d.K2)<1e-6;
+    const lab=k?` <span style="font-size:10px;color:#9a6a16;font-weight:700">${Math.abs(s-d.K1)<1e-6?(TWO?'K₁':'K'):'K₂'}</span>`:'';
+    h+=`<tr class="${k?'atm':''}"><td>${F.r(s)}${lab}</td><td class="${r.base>=0?'pos':'neg'}">${F.e2(r.base)}</td><td class="${r.l1>=0?'pos':'neg'}">${F.e2(r.l1)}</td><td class="${r.l2>=0?'pos':'neg'}">${F.e2(r.l2)}</td><td class="${r.overall>=0?'pos':'neg'}">${F.e2(r.overall)}</td></tr>`;});
+  $('table').innerHTML=h+'</tbody>';
+}
+
+const COL={base:'var(--ch-base)',l1:'var(--ch-deriv)',l2:'var(--ch-deriv2)',overall:'var(--ch-total)'};
+function drawChart(d){
+  const l=L();
+  $('legend').innerHTML=`
+    <span><i style="background:${COL.base}"></i>P/L ${l.exp}</span>
+    <span><i style="background:${COL.l1}"></i>① ${l.leg1}</span>
+    <span><i style="background:repeating-linear-gradient(90deg,${COL.l2} 0 5px,transparent 5px 8px)"></i>② ${l.leg2}</span>
+    <span><i style="background:${COL.overall};height:4px"></i>Overall hedged payoff</span>`;
+  const W=820,H=440,m={l:70,r:250,t:24,b:46};const PX0=W-m.r+28,PX1=W-34;
+  const [lo,hi]=xRange(d);
+  const N=200,xs=[];for(let i=0;i<=N;i++)xs.push(lo+(hi-lo)*i/N);
+  [d.K1,d.K2].forEach(k=>{if(k>lo&&k<hi){xs.push(k-1e-9,k);}});xs.sort((a,b)=>a-b);
+  const series=xs.map(s=>({s,...payoff(s,d)}));
+  let ymin=Infinity,ymax=-Infinity;
+  series.forEach(p=>{[p.base,p.l1,p.l2,p.overall].forEach(v=>{ymin=Math.min(ymin,v);ymax=Math.max(ymax,v)});});
+  const pad=(ymax-ymin)*0.08||1;ymin-=pad;ymax+=pad;
+  const X=s=>m.l+(s-lo)/(hi-lo)*(W-m.l-m.r);
+  const Y=v=>m.t+(ymax-v)/(ymax-ymin)*(H-m.t-m.b);
+  const path=key=>series.map((p,i)=>(i?'L':'M')+X(p.s).toFixed(1)+' '+Y(p[key]).toFixed(1)).join(' ');
+  const span=ymax-ymin,step=Math.pow(10,Math.floor(Math.log10(span/4)));
+  const niceStep=[1,2,2.5,5,10].map(f=>f*step).find(s=>span/s<=7)||step;
+  const kfmt=v=>{const a=Math.abs(v)/1000;return (v<0?'−':'')+(a>=10||a===0?a.toFixed(0):a.toFixed(1))+'k';};
+  let g='';
+  for(let y=Math.ceil(ymin/niceStep)*niceStep;y<=ymax;y+=niceStep){const yy=Y(y);
+    g+=`<line x1="${m.l}" x2="${PX1}" y1="${yy}" y2="${yy}" stroke="var(--rule)" stroke-width="1"/>`;
+    g+=`<text x="${m.l-8}" y="${yy+4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${kfmt(y)}</text>`;}
+  let xt='';
+  scenarioRange(d).filter(s=>Math.abs(s-d.K1)>1e-6&&Math.abs(s-d.K2)>1e-6).filter((_,i)=>i%2===1).forEach(s=>{
+    xt+=`<line x1="${X(s)}" x2="${X(s)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)" stroke-width="1"/>`;
+    xt+=`<text x="${X(s)}" y="${H-m.b+18}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${F.r(s).slice(0,5)}</text>`;});
+  const y0=Y(0);
+  const zero=`<line x1="${m.l}" x2="${PX1}" y1="${y0}" y2="${y0}" stroke="var(--ink)" stroke-width="1.3"/>`;
+  const mark=(s,label,color,dy=0)=>`<line x1="${X(s)}" x2="${X(s)}" y1="${m.t}" y2="${H-m.b}" stroke="${color}" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.8"/>
+    <text x="${X(s)+5}" y="${m.t+13+dy}" font-size="10.5" fill="${color}" font-weight="700" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${label} ${F.r(s).slice(0,5)}</text>`;
+  let marks='';
+  if(TWO){marks+=mark(d.K1,'K₁','#9a6a16')+mark(d.K2,'K₂','#7a4f9a',15)+mark(d.spot,'S₀','#5b6b7a',30);}
+  else{marks+=mark(d.K1,'K','#9a6a16')+mark(d.spot,'S₀','#5b6b7a',15);}
+  const svg=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>${g}${xt}${zero}${marks}
+    <path d="${path('base')}" fill="none" stroke="${COL.base}" stroke-width="1.8" opacity="0.9"/>
+    <path d="${path('l1')}" fill="none" stroke="${COL.l1}" stroke-width="1.8" opacity="0.9"/>
+    <path d="${path('l2')}" fill="none" stroke="${COL.l2}" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.9"/>
+    <path d="${path('overall')}" fill="none" stroke="${COL.overall}" stroke-width="3"/>
+    <text x="${m.l-52}" y="${m.t+4}" font-size="10.5" fill="var(--muted)" transform="rotate(-90 ${m.l-52} ${m.t+4})" text-anchor="end" style="dominant-baseline:hanging">P/L (EUR, thousands)</text>
+    <text x="${(W+m.l-m.r)/2}" y="${H-6}" font-size="10.5" fill="var(--muted)" text-anchor="middle">Realised spot S₁ (EUR/USD)</text>
+    <rect id="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" style="cursor:crosshair"/>
+    <g id="dyn" style="pointer-events:none"></g>`;
+  const el=$('svg');el.innerHTML=svg;
+  const key=[role,d.usd,d.spot,d.K1,d.K2,d.prem1,d.prem2,d.N1,d.N2,d.sig,ymin.toFixed(0),ymax.toFixed(0)].join('|');
+  const D=RiskDist.get(key,()=>{const rs=RiskDist.rates(d.spot,d.sig);const ps=rs.map(r=>payoff(r,d));
+    return {U:RiskDist.analyse(ps.map(p=>p.base),ymin,ymax),H:RiskDist.analyse(ps.map(p=>p.overall),ymin,ymax)};});
+  const R=ymax-ymin,pct=v=>Math.round(v*100)+'%';
+  $('uEV').textContent=F.es(D.U.mean);$('uSD').textContent=F.e0(D.U.sd);$('hEV').textContent=F.es(D.H.mean);$('hSD').textContent=F.e0(D.H.sd);
+  $('riskwords').innerHTML=CFG.riskwords(D,d,{F,pct,l});
+  const cross=s=>{const p=payoff(s,d),x=X(s);
+    let o=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.3" opacity=".7"/>`;
+    [['base',COL.base],['l1',COL.l1],['l2',COL.l2],['overall',COL.overall]].forEach(([k,c])=>{o+=`<circle cx="${x}" cy="${Y(p[k])}" r="${k==='overall'?6:5}" fill="${c}" stroke="#fff" stroke-width="2"/>`;});
+    o+=RiskDist.draw({X0:PX0,X1:PX1,Y,yLo:ymin,yHi:ymax,U:D.U,H:D.H,curU:p.base,curH:p.overall,chartX:x,colU:'var(--ch-base)',colH:'var(--ch-total)',fillU:'rgba(43,95,173,.08)',fillH:'rgba(214,39,40,.08)',id:'st'});
+    el.querySelector('#dyn').innerHTML=o;
+    $('uPW').textContent=pct(RiskDist.pWorse(D.U,p.base,R));$('hPW').textContent=pct(RiskDist.pWorse(D.H,p.overall,R));
+    $('s1v').textContent=F.r(s);};
+  const setBar=s=>{const p=payoff(s,d),c=v=>v>=0?'var(--overall)':'var(--loss)';
+    $('readbar').innerHTML=`<span><b>S₁</b> <span class="val">${F.r(s)}</span></span>
+      <span><b>${l.Exp}</b> <span class="val" style="color:${c(p.base)}">${F.e2(p.base)}</span></span>
+      <span><b>① ${l.l1s==='call'?'Long call':'Long put'}</b> <span class="val" style="color:${c(p.l1)}">${F.e2(p.l1)}</span></span>
+      <span><b>② ${l.l2s==='put'?'Short put':'Short call'}</b> <span class="val" style="color:${c(p.l2)}">${F.e2(p.l2)}</span></span>
+      <span><b>Overall</b> <span class="val" style="color:${c(p.overall)}">${F.e2(p.overall)}</span></span>`;};
+  const sl=$('s1');sl.min=lo.toFixed(3);sl.max=hi.toFixed(3);
+  if(s1===null)s1=d.spot;else if(lastSpot!==null&&lastSpot!==d.spot)s1+=d.spot-lastSpot;
+  lastSpot=d.spot;if(s1<lo||s1>hi)s1=d.spot;sl.value=s1;
+  const show=s=>{cross(s);setBar(s);};show(s1);
+  sl.oninput=()=>{s1=parseFloat(sl.value);show(s1);};
+  const inv=px=>lo+(px-m.l)/(W-m.l-m.r)*(hi-lo);
+  const hit=el.querySelector('#hit');
+  hit.addEventListener('mousemove',e=>{const r=el.getBoundingClientRect();const px=(e.clientX-r.left)/r.width*W;show(Math.max(lo,Math.min(hi,inv(px))));});
+  hit.addEventListener('mouseleave',()=>show(s1));
+}
+
+['usd','spot','k1','k2','p1','p2','part','cs','sig'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',()=>{if(preset!==null){preset=null;syncLabels();}compute();});});
+loadDefaults();syncLabels();compute();
+</script>
+<script id="gg-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.GG={
+  v:id=>{const e=$(id);return e?parseFloat(e.value):NaN},
+  c:id=>{const e=$(id);return !!(e&&e.checked)},
+  t:id=>{const e=$(id);return e?e.textContent.trim():''},
+  f:(x,d=2)=>isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–',
+  p:(x,d=2)=>isFinite(x)?(x*100).toFixed(d)+'%':'–',
+  render(){const box=$('gg-live');if(!box||!window.GG_LIVE)return;let st;try{st=window.GG_LIVE()}catch(e){console.error(e);return}
+   box.innerHTML=st.map((s,i)=>`<div class="gg-step"><span class="gg-sn">${i+1}</span><h3>${s.t}</h3>${s.why?`<p class="gg-why">${s.why}</p>`:''}${s.f?`<div class="gg-f">${s.f}</div>`:''}${s.n?`<div class="gg-n">${s.n}</div>`:''}${s.m?`<p class="gg-mean">${s.m}</p>`:''}${s.x||''}</div>`).join('')}
+ };
+ let q=0;const go=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;GG.render()})};
+ ['input','change','click'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,30),true));
+ window.addEventListener('load',()=>{GG.render();setTimeout(GG.render,400)});
+ document.addEventListener('DOMContentLoaded',GG.render);
+})();
+</script>
+<style id="gsec-css">
+h2.gsec,h3.gsec{font-family:Georgia,serif!important;font-size:15px!important;letter-spacing:.06em!important;text-transform:uppercase!important;font-weight:700!important;display:flex!important;gap:10px;align-items:center!important;line-height:1.35!important;color:var(--ink,#16202a)!important}
+h2.gsec .gsec-n,h3.gsec .gsec-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:50%;background:var(--ink,#16202a);color:#fff;font-size:12px;flex:none;letter-spacing:0}
+h2.gsec.gflow{padding-bottom:7px!important;border-bottom:1px solid #dfe6ec!important;margin-top:30px!important}
+</style>
+<script id="gsec-js">(function(){
+ const skip=/^(inputs|parameters|model parameters|market conditions|pricing parameters|market parameters|stock a|stock b|correlation & weight|display options|further reading|references)$/i;
+ let n=0;
+ function badge(h){if(!h.querySelector(':scope>.gsec-n')){const b=document.createElement('span');b.className='gsec-n';b.textContent=h.dataset.sec;h.prepend(b);}}
+ function promote(){let prev=null;document.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.closest('.tp-brand,.gg,details'))return;
+   if(h.tagName==='H2'){prev=h;return;}
+   if(h.dataset.sec||h.dataset.sub||h.closest('.hd'))return;
+   if(!prev)return;const c=prev.closest('.hd')&&prev.closest('.card,section,article');
+   if(c&&!c.contains(h))h.classList.add('gsec-cand');});}
+ function go(){promote();document.querySelectorAll('h2, .hd>h3, h3.gsec-cand').forEach(h=>{
+   if(h.closest('.tp-brand'))return;
+   if(h.dataset.sub)return;
+   if(h.dataset.sec){badge(h);return;}
+   if(h.dataset.secskip)return;
+   const f=h.firstElementChild;
+   if(f&&f===h.firstChild&&/^(n|num|stepno|gg-no)$/.test(f.className))f.remove();
+   else if(f&&['n','num','stepno','gg-no'].includes(f.className)&&!h.firstChild.textContent.trim())f.remove();
+   if(h.tagName==='H3'&&/^\d+ · /.test(h.textContent.trim())){const sec=h.closest('section,.card')&&[...document.querySelectorAll('h2.gsec')].filter(x=>x.compareDocumentPosition(h)&4).pop();if(sec&&!h.dataset.sub){h.dataset.sub=1;h.innerHTML=h.innerHTML.replace(/^(\s*)(\d+)( · )/,(m,a,b,c)=>a+sec.dataset.sec+'.'+b+c);}return;}
+   if(h.tagName==='H3'){const f0=h.firstChild;if(f0&&f0.nodeType===3)f0.textContent=f0.textContent.replace(/^\s*◆\s*/,'');}
+   const t=h.textContent.trim().replace(/\s+/g,' ');
+   if(skip.test(t)){h.dataset.secskip=1;return;}
+   h.dataset.sec=++n;h.classList.add('gsec');
+   if(!h.closest('.hd,.card-hd,.card>header,.panel-hd'))h.classList.add('gflow');
+   badge(h);});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+ window.addEventListener('load',go);
+ ['click','input','change'].forEach(e=>document.addEventListener(e,()=>setTimeout(go,60),true));
+})();</script>
+<style id="gopt-css">
+.gopt-banner{margin:40px 0 4px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px dashed #b8c3ce;border-radius:14px;background:#f7f9fb;font-family:Georgia,serif}
+.gopt-banner .ob-t{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#16202a;font-weight:700}
+.gopt-banner .ob-d{color:#5b6b7a;font-size:14.5px;flex:1 1 320px}
+.gopt-banner button,.gopt-toggle{font-family:Georgia,serif;font-size:12.5px;border:1px solid #b8c3ce;border-radius:999px;padding:4px 12px;background:#fff;color:#16202a;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600}
+.gopt-banner button:hover,.gopt-toggle:hover{border-color:var(--gfm-ink,#2f6f8f);color:var(--gfm-ink,#2f6f8f)}
+.gopt{margin-top:16px!important;border:1px solid #dfe6ec!important;border-radius:14px!important;padding:14px 18px!important;background:#fff}
+.gopt.collapsed{background:#f7f9fb!important}
+.gopt .gopt-h{cursor:pointer;user-select:none}
+.gopt .gopt-pill{font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gfm-ink,#2f6f8f);border:1px solid var(--gfm-ink,#2f6f8f);border-radius:999px;padding:2px 8px;margin-left:10px;flex:none;-webkit-text-fill-color:currentColor}
+.gopt .gopt-toggle{margin-left:auto;flex:0 0 auto}
+.gopt .gopt-h{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px}
+.gopt.collapsed>.gopt-body{display:none}
+.gopt.collapsed .gopt-h{margin-bottom:0!important;border-bottom:0!important;padding-bottom:0!important}
+.gopt-body{padding-top:6px}
+.gopt .gopt-h,.gopt>section>.gopt-h{margin-top:0!important}
+.gopt>.hd{border-bottom:0}
+@media print{.gopt.collapsed>.gopt-body{display:block}.gopt-toggle,.gopt-banner button{display:none}}
+</style>
+<script id="gopt-js">(function(){
+ var FROM=4;
+ function num(h){if(h.dataset&&h.dataset.sec)return +h.dataset.sec;var s=h.querySelector(':scope>.num,:scope>.n,:scope>.stepno');return s?parseInt(s.textContent,10):null}
+ function isHead(el){return el.nodeType===1&&el.matches('h2,h3')&&!el.closest('.tp-brand')&&num(el)!=null&&(el.tagName==='H2'||el.classList.contains('gsec'))}
+ function hasHead(el){if(el.nodeType!==1)return false;if(isHead(el))return true;var a=el.querySelectorAll('h2,h3');for(var i=0;i<a.length;i++)if(isHead(a[i]))return true;return false}
+ function block(h){
+  var hd=h.closest('.hd');
+  if(hd){var card=hd.closest('.card')||hd.parentElement;return {box:card,head:hd,h:h}}
+  var p=h.parentElement,others=[].slice.call(p.querySelectorAll('h2,h3')).filter(function(x){return x!==h&&isHead(x)});
+  if(p.firstElementChild===h&&!others.length&&!p.matches('body,.wrap,main,.main,.col,.container,.stack,.page'))return {box:p,head:h,h:h};
+  var w=document.createElement('div');p.insertBefore(w,h);var n=h,nodes=[];
+  while(n){if(n!==h&&n.nodeType===1&&(hasHead(n)||n.matches('footer,.foot,.gopt-banner,.takeaway,.gx-take')))break;nodes.push(n);n=n.nextSibling}
+  nodes.forEach(function(x){w.appendChild(x)});return {box:w,head:h,h:h};
+ }
+ function refresh(){window.dispatchEvent(new Event('resize'));try{if(window.GG)GG.render()}catch(e){}}
+ function setOpen(b,open){b.box.classList.toggle('collapsed',!open);b.btn.textContent=open?'Hide ▴':'Show ▾';b.btn.setAttribute('aria-expanded',open);if(open)setTimeout(refresh,30)}
+ function run(){
+  if(!FROM||document.querySelector('.gopt-banner'))return;
+  var heads=[].slice.call(document.querySelectorAll('h2,h3')).filter(isHead).filter(function(h){return num(h)>=FROM});
+  if(!heads.length)return;
+  var first=heads[0];
+  // keep takeaways visible: move them in front of the optional part
+  var tks=[].slice.call(document.querySelectorAll('.takeaway,.gx-take')).filter(function(t){return first.compareDocumentPosition(t)&4});
+  var blocks=heads.map(block);
+  var banner=document.createElement('div');banner.className='gopt-banner';
+  banner.innerHTML='<span class="ob-t">Optional extensions</span><span class="ob-d">Sections 1–'+(FROM-1)+' above are the required part. The sections below go deeper and are voluntary: open the ones you want to explore.</span><button type="button" class="ob-all">Expand all</button>';
+  blocks[0].box.parentNode.insertBefore(banner,blocks[0].box);
+  tks.forEach(function(t){banner.parentNode.insertBefore(t,banner)});
+  blocks.forEach(function(b){
+   var top=b.head;while(top.parentElement&&top.parentElement!==b.box)top=top.parentElement;
+   var body=document.createElement('div');body.className='gopt-body';
+   while(top.nextSibling)body.appendChild(top.nextSibling);
+   b.box.appendChild(body);b.box.classList.add('gopt');
+   var hh=b.h;hh.classList.add('gopt-h');if(b.head!==hh)b.head.classList.add('gopt-h');
+   var pill=document.createElement('span');pill.className='gopt-pill';pill.textContent='Optional';
+   var btn=document.createElement('button');btn.type='button';btn.className='gopt-toggle';
+   hh.appendChild(pill);hh.appendChild(btn);b.btn=btn;
+   b.head.addEventListener('click',function(e){if(e.target.closest('a,input,select'))return;setOpen(b,b.box.classList.contains('collapsed'))});
+   setOpen(b,false);
+  });
+  var all=banner.querySelector('.ob-all');
+  all.addEventListener('click',function(){var open=blocks.some(function(b){return b.box.classList.contains('collapsed')});blocks.forEach(function(b){setOpen(b,open)});all.textContent=open?'Collapse all':'Expand all'});
+  function openFor(id){var t=id&&document.getElementById(id);if(!t)return;blocks.forEach(function(b){if(b.box.contains(t)&&b.box.classList.contains('collapsed'))setOpen(b,true)})}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(decodeURIComponent(a.getAttribute('href').slice(1)))},true);
+  if(location.hash)openFor(decodeURIComponent(location.hash.slice(1)));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();</script>
+<!--gax--><section id="model-assumptions" aria-label="Appendix: model assumptions"><details><summary>Appendix: model assumptions</summary><div class="gax-in"><p>The dashboard simplifies reality. These are the assumptions built into its calculations and pictures, beyond the inputs you can change on the page.</p><table><tbody><tr><td>Options</td><td>European options on EUR/USD exercised only at maturity; strikes and premiums are taken as quoted (no pricing model).</td></tr><tr><td>Premium</td><td>Premiums are paid at the start; interest on the premium (its time value until t1) is ignored.</td></tr><tr><td>Contracts</td><td>Standardised contract size; the number of contracts is rounded, so a small part of the exposure stays open.</td></tr><tr><td>Cash flow</td><td>The USD amount is certain in size and timing; no counterparty default, no transaction costs beyond the bid–ask premiums.</td></tr><tr><td>Participation</td><td>The complementary option is sold on the share of the notional needed to give the chosen participation rate.</td></tr><tr><td>Risk picture</td><td>The distribution of outcomes assumes the spot rate at t1 is lognormal around today's rate with the chosen volatility σ, evaluated on 3,000 fixed quantiles (no random numbers). Real exchange rates have fatter tails.</td></tr></tbody></table></div></details></section><script id="gax-js">(function(){document.querySelectorAll('.gax-link a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var s=document.getElementById('model-assumptions');if(!s)return;var d=s.querySelector('details');d.open=true;s.scrollIntoView({behavior:'smooth',block:'start'});});});})();</script><!--/gax--><script>/* start values from the link, e.g. ?s1=1.50 */
+addEventListener('load',function(){setTimeout(function(){var q=new URLSearchParams(location.search);if(![...q].length)return;
+q.getAll('click').forEach(function(k){var e=document.getElementById(k)||document.querySelector('[data-u="'+k+'"],[data-v="'+k+'"],[data-p="'+k+'"]');if(e)e.click()});
+q.forEach(function(v,k){if(k==='click')return;var e=document.getElementById(k);if(!e||!('value' in e))return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}))})})},150)});
+</script>
+</body>
+</html>
